@@ -73,7 +73,7 @@ rust-toolchain.toml                   Rust 1.100.1
 - No asset atlas/manifest or section JSON.
 - No production signing key or configured GitHub Actions signing secrets.
 - No passing Android emulator run. The hosted runner has no KVM; software emulation booted but `adb install` failed with `Broken pipe`.
-- The first Phase 1A CI run was observed: all required jobs passed (run 50534520833). The emulator job is now manual and advisory.
+- The required Phase 1A CI run passed (run 50537189855). The emulator job is now manual and advisory; an earlier diagnostic run booted under software emulation but failed at `adb install`.
 - No custom launcher icon; the Flutter default remains.
 
 Do not describe any of these as working.

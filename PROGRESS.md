@@ -146,7 +146,7 @@ Result: **pass**. The release APK contains `libapp.so` and `libmonolith_core.so`
 
 ### CI
 
-The first Phase 1A CI run (50534520833) observed on `main` passed the required jobs:
+The required CI run (50537189855) passed on `main`:
 
 - Foundation / original audit: pass.
 - Rust format, lint and tests: pass.
@@ -154,7 +154,7 @@ The first Phase 1A CI run (50534520833) observed on `main` passed the required j
 - FRB generated bindings are current: pass.
 - Dart-Rust boundary integration: pass.
 - Android debug APK build, verification and artifact upload: pass.
-- Android emulator integration: failed under software CPU emulation (no `/dev/kvm` on the hosted runner; `adb install` hit `Broken pipe`). The job is now manual and advisory.
+- Android emulator integration (manual): skipped on push; an earlier diagnostic run (50534520833) booted under software CPU emulation but failed at `adb install` with `Broken pipe` because the hosted runner has no `/dev/kvm`.
 
 The configured jobs are:
 

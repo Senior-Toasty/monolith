@@ -6,7 +6,7 @@ Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
 - `.github/workflows/release.yml` — signed release APK, signature verification, checksum and GitHub Release.
 
-The first Phase 1A CI run (50534520833) passed every required job. The manual emulator job failed under software emulation and is advisory.
+The required Phase 1A CI run (50537189855) passed every required job. The manual emulator job is skipped on push and is advisory.
 
 ## 1. CI workflow (`ci.yml`)
 
@@ -284,4 +284,4 @@ Local release builds without `app/android/key.properties` use debug signing. Tha
 - `android-runtime` is configured as manual/advisory. Software emulation booted in CI but `adb install` failed; it is not a required check.
 - No signing secrets exist in the repository. The release workflow cannot publish until the user creates the keystore and secrets.
 - Debug and release APKs were built and verified locally. The local release APK used debug signing.
-- The first Phase 1A CI run (50534520833) passed every required job. The manual emulator job failed under software emulation and is advisory.
+- The required Phase 1A CI run (50537189855) passed every required job. The manual emulator job is skipped on push and is advisory.

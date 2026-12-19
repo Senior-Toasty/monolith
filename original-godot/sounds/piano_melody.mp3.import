@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/piano_melody.mp3-ea61dc36318b6eb5400a99f2e437c9fb.mp3str"
+
+[deps]
+
+source_file="res://sounds/piano_melody.mp3"
+dest_files=[ "res://.import/piano_melody.mp3-ea61dc36318b6eb5400a99f2e437c9fb.mp3str" ]
+
+[params]
+
+loop=true
+loop_offset=0

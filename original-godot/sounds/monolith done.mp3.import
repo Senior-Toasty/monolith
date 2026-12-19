@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/monolith done.mp3-ddb3a86f3303c0defb73ee7035967225.mp3str"
+
+[deps]
+
+source_file="res://sounds/monolith done.mp3"
+dest_files=[ "res://.import/monolith done.mp3-ddb3a86f3303c0defb73ee7035967225.mp3str" ]
+
+[params]
+
+loop=false
+loop_offset=0

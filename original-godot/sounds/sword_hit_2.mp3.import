@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/sword_hit_2.mp3-23bf76f1c855cb9d4ccb4676b4ba81ff.mp3str"
+
+[deps]
+
+source_file="res://sounds/sword_hit_2.mp3"
+dest_files=[ "res://.import/sword_hit_2.mp3-23bf76f1c855cb9d4ccb4676b4ba81ff.mp3str" ]
+
+[params]
+
+loop=false
+loop_offset=0

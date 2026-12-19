@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/guitar_rhythm.mp3-bf73007a09eb43dce42e0a32f3c26be8.mp3str"
+
+[deps]
+
+source_file="res://sounds/guitar_rhythm.mp3"
+dest_files=[ "res://.import/guitar_rhythm.mp3-bf73007a09eb43dce42e0a32f3c26be8.mp3str" ]
+
+[params]
+
+loop=true
+loop_offset=0

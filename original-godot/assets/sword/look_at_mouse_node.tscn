@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=2]
+
+[ext_resource path="res://assets/sword/look_at_mouse_node.gd" type="Script" id=1]
+
+[node name="look_at_mouse_node" type="Node2D"]
+script = ExtResource( 1 )

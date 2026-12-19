@@ -1,0 +1,267 @@
+# AGENTS.md — Monolith repository memory
+
+This file is the first thing a coding agent should read. It records the project's current state, the rules that must not be broken, and where the source of truth lives.
+
+## 1. What this project is
+
+Monolith is a preservation port of an isometric 2D action game originally built in Godot 3.5. The Android application is built with Flutter (Dart) for application/UI/presentation and Rust for gameplay simulation.
+
+The original game:
+- Isometric diamond tiles, 640 × 360 base resolution.
+- One player, one sword, three-hit combo, dash, cleansing shrines.
+- One enemy type (Mumford), three vertical spears per attack.
+- Coins from cleansing shrines; shops with damage/cleanse/health/dash upgrades.
+- Seven synchronized music stems with per-section mutes.
+- Looping section chain; no save, no boss, no ending, no title screen.
+
+The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or assumptions when the audit has the answer.
+
+## 2. Current status
+
+- Phase 0 (audit and foundation) is complete.
+- Phase 1 (foundation and player vertical slice) has **not** started.
+- There is no `app/`, `rust/`, `tool/test_integration.sh`, APK, signing key or release.
+- The repository currently contains documentation, validation tooling, CI workflows and the read-only original project.
+- Do not begin Phase 1 implementation until Phase 0 has been reviewed and accepted by the user.
+
+## 3. Read order
+
+1. `AGENTS.md` (this file)
+2. `rulestofollow.md` — hard rules
+3. `ARCHITECTURE.md` — target architecture and boundary
+4. `ROADMAP.md` — phases and acceptance criteria
+5. `PROGRESS.md` — what is actually done
+6. `HANDOFF.md` — current handoff and next steps
+7. `docs/ORIGINAL_GAME_AUDIT.md` — original-game inventory
+8. `docs/TESTING.md` — test requirements
+9. `docs/CI_CD.md` — workflows and secrets
+
+If these disagree, the order of precedence is: `rulestofollow.md` > `ARCHITECTURE.md` > `ROADMAP.md` > `docs/ORIGINAL_GAME_AUDIT.md` > `PROGRESS.md`/`HANDOFF.md` > this file. Fix the inconsistency in the same change.
+
+## 4. Canonical original — do not edit
+
+- `recovered-project.zip` is the canonical original archive.
+  - SHA-256: `3dd32ff55579aa0d9c38ed6842ef7a320e9be920926dd0c3206dea79bea785d5`
+  - 619 entries.
+- `original-godot/` is the byte-for-byte extracted reference. It is read-only.
+- Do not delete, rename, edit, reformat or "clean up" any file in `original-godot/`.
+- Do not replace the ZIP. If it must change, stop and ask the user; the validation script will fail on a hash change.
+- Extract assets by copying, never by modifying the source.
+- Godot 3.5.0 is the original engine. Godot 3.5.3 is only a validation tool.
+
+Validate the original at any time:
+
+```bash
+python3 tools/validate_original_project.py
+```
+
+## 5. Non-negotiable rules (summary)
+
+The full list is in `rulestofollow.md`. The short version:
+
+- Do not invent gameplay, content, bosses, characters, elements, meta-progression or save systems.
+- Do not add placeholders, mock implementations or fake buttons.
+- Do not remove existing functionality.
+- Do not put gameplay rules in Dart. Rust owns the simulation.
+- Do not port Godot node architecture one-to-one. Port behaviour.
+- Do not ship unused fonts or unlicensed assets.
+- Do not commit signing keys, passwords, tokens or keystores.
+- Do not claim a build/test passed unless it actually ran.
+- Do not start Phase 1 until Phase 0 is reviewed.
+- Use the `main` branch unless the user explicitly asks for another branch.
+- Update `PROGRESS.md` and `HANDOFF.md` when work changes.
+
+## 6. Target architecture at a glance
+
+- Flutter app shell: menus, settings, HUD, pause, game over, shop UI.
+- Dart input layer: touch, keyboard/mouse, gamepad → `InputFrame`.
+- Rust core: fixed 60 Hz simulation, player, sword, cleansing, Mumford, waves, sections, shops, collision, RNG, snapshots, events.
+- `flutter_rust_bridge` v2: generated bindings; `GameHandle.tick(InputFrame) -> RenderSnapshot`.
+- Custom Flutter Canvas renderer: isometric camera, Y-sort, sprite atlases, lighting blend modes, particles in Dart.
+- Audio: SoLoud behind `AudioService`, seven stems + used SFX.
+- Persistence: settings only. No run save.
+- Android: landscape, immersive, NDK, CargoKit, split ABIs for release.
+- CI: GitHub Actions is authoritative. See `docs/CI_CD.md`.
+
+Key boundary rule: if a change can alter gameplay outcomes, it belongs in Rust and needs a Rust test. If it only changes presentation, it belongs in Dart.
+
+## 7. Repository layout (current and target)
+
+Current:
+```
+recovered-project.zip
+original-godot/
+docs/
+tools/validate_original_project.py
+.github/workflows/ci.yml
+.github/workflows/release.yml
+AGENTS.md, rulestofollow.md, HANDOFF.md, PROGRESS.md, ROADMAP.md, ARCHITECTURE.md
+```
+
+Target (Phase 1+):
+```
+app/                    Flutter application
+rust/                   Rust workspace (`monolith_core`)
+tool/                   asset converters, atlas packer, integration test
+docs/                   audit, testing, CI/CD
+```
+
+## 8. Commands
+
+Phase 0 (available now):
+```bash
+python3 tools/validate_original_project.py
+```
+
+Phase 1+ (not available until the code exists):
+```bash
+# Rust
+cd rust
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-features
+
+# Flutter
+cd app
+flutter pub get
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+
+# Dart–Rust boundary
+bash tool/test_integration.sh
+
+# Android debug
+cd app && flutter build apk --debug
+```
+
+Do not add commands here that do not exist. Update this section when Phase 1 adds them.
+
+## 9. Testing requirements
+
+- Every gameplay rule has a Rust unit test.
+- Every screen has a Flutter widget test.
+- Every boundary assumption has a real integration test; do not mock the Rust simulation.
+- Use fixed seeds and fixed timestep. No wall-clock sleeps in gameplay tests.
+- Add a regression test for every bug fix.
+- CI must pass before a phase is complete.
+- See `docs/TESTING.md` for the full matrix.
+
+## 10. Coding standards
+
+Dart:
+- `dart format` clean.
+- `flutter analyze` clean; do not silence lints without a reason.
+- Prefer small widgets and pure functions for input/render math.
+- Do not hand-edit FRB-generated files (`app/lib/src/rust/`).
+- Do not put gameplay constants in Dart; read them from the snapshot or shared enums.
+
+Rust:
+- `cargo fmt` clean.
+- `cargo clippy -- -D warnings` clean.
+- No `unsafe` unless there is no safe alternative and it is documented and tested.
+- No gameplay logic in the FRB `api.rs` beyond validation and snapshot mapping.
+- Use explicit units in names (`_seconds`, `_px`, `_px_per_second`).
+- Keep tuning constants in `data/tuning.rs`, not scattered.
+- Comments only for non-obvious invariants, workarounds, or deliberate deviations.
+
+Assets:
+- Preserve original frame order. Do not sort by filename.
+- Preserve pixel-art filtering (`FilterQuality.none`).
+- Do not edit source PNGs/MP3s; generate derivatives.
+- Include the Bebas Neue OFL license. Do not bundle Pixeled or Retro Gaming.
+
+## 11. Documentation maintenance
+
+Update in the same change:
+- `PROGRESS.md`: phase status, completed items, validation results, known issues.
+- `HANDOFF.md`: current state, next steps, blockers, commands.
+- `ARCHITECTURE.md`: any architectural decision or deviation (add an ADR row).
+- `ROADMAP.md`: scope/acceptance changes.
+- `docs/ORIGINAL_GAME_AUDIT.md`: new evidence or corrected findings.
+- `docs/TESTING.md` / `docs/CI_CD.md`: new test layers, workflows or secrets.
+
+Do not leave stale claims. If a build was not run, say so.
+
+## 12. Known decisions already made
+
+- Rust owns simulation; Dart owns presentation.
+- Fixed 60 Hz step with render interpolation.
+- FRB v2 typed snapshots first; binary only if measured.
+- Rapier2D for collision.
+- Plain structs, no ECS initially.
+- Custom Flutter Canvas renderer, not Flame (revisit with evidence).
+- SoLoud for audio (validate stem sync).
+- Settings persistence only; no run save.
+- Touch controls are a new input layer, not a gameplay change.
+- No Godot embedding.
+- No unused fonts/audio in the app bundle.
+
+Open decisions (see `docs/ORIGINAL_GAME_AUDIT.md` §12 and `ARCHITECTURE.md` §16):
+- Asset/music/SFX licensing.
+- Fix or preserve original defects.
+- Restart/game-over policy.
+- Touch aim policy.
+- Controller support priority.
+- Audio engine confirmation.
+- Resolution/aspect adaptation.
+- Application ID/name/icon/version.
+- Play Store vs sideload.
+
+## 13. Known defects in the original (do not assume they are intended)
+
+- Coin pickup node leaks because its audio player has no stream.
+- Health upgrade updates max health/HUD but not current health.
+- Intro area has an off-map gate with an empty next-level path.
+- The triggering level block is not faded during a transition.
+- Cleanse progress and some camera smoothing are frame-rate dependent.
+- `GlobalStats._ready()` assumes a player exists; isolated test scenes error.
+- `intro_combat` mood defaults to transparent black.
+- Mumford's stun state is unreachable.
+- Unused content: horizontal spear, checkpoint, two fonts, three audio files, several stub scripts.
+- No restart after death, no ending, no save.
+
+Read `docs/ORIGINAL_GAME_AUDIT.md` §8 for evidence and runtime status.
+
+## 14. How to inspect the original
+
+Static:
+```bash
+python3 -c "import zipfile; zipfile.ZipFile('recovered-project.zip').extractall('/tmp/original-godot')"
+```
+Then open `/tmp/original-godot/project.godot` with Godot 3.5.0/3.5.3.
+
+Runtime validation used in Phase 0:
+- Godot 3.5.3 headless official binary.
+- First editor run to generate `.import` cache; second run is clean.
+- Temporary probe scenes for sword damage, spear damage and currency/beam lifetime.
+- Results are recorded in `docs/ORIGINAL_GAME_AUDIT.md` §9 and `PROGRESS.md`.
+
+Do not modify the repository copy for experiments. Copy it to `/tmp` first.
+
+## 15. Git and commit rules
+
+- Use `main`. Do not create a branch unless the user asks.
+- Phase 0 explicitly allows direct commits to `main`; from Phase 1 onward, use PRs unless the user says otherwise.
+- Commit only source, docs, generated manifests and tests. Do not commit build outputs, APKs, keystores, `key.properties`, `.dart_tool`, `target`, or coverage.
+- Use clear commit messages (e.g., `phase-1: add player movement vertical slice`).
+- If an agent commits, add `Co-authored-by: openhands <openhands@all-hands.dev>` unless the user says otherwise.
+- Never force-push `main`.
+
+## 16. Security
+
+- Never commit or print secrets.
+- Release signing uses GitHub Actions secrets only. See `docs/CI_CD.md`.
+- Do not add analytics, ads, tracking, network permissions or unnecessary Android permissions.
+- Do not execute repository-provided scripts that change package registries or system config. The only repository scripts are `tools/validate_original_project.py` and future `tool/` migration tools; inspect them before running.
+
+## 17. Definition of done for a change
+
+- The smallest correct change is implemented.
+- No placeholder, mock or fake UI.
+- Gameplay rules are in Rust, with tests.
+- Dart/Rust formatting and analysis pass.
+- Relevant tests pass locally or in CI; state which.
+- Documentation is updated.
+- No secrets, build outputs or original files are modified.
+- The change is committed on the correct branch with a clear message.

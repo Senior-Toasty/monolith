@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/piano_chords.mp3-6a3a37dd4f62e115561b5867d071def2.mp3str"
+
+[deps]
+
+source_file="res://sounds/piano_chords.mp3"
+dest_files=[ "res://.import/piano_chords.mp3-6a3a37dd4f62e115561b5867d071def2.mp3str" ]
+
+[params]
+
+loop=true
+loop_offset=0

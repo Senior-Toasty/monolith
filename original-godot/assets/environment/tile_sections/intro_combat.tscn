@@ -1,0 +1,199 @@
+[gd_scene load_steps=10 format=2]
+
+[ext_resource path="res://assets/environment/tile_sections/intro_combat.gd" type="Script" id=1]
+[ext_resource path="res://assets/lighting/light_ray_2.png" type="Texture" id=2]
+[ext_resource path="res://assets/enemies/wave_spawner/wave_spawner.tscn" type="PackedScene" id=3]
+[ext_resource path="res://assets/environment/enter_level_area/enter_level_area.tscn" type="PackedScene" id=5]
+[ext_resource path="res://assets/environment/next_level_button/next_level_button.tscn" type="PackedScene" id=6]
+[ext_resource path="res://assets/environment/floor_tiles/test_tile.tscn" type="PackedScene" id=7]
+
+[sub_resource type="Gradient" id=3]
+offsets = PoolRealArray( 0, 0.612903, 1 )
+colors = PoolColorArray( 0.339844, 0.458466, 1, 0, 0.402344, 1, 0.845917, 1, 1, 1, 1, 0 )
+
+[sub_resource type="GradientTexture" id=4]
+gradient = SubResource( 3 )
+
+[sub_resource type="ParticlesMaterial" id=5]
+emission_shape = 2
+emission_box_extents = Vector3( 300, 200, 1 )
+flag_disable_z = true
+direction = Vector3( 1, -0.2, 0 )
+gravity = Vector3( 0, 0, 0 )
+initial_velocity = 10.0
+orbit_velocity = 0.0
+orbit_velocity_random = 0.0
+color_ramp = SubResource( 4 )
+
+[node name="intro_combat" type="Node2D"]
+script = ExtResource( 1 )
+new_level_load = "res://assets/environment/tile_sections/intro_game_loop.tscn"
+canvas_mod_color = Color( 0.309804, 0.65098, 0.580392, 1 )
+background_color = Color( 1, 1, 1, 1 )
+audio_settings = [ [ "drums", true ], [ "drums_light", false ], [ "guitar_rhythm", true ], [ "guitar_background", true ], [ "guitar_melody", true ], [ "piano_chords", false ], [ "piano_melody", true ] ]
+
+[node name="next_level_pos" type="Position2D" parent="."]
+position = Vector2( 228, -89 )
+
+[node name="player_reset_pos" type="Position2D" parent="."]
+position = Vector2( 29, -17 )
+
+[node name="tile_container" type="Node2D" parent="."]
+
+[node name="TestTile" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 29, -17 )
+hidden_start = true
+
+[node name="TestTile17" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 29, -81 )
+hidden_start = true
+
+[node name="TestTile18" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 61, -97 )
+hidden_start = true
+
+[node name="TestTile19" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 125, -97 )
+hidden_start = true
+
+[node name="TestTile20" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 125, -1 )
+hidden_start = true
+
+[node name="TestTile21" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 189, -1 )
+hidden_start = true
+
+[node name="TestTile22" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 221, -17 )
+hidden_start = true
+
+[node name="TestTile3" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 30, -49 )
+hidden_start = true
+
+[node name="TestTile4" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 93, -17 )
+hidden_start = true
+
+[node name="TestTile5" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 125, -33 )
+hidden_start = true
+
+[node name="TestTile6" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 93, -49 )
+hidden_start = true
+
+[node name="TestTile7" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 61, -65 )
+hidden_start = true
+
+[node name="TestTile8" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 93, -81 )
+hidden_start = true
+
+[node name="TestTile9" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 125, -65 )
+hidden_start = true
+
+[node name="TestTile10" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 157, -49 )
+hidden_start = true
+
+[node name="TestTile11" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 157, -81 )
+hidden_start = true
+
+[node name="TestTile12" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 189, -65 )
+hidden_start = true
+
+[node name="TestTile13" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 157, -17 )
+hidden_start = true
+
+[node name="TestTile14" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 189, -33 )
+hidden_start = true
+
+[node name="TestTile15" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 221, -49 )
+hidden_start = true
+
+[node name="TestTile16" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 221, -81 )
+hidden_start = true
+
+[node name="TestTile2" parent="tile_container" instance=ExtResource( 7 )]
+position = Vector2( 61, -33 )
+hidden_start = true
+
+[node name="effects" type="Node2D" parent="."]
+
+[node name="ray" type="Light2D" parent="effects"]
+position = Vector2( 122, -118 )
+texture = ExtResource( 2 )
+color = Color( 0.780392, 0.611765, 0.447059, 0.694118 )
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="next_level_button" parent="." instance=ExtResource( 6 )]
+
+[node name="show_animation" parent="next_level_button" index="1"]
+frame = 3
+
+[node name="enter_level_area" parent="." instance=ExtResource( 5 )]
+visible = false
+
+[node name="level_particles" type="Particles2D" parent="."]
+position = Vector2( 121, -39 )
+amount = 400
+lifetime = 5.0
+visibility_rect = Rect2( -2000, -4000, 9000, 8000 )
+process_material = SubResource( 5 )
+
+[node name="wave_spawner" parent="." instance=ExtResource( 3 )]
+
+[node name="pos1" parent="wave_spawner/spawn_positions" index="0"]
+position = Vector2( 148, -36 )
+
+[node name="pos2" parent="wave_spawner/spawn_positions" index="1"]
+position = Vector2( 85, -54 )
+
+[node name="pos3" parent="wave_spawner/spawn_positions" index="2"]
+position = Vector2( 19, -66 )
+
+[node name="pos4" parent="wave_spawner/spawn_positions" index="3"]
+position = Vector2( 23, -140 )
+
+[node name="pos5" parent="wave_spawner/spawn_positions" index="4"]
+position = Vector2( 80, -161 )
+
+[node name="pos6" parent="wave_spawner/spawn_positions" index="5"]
+position = Vector2( 153, -81 )
+
+[node name="pos7" parent="wave_spawner/spawn_positions" index="6"]
+position = Vector2( 248, -25 )
+
+[node name="pos8" parent="wave_spawner/spawn_positions" index="7"]
+position = Vector2( 173, -155 )
+
+[node name="pos9" parent="wave_spawner/spawn_positions" index="8"]
+position = Vector2( 236, -104 )
+
+[node name="pos10" parent="wave_spawner/spawn_positions" index="9"]
+position = Vector2( 283, -68 )
+
+[node name="Position2D" type="Position2D" parent="."]
+position = Vector2( 193, -52 )
+
+[node name="Position2D2" type="Position2D" parent="."]
+position = Vector2( 79, -46 )
+
+[node name="particle_position" type="Position2D" parent="."]
+position = Vector2( 119, -40 )
+
+[connection signal="body_entered" from="enter_level_area" to="." method="_on_enter_level_area_body_entered"]
+
+[editable path="next_level_button"]
+[editable path="wave_spawner"]

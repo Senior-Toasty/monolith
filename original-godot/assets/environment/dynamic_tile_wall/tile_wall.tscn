@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=2]
+
+[ext_resource path="res://assets/environment/dynamic_tile_wall/tile_wall.gd" type="Script" id=1]
+
+[sub_resource type="CircleShape2D" id=1]
+radius = 3.16228
+
+[node name="top_left_wall" type="RigidBody2D"]
+collision_layer = 16
+collision_mask = 16
+mode = 1
+script = ExtResource( 1 )
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="."]
+position = Vector2( 0, -1 )
+polygon = PoolVector2Array( 0, -15, 0, -16, -32, 0, -32, 1 )
+
+[node name="check_area" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 64
+
+[node name="check_collision_1" type="CollisionShape2D" parent="check_area"]
+position = Vector2( -21, -11 )
+shape = SubResource( 1 )
+
+[node name="reset_collision_timer" type="Timer" parent="."]
+wait_time = 0.5
+one_shot = true
+
+[connection signal="timeout" from="reset_collision_timer" to="." method="_on_reset_collision_timer_timeout"]

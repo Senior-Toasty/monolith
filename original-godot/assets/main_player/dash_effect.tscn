@@ -1,0 +1,32 @@
+[gd_scene load_steps=14 format=2]
+
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_7.png" type="Texture" id=1]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_1.png" type="Texture" id=2]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_10.png" type="Texture" id=3]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_6.png" type="Texture" id=4]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_8.png" type="Texture" id=5]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_4.png" type="Texture" id=6]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_2.png" type="Texture" id=7]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_9.png" type="Texture" id=8]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_3.png" type="Texture" id=9]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_5.png" type="Texture" id=10]
+[ext_resource path="res://assets/main_player/dash_effect.gd" type="Script" id=11]
+
+[sub_resource type="CanvasItemMaterial" id=2]
+light_mode = 1
+
+[sub_resource type="SpriteFrames" id=1]
+animations = [ {
+"frames": [ ExtResource( 2 ), ExtResource( 7 ), ExtResource( 9 ), ExtResource( 6 ), ExtResource( 10 ), ExtResource( 4 ), ExtResource( 1 ), ExtResource( 5 ), ExtResource( 8 ), ExtResource( 3 ) ],
+"loop": false,
+"name": "dash",
+"speed": 0.0
+} ]
+
+[node name="dash_shadow" type="AnimatedSprite"]
+material = SubResource( 2 )
+frames = SubResource( 1 )
+animation = "dash"
+script = ExtResource( 11 )
+
+[node name="Tween" type="Tween" parent="."]

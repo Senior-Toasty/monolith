@@ -1,0 +1,39 @@
+GDRE Tools v2.7.4
+Ubuntu 26.04.1 LTS 26.04, headless
+Opening file: ~/work/monolith-recovery/monolith-recovery/monolith.pck
+Multiple passing candidates for bytecode version 13:
+3.5.0-stable (a7aad78), 3.2.0-stable (5565f55)
+Choosing only one that matches engine version: 3.5.0-stable (a7aad78).
+Loaded 314 imported files
+Detected Engine Version: 3.5.0
+Detected Bytecode Revision: 3.5.0-stable (a7aad78)
+Successfully loaded PCK!
+Version: 3.5.0
+Verified 673 files, no errors detected!
+Extracted 673 files, no errors detected!
+Saved project config.
+
+
+********************************EXPORT REPORT********************************
+
+Totals:                                 
+Decompiled scripts:                     54
+Scripts not decompiled:                 0
+Imported resources for export session:  314
+Successfully converted:                 314
+Lossy:                                  0
+Rewrote metadata:                       0
+Non-importable conversions:             0
+Not converted:                          0
+Failed conversions:                     0
+-------------
+
+
+
+------------------------------------------------------------------------------------
+
+Use Godot editor version 3.5.0 to edit the project.
+
+*******************************************************************************
+
+Recovery finished in 00m00s

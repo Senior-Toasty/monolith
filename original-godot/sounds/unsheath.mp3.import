@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/unsheath.mp3-2ff3137eccf00e8c7ef057fe083f79fb.mp3str"
+
+[deps]
+
+source_file="res://sounds/unsheath.mp3"
+dest_files=[ "res://.import/unsheath.mp3-2ff3137eccf00e8c7ef057fe083f79fb.mp3str" ]
+
+[params]
+
+loop=false
+loop_offset=0

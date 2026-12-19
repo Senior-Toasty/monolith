@@ -1,0 +1,210 @@
+# rulestofollow.md — Monolith engineering rules
+
+These rules are mandatory. They override convenience, speed and personal preference. If a rule conflicts with a user instruction, stop and ask; do not silently choose.
+
+## 1. Source of truth and precedence
+
+1. The user's explicit instruction for the current task.
+2. This file.
+3. `ARCHITECTURE.md`.
+4. `ROADMAP.md`.
+5. `docs/ORIGINAL_GAME_AUDIT.md` (what the original actually does).
+6. `docs/TESTING.md` and `docs/CI_CD.md`.
+7. `PROGRESS.md` and `HANDOFF.md`.
+8. `AGENTS.md` (orientation and memory).
+
+If documents disagree, fix the inconsistency in the same change. Do not leave two truths.
+
+## 2. Preserve the original
+
+- `recovered-project.zip` is canonical and immutable.
+  - SHA-256: `3dd32ff55579aa0d9c38ed6842ef7a320e9be920926dd0c3206dea79bea785d5`
+  - If its hash changes, the validation script fails. Stop and ask the user.
+- `original-godot/` is a byte-for-byte reference copy. Never edit, delete, rename, reformat or "clean" it.
+- Do not delete original assets, scenes, scripts, audio or fonts, even if unused. Exclude them from the app bundle instead.
+- Do not edit original PNGs/MP3s/TTFs. Generate derivatives and document them.
+- Do not assume a feature exists. Evidence must be in the audit or the source.
+- Do not assume a feature is intended just because code exists. Distinguish observed behaviour, evident intent and defects.
+
+## 3. No placeholders, mocks or fake UI
+
+- Do not add a button that does nothing.
+- Do not add a screen that is not wired to real state.
+- Do not return fake game data, stub snapshots or hard-coded "demo" gameplay.
+- Do not use a mock Rust core in the app.
+- Test doubles are allowed only at external platform boundaries, and only with a documented reason. They must not replace real gameplay code in tests.
+- If a feature is not implemented, it does not appear in the UI.
+
+## 4. No feature removal or invention
+
+Preserve:
+- One player, one sword, three-hit combo, dash, cleanse, return sword.
+- One enemy type (Mumford), three vertical spears per attack.
+- Coins from shrines, four shop upgrades, escalating prices.
+- Wave timing/counts/caps, local difficulty.
+- Section chain, camera zoom, mood colors, audio mute patterns, looping flow.
+- 3 health, 2 s invulnerability, 0.2 s hit-stop, fall/respawn.
+- Isometric presentation, pixel art, Bebas Neue HUD, layered music.
+
+Do not add:
+- Bosses, new enemies, new characters, character select.
+- Meta-progression, permanent upgrades, unlocks, battle pass, daily rewards.
+- Run saves, cloud saves, accounts, leaderboards.
+- Ads, analytics, tracking, IAP.
+- Elements/status effects, crafting, inventory, dialogue, quests.
+- New art style, new music, new fonts, new SFX without approval.
+- New gameplay mechanics to "improve" the original.
+
+If the user asks for new content, treat it as a new feature with its own scope and tests; do not smuggle it into the port.
+
+## 5. Architecture boundaries
+
+- Rust owns the authoritative simulation: movement, collision, combat, damage, enemy AI, projectiles, cleansing, waves, shops, currency, upgrades, section flow, camera state, RNG, snapshots and events.
+- Dart owns the application shell, menus, settings, HUD, input mapping, rendering, audio playback, haptics and platform integration.
+- Dart must not contain gameplay rules, damage math, enemy AI, price logic or wave logic. Read those from the snapshot; send intents to Rust.
+- Rust must not know about Flutter, widgets, asset paths, screen sizes or audio files. It emits `AnimId`, `GameEvent` and view data.
+- Do not hand-edit FRB-generated files.
+- Do not port Godot's node tree, `Tween` implementation or scene inheritance one-to-one. Port behaviour.
+- Do not add an ECS, a second game loop, a second physics engine or a second state store without an ADR and measured justification.
+- Do not embed Godot or ship the original engine.
+
+## 6. Determinism and timing
+
+- Simulation runs at a fixed 60 Hz step.
+- No gameplay logic may depend on display refresh rate or wall-clock time.
+- Dart clamps frame delta and sends it to Rust; Rust owns the accumulator.
+- Use a seeded RNG for gameplay. Cosmetic randomness is Dart-only and must not affect outcomes.
+- Tests use fixed seeds and scripted inputs.
+- If a value was frame-rate dependent in the original (cleanse progress, camera lean), normalise it to the 60 Hz equivalent and document the deviation.
+
+## 7. Testing gates
+
+- Every gameplay rule has a Rust unit test.
+- Every system interaction has a Rust integration or scripted replay test.
+- Every screen has a Flutter widget test.
+- The Dart–Rust boundary has a real integration test using the host Rust library.
+- Android debug builds are produced in CI.
+- Release builds are signed, verified and smoke-tested.
+- Asset manifests are validated against the original.
+- Performance and memory targets are measured before release.
+- A phase is not complete while any required test fails.
+- Do not weaken a test to make it pass. If the expected behaviour changes, update the test and document the deviation.
+- Do not claim a test/build passed unless it ran. State the command and result.
+
+Full matrix: `docs/TESTING.md`.
+
+## 8. Assets and licensing
+
+- Use only assets from `original-godot/` or assets the user has explicitly licensed.
+- Bebas Neue is SIL Open Font License 1.1; include the license text when bundled.
+- `Pixeled.ttf` is FontStruct Non-Commercial; do not ship it without a licensing decision.
+- `Retro Gaming.ttf` is all rights reserved; do not ship it without a licensing decision.
+- The art, music and SFX have no license file in the repository. Public release is blocked until the user confirms rights.
+- Do not bundle unused audio (`theme.mp3`, `sword_hit.mp3`, `sword_hit_2.mp3`) unless a later decision uses it.
+- Preserve animation frame order from the `.tscn` files. Do not sort by filename.
+- Preserve pixel-art filtering. Do not add smoothing, upscaling or AI enhancement.
+- Do not add third-party art/music/SFX without a recorded license.
+
+## 9. Security and secrets
+
+- Never commit a keystore, `key.properties`, password, token, API key or private key.
+- Never print secrets in logs, including CI logs.
+- Release signing uses GitHub Actions secrets only. See `docs/CI_CD.md`.
+- Do not add Android permissions that the game does not need. The core game needs no internet, storage, location, camera or contacts permission.
+- Do not add network calls, analytics, crash reporting or telemetry without explicit approval.
+- Do not execute repository-provided scripts that modify package registries, `pip.conf`, `.npmrc`, `~/.config` or system settings.
+- Review any new dependency for necessity, maintenance and license.
+
+## 10. Dependencies
+
+- Prefer the platform: Flutter SDK, Dart SDK, Rust standard library.
+- Add a dependency only when it provides a genuine advantage that would be costly to implement and maintain.
+- Approved direction:
+  - `flutter_rust_bridge` v2 — bridge.
+  - `rapier2d` — collision.
+  - `flutter_soloud` — audio (validate sync; `audioplayers` is the fallback).
+  - `shared_preferences` — settings only.
+  - A gamepad package only if controller support is approved.
+- Do not add a game engine (Flame, Unity, Godot) without an ADR and measured need.
+- Do not add state-management frameworks, code generators or UI kits unless the app's complexity justifies them.
+- Pin versions. Commit lockfiles (`pubspec.lock`, `Cargo.lock`).
+- Remove dependencies that become unused.
+
+## 11. Android rules
+
+- Landscape orientation.
+- Immersive fullscreen during gameplay; system bars restored in menus if needed.
+- Keep the screen awake during gameplay.
+- Pause simulation and audio when the app loses focus; show pause on resume; do not auto-resume.
+- Back gesture opens pause; confirm exit.
+- Respect audio focus.
+- Haptics only on the original feedback moments (dash, hit, hurt) and never as a substitute for visual feedback.
+- No unnecessary permissions.
+- Pin min/target SDK, NDK, Java, Flutter and Rust versions in Phase 1.
+- Build a universal release APK initially; split ABIs only if size requires it. Debug builds are universal for easy device/emulator installation.
+- Test on low-end, mid-range and high-end devices, and at least one notched/aspect-ratio variant.
+
+## 12. CI/CD rules
+
+- GitHub Actions is the authoritative build and test system.
+- A red CI run blocks merging and phase completion.
+- Do not merge with failing required checks.
+- Do not use `pull_request_target` to check out and execute fork code.
+- Pin action versions; do not use `@main`.
+- Set explicit `permissions`.
+- Do not print secrets; use GitHub secrets and environment variables.
+- Upload debug APKs as artifacts.
+- Release only from tags that match the app version.
+- Verify the release APK signature before publishing.
+- Publish release assets through GitHub Releases.
+- Never commit signing material.
+- Keep workflows maintainable: conditional jobs, caches, concurrency, timeouts.
+
+Details: `docs/CI_CD.md`.
+
+## 13. Git rules
+
+- Use `main`. Do not create a branch unless the user asks.
+- Phase 0 explicitly permits direct commits to `main`; from Phase 1 onward, use PRs unless the user says otherwise.
+- Do not force-push `main`.
+- Commit only source, docs, generated manifests and tests.
+- Do not commit build outputs, APKs, keystores, `.dart_tool`, `target`, coverage or editor state.
+- Use clear commit messages. If an agent commits, add `Co-authored-by: openhands <openhands@all-hands.dev>` unless the user says otherwise.
+- Before committing, run `git status` and review what is staged.
+
+## 14. Documentation rules
+
+- `PROGRESS.md` and `HANDOFF.md` must reflect reality, not intentions.
+- Record validation commands and results; do not claim a build/test passed unless it ran.
+- Record deviations from the original with the reason and the affected system.
+- Record new architectural decisions as ADR rows in `ARCHITECTURE.md`.
+- Keep the six required documents consistent: `AGENTS.md`, `rulestofollow.md`, `HANDOFF.md`, `PROGRESS.md`, `ROADMAP.md`, `ARCHITECTURE.md`.
+- Update `docs/ORIGINAL_GAME_AUDIT.md` when new evidence appears.
+- Do not add documentation that narrates the diff or repeats code. Document decisions and non-obvious behaviour.
+
+## 15. Definition of done
+
+A change is done only when:
+- [ ] It is the smallest correct change.
+- [ ] It preserves the original behaviour or documents the deviation.
+- [ ] No placeholder/mock/fake UI.
+- [ ] Gameplay rules are in Rust with tests.
+- [ ] Dart/Rust format and analysis pass.
+- [ ] Relevant tests pass (state where).
+- [ ] CI is green.
+- [ ] Assets are licensed and validated.
+- [ ] No secrets or build outputs are committed.
+- [ ] Documentation is updated.
+- [ ] The commit is on the correct branch with a clear message.
+
+## 16. Stop and ask
+
+Stop and ask the user before:
+- Changing the canonical ZIP or deleting original files.
+- Shipping art/music/SFX whose rights are unconfirmed.
+- Adding new gameplay/content or removing existing functionality.
+- Adding a new dependency that is not in the approved direction.
+- Changing the architecture boundary (moving rules between Dart and Rust).
+- Adding a save system or meta-progression.
+- Committing signing material or changing release secrets.
+- Starting Phase 1 before Phase 0 is reviewed.

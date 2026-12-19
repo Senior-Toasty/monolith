@@ -1,0 +1,639 @@
+[gd_scene load_steps=10 format=2]
+
+[ext_resource path="res://assets/enemies/wave_spawner/wave_spawner.tscn" type="PackedScene" id=1]
+[ext_resource path="res://assets/environment/enter_level_area/enter_level_area.tscn" type="PackedScene" id=3]
+[ext_resource path="res://assets/environment/next_level_button/next_level_button.tscn" type="PackedScene" id=4]
+[ext_resource path="res://assets/environment/floor_tiles/test_tile.tscn" type="PackedScene" id=5]
+[ext_resource path="res://assets/environment/tile_sections/combat_section_1.gd" type="Script" id=6]
+[ext_resource path="res://assets/lighting/room light.png" type="Texture" id=7]
+
+[sub_resource type="Gradient" id=3]
+offsets = PoolRealArray( 0, 0.612903, 1 )
+colors = PoolColorArray( 0.339844, 0.458466, 1, 0, 0.402344, 1, 0.845917, 1, 1, 1, 1, 0 )
+
+[sub_resource type="GradientTexture" id=4]
+gradient = SubResource( 3 )
+
+[sub_resource type="ParticlesMaterial" id=5]
+emission_shape = 2
+emission_box_extents = Vector3( 390, 500, 1 )
+flag_disable_z = true
+direction = Vector3( 1, -0.2, 0 )
+gravity = Vector3( 0, 0, 0 )
+initial_velocity = 10.0
+orbit_velocity = 0.0
+orbit_velocity_random = 0.0
+color_ramp = SubResource( 4 )
+
+[node name="combat_section_2" type="Node2D"]
+script = ExtResource( 6 )
+new_level_load = "res://assets/environment/dynamic_tile_wall/hall_section.tscn"
+canvas_mod_color = Color( 0.356863, 0.0588235, 0.0509804, 1 )
+background_color = Color( 0.0941176, 0.0627451, 0.0235294, 1 )
+wave_section = true
+camera_zoom_level = Vector2( 0.8, 0.8 )
+audio_settings = [ [ "drums", false ], [ "drums_light", true ], [ "guitar_rhythm", false ], [ "guitar_background", false ], [ "guitar_melody", false ], [ "piano_chords", false ], [ "piano_melody", true ] ]
+
+[node name="next_level_pos" type="Position2D" parent="."]
+position = Vector2( 484, -281 )
+
+[node name="player_reset_pos" type="Position2D" parent="."]
+position = Vector2( 29, -17 )
+
+[node name="tile_container" type="Node2D" parent="."]
+
+[node name="TestTile" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 29, -17 )
+hidden_start = true
+
+[node name="TestTile58" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 61, -33 )
+hidden_start = true
+
+[node name="TestTile59" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 93, -49 )
+hidden_start = true
+
+[node name="TestTile60" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 125, -33 )
+hidden_start = true
+
+[node name="TestTile62" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 93, -17 )
+hidden_start = true
+
+[node name="TestTile61" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( -3, -65 )
+hidden_start = true
+
+[node name="TestTile63" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 29, -81 )
+hidden_start = true
+
+[node name="TestTile64" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 61, -65 )
+hidden_start = true
+
+[node name="TestTile65" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 29, -49 )
+hidden_start = true
+
+[node name="TestTile66" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 61, -97 )
+hidden_start = true
+
+[node name="TestTile67" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 93, -113 )
+hidden_start = true
+
+[node name="TestTile68" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 125, -97 )
+hidden_start = true
+
+[node name="TestTile69" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 93, -81 )
+hidden_start = true
+
+[node name="TestTile70" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 125, -65 )
+hidden_start = true
+
+[node name="TestTile71" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 157, -81 )
+hidden_start = true
+
+[node name="TestTile73" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 157, -49 )
+hidden_start = true
+
+[node name="TestTile74" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 232, 54 )
+hidden_start = true
+
+[node name="TestTile75" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 264, 38 )
+hidden_start = true
+
+[node name="TestTile76" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 296, 54 )
+hidden_start = true
+
+[node name="TestTile77" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 264, 70 )
+hidden_start = true
+
+[node name="TestTile78" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 168, 22 )
+hidden_start = true
+
+[node name="TestTile79" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 200, 6 )
+hidden_start = true
+
+[node name="TestTile80" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 232, 22 )
+hidden_start = true
+
+[node name="shrine4" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 200, 38 )
+hidden_start = true
+shrine_tile = true
+
+[node name="TestTile82" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 232, -10 )
+hidden_start = true
+
+[node name="TestTile83" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 264, -26 )
+hidden_start = true
+
+[node name="TestTile84" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 296, -10 )
+hidden_start = true
+
+[node name="TestTile85" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 264, 6 )
+hidden_start = true
+
+[node name="TestTile86" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 296, 22 )
+hidden_start = true
+
+[node name="TestTile87" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 328, 6 )
+hidden_start = true
+
+[node name="shrine3" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 360, 22 )
+hidden_start = true
+shrine_tile = true
+
+[node name="TestTile110" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 296, -42 )
+hidden_start = true
+
+[node name="TestTile112" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 328, -58 )
+hidden_start = true
+
+[node name="TestTile115" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 328, -26 )
+hidden_start = true
+
+[node name="TestTile117" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 360, -42 )
+hidden_start = true
+
+[node name="TestTile122" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 360, -74 )
+hidden_start = true
+
+[node name="TestTile123" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 392, -90 )
+hidden_start = true
+
+[node name="TestTile124" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 392, -58 )
+hidden_start = true
+
+[node name="TestTile125" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 424, -74 )
+hidden_start = true
+
+[node name="TestTile126" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 424, -42 )
+hidden_start = true
+
+[node name="TestTile127" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 456, -58 )
+hidden_start = true
+
+[node name="TestTile128" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 456, -26 )
+hidden_start = true
+
+[node name="TestTile129" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 488, -42 )
+hidden_start = true
+
+[node name="TestTile130" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 488, -10 )
+hidden_start = true
+
+[node name="TestTile131" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 520, -26 )
+hidden_start = true
+
+[node name="TestTile132" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 520, 6 )
+hidden_start = true
+
+[node name="TestTile133" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 552, -10 )
+hidden_start = true
+
+[node name="TestTile134" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 157, -241 )
+hidden_start = true
+
+[node name="TestTile135" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 189, -257 )
+hidden_start = true
+
+[node name="TestTile136" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 189, -225 )
+hidden_start = true
+
+[node name="TestTile137" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 221, -241 )
+hidden_start = true
+
+[node name="TestTile138" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 221, -273 )
+hidden_start = true
+
+[node name="TestTile139" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 253, -289 )
+hidden_start = true
+
+[node name="TestTile140" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 253, -257 )
+hidden_start = true
+
+[node name="TestTile141" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 285, -273 )
+hidden_start = true
+
+[node name="TestTile142" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 317, -289 )
+hidden_start = true
+
+[node name="shrine8" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 349, -305 )
+hidden_start = true
+shrine_tile = true
+
+[node name="TestTile144" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 349, -273 )
+hidden_start = true
+
+[node name="TestTile145" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 381, -289 )
+hidden_start = true
+
+[node name="TestTile146" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 413, -273 )
+hidden_start = true
+
+[node name="TestTile147" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 445, -289 )
+hidden_start = true
+
+[node name="TestTile148" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 445, -257 )
+hidden_start = true
+
+[node name="TestTile149" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 477, -273 )
+hidden_start = true
+
+[node name="TestTile150" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 381, -225 )
+hidden_start = true
+
+[node name="TestTile151" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 413, -241 )
+hidden_start = true
+
+[node name="TestTile152" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 413, -209 )
+hidden_start = true
+
+[node name="TestTile153" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 445, -225 )
+hidden_start = true
+
+[node name="TestTile154" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 477, -209 )
+hidden_start = true
+
+[node name="TestTile155" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 509, -225 )
+hidden_start = true
+
+[node name="TestTile156" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 509, -193 )
+hidden_start = true
+
+[node name="shrine9" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 541, -209 )
+hidden_start = true
+shrine_tile = true
+
+[node name="TestTile158" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 506, -121 )
+hidden_start = true
+
+[node name="TestTile159" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 538, -137 )
+hidden_start = true
+
+[node name="TestTile160" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 538, -105 )
+hidden_start = true
+
+[node name="shrine6" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 570, -121 )
+hidden_start = true
+shrine_tile = true
+
+[node name="TestTile162" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 95, -317 )
+hidden_start = true
+
+[node name="TestTile163" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 127, -333 )
+hidden_start = true
+
+[node name="TestTile164" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 127, -301 )
+hidden_start = true
+
+[node name="TestTile165" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 159, -317 )
+hidden_start = true
+
+[node name="TestTile166" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 31, -349 )
+hidden_start = true
+
+[node name="TestTile167" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 63, -365 )
+hidden_start = true
+
+[node name="TestTile168" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 63, -333 )
+hidden_start = true
+
+[node name="TestTile169" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 95, -349 )
+hidden_start = true
+
+[node name="TestTile170" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( -65, -333 )
+hidden_start = true
+
+[node name="TestTile171" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( -33, -349 )
+hidden_start = true
+
+[node name="TestTile172" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( -33, -317 )
+hidden_start = true
+
+[node name="TestTile173" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( -1, -333 )
+hidden_start = true
+
+[node name="TestTile174" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( -97, -381 )
+hidden_start = true
+
+[node name="shrine5" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( -65, -397 )
+hidden_start = true
+shrine_tile = true
+
+[node name="TestTile176" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( -65, -365 )
+hidden_start = true
+
+[node name="TestTile177" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( -33, -381 )
+hidden_start = true
+
+[node name="TestTile178" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 332, 106 )
+hidden_start = true
+
+[node name="TestTile179" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 364, 90 )
+hidden_start = true
+
+[node name="TestTile180" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 364, 122 )
+hidden_start = true
+
+[node name="TestTile181" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 396, 106 )
+hidden_start = true
+
+[node name="TestTile182" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 428, 90 )
+hidden_start = true
+
+[node name="TestTile183" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 460, 74 )
+hidden_start = true
+
+[node name="shrine7" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 460, 106 )
+hidden_start = true
+
+[node name="TestTile185" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 492, 90 )
+hidden_start = true
+
+[node name="TestTile91" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 221, -113 )
+hidden_start = true
+
+[node name="TestTile92" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 253, -97 )
+hidden_start = true
+
+[node name="TestTile95" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 157, -145 )
+hidden_start = true
+
+[node name="TestTile96" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 189, -129 )
+hidden_start = true
+
+[node name="TestTile98" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 189, -161 )
+hidden_start = true
+
+[node name="TestTile99" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 221, -177 )
+hidden_start = true
+
+[node name="TestTile100" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 253, -161 )
+hidden_start = true
+
+[node name="TestTile101" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 221, -145 )
+hidden_start = true
+
+[node name="TestTile102" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 253, -129 )
+hidden_start = true
+
+[node name="TestTile103" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 285, -145 )
+hidden_start = true
+
+[node name="TestTile105" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 285, -113 )
+hidden_start = true
+
+[node name="TestTile106" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 61, -161 )
+hidden_start = true
+
+[node name="TestTile107" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 93, -177 )
+hidden_start = true
+
+[node name="TestTile108" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 125, -161 )
+hidden_start = true
+
+[node name="shrine2" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( -3, -193 )
+hidden_start = true
+shrine_tile = true
+
+[node name="TestTile111" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 29, -209 )
+hidden_start = true
+
+[node name="TestTile113" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 29, -177 )
+hidden_start = true
+
+[node name="TestTile114" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 61, -225 )
+hidden_start = true
+
+[node name="shrine" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 93, -241 )
+hidden_start = true
+shrine_tile = true
+
+[node name="TestTile116" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 125, -225 )
+hidden_start = true
+
+[node name="TestTile118" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 125, -193 )
+hidden_start = true
+
+[node name="TestTile119" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 157, -209 )
+hidden_start = true
+
+[node name="TestTile120" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 189, -193 )
+hidden_start = true
+
+[node name="TestTile143" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 221, -209 )
+hidden_start = true
+
+[node name="TestTile157" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 253, -193 )
+hidden_start = true
+
+[node name="TestTile121" parent="tile_container" instance=ExtResource( 5 )]
+position = Vector2( 157, -177 )
+hidden_start = true
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="next_level_button" parent="." instance=ExtResource( 4 )]
+cost = 0
+
+[node name="show_animation" parent="next_level_button" index="1"]
+frame = 4
+
+[node name="enter_level_area" parent="." instance=ExtResource( 3 )]
+visible = false
+
+[node name="level_particles" type="Particles2D" parent="."]
+position = Vector2( 199, -25 )
+amount = 900
+lifetime = 5.0
+visibility_rect = Rect2( -400, -450, 850, 700 )
+process_material = SubResource( 5 )
+
+[node name="wave_spawner" parent="." instance=ExtResource( 1 )]
+max_enemies = 25
+
+[node name="pos1" parent="wave_spawner/spawn_positions" index="0"]
+position = Vector2( 227, 14 )
+
+[node name="pos2" parent="wave_spawner/spawn_positions" index="1"]
+position = Vector2( 182, -226 )
+
+[node name="pos3" parent="wave_spawner/spawn_positions" index="2"]
+position = Vector2( 85, -64 )
+
+[node name="pos4" parent="wave_spawner/spawn_positions" index="3"]
+position = Vector2( 398, -230 )
+
+[node name="pos5" parent="wave_spawner/spawn_positions" index="4"]
+position = Vector2( 74, -347 )
+
+[node name="ColorRect" parent="wave_spawner/spawn_positions/pos5" index="0"]
+margin_left = -8.0
+margin_top = -13.0
+margin_right = 16.0
+margin_bottom = 10.0
+
+[node name="pos6" parent="wave_spawner/spawn_positions" index="5"]
+position = Vector2( 128, -185 )
+
+[node name="pos7" parent="wave_spawner/spawn_positions" index="6"]
+position = Vector2( 469, -41 )
+
+[node name="pos8" parent="wave_spawner/spawn_positions" index="7"]
+position = Vector2( 507, -212 )
+
+[node name="ColorRect" parent="wave_spawner/spawn_positions/pos8" index="0"]
+margin_left = -11.0
+margin_top = -7.0
+margin_right = 13.0
+margin_bottom = 16.0
+
+[node name="pos9" parent="wave_spawner/spawn_positions" index="8"]
+position = Vector2( 454, 86 )
+
+[node name="pos10" parent="wave_spawner/spawn_positions" index="9"]
+position = Vector2( 336, -51 )
+
+[node name="lights" type="Node2D" parent="."]
+
+[node name="Light2D" type="Light2D" parent="lights"]
+position = Vector2( 86, -301 )
+texture = ExtResource( 7 )
+color = Color( 0.839216, 0.52549, 0.192157, 1 )
+
+[node name="Light2D2" type="Light2D" parent="lights"]
+position = Vector2( 374, -26 )
+texture = ExtResource( 7 )
+color = Color( 0.839216, 0.52549, 0.192157, 1 )
+
+[node name="Light2D3" type="Light2D" parent="lights"]
+position = Vector2( 331, -214 )
+texture = ExtResource( 7 )
+color = Color( 0.839216, 0.52549, 0.192157, 1 )
+
+[node name="particle_position" type="Position2D" parent="."]
+position = Vector2( -322, 56 )
+
+[connection signal="body_entered" from="enter_level_area" to="." method="_on_enter_level_area_body_entered"]
+
+[editable path="next_level_button"]
+[editable path="wave_spawner"]

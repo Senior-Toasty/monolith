@@ -1,0 +1,42 @@
+# Flutter / Dart
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.packages
+app/build/
+app/coverage/
+app/android/.gradle/
+app/android/local.properties
+app/android/app/build/
+app/ios/Pods/
+app/macos/Pods/
+
+# Rust
+rust/target/
+target/
+
+# Signing material — must never be committed
+**/key.properties
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pem
+**/*.key
+
+# Godot import cache (the extracted original has no cache committed)
+original-godot/.import/
+original-godot/.godot/
+
+# Editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Agent scratch
+.agent_tmp/
+
+# Python
+__pycache__/
+*.pyc

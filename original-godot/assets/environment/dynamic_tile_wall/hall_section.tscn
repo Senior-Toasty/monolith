@@ -1,0 +1,197 @@
+[gd_scene load_steps=10 format=2]
+
+[ext_resource path="res://assets/environment/dynamic_tile_wall/hall_section.gd" type="Script" id=1]
+[ext_resource path="res://assets/lighting/light_ray_2.png" type="Texture" id=2]
+[ext_resource path="res://assets/environment/floor_tiles/test_tile.tscn" type="PackedScene" id=3]
+[ext_resource path="res://assets/environment/next_level_button/next_level_button.tscn" type="PackedScene" id=4]
+[ext_resource path="res://assets/environment/enter_level_area/enter_level_area.tscn" type="PackedScene" id=5]
+[ext_resource path="res://assets/enemies/wave_spawner/wave_spawner.tscn" type="PackedScene" id=7]
+
+[sub_resource type="Gradient" id=1]
+offsets = PoolRealArray( 0, 0.612903, 1 )
+colors = PoolColorArray( 0.339844, 0.458466, 1, 0, 0.402344, 1, 0.845917, 1, 1, 1, 1, 0 )
+
+[sub_resource type="GradientTexture" id=2]
+gradient = SubResource( 1 )
+
+[sub_resource type="ParticlesMaterial" id=3]
+emission_shape = 2
+emission_box_extents = Vector3( 300, 200, 1 )
+flag_disable_z = true
+direction = Vector3( 1, -0.2, 0 )
+gravity = Vector3( 0, 0, 0 )
+initial_velocity = 10.0
+orbit_velocity = 0.0
+orbit_velocity_random = 0.0
+color_ramp = SubResource( 2 )
+
+[node name="shop_tile_section" type="Node2D"]
+script = ExtResource( 1 )
+new_level_load = "res://assets/environment/tile_sections/combat_section_1.tscn"
+canvas_mod_color = Color( 0.309804, 0.65098, 0.580392, 1 )
+background_color = Color( 1, 1, 1, 1 )
+audio_settings = [ [ "drums", true ], [ "drums_light", false ], [ "guitar_rhythm", true ], [ "guitar_background", true ], [ "guitar_melody", true ], [ "piano_chords", false ], [ "piano_melody", false ] ]
+
+[node name="tile_container" type="Node2D" parent="."]
+
+[node name="TestTile" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 29, -49 )
+
+[node name="TestTile2" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 61, -33 )
+
+[node name="TestTile3" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 61, -65 )
+
+[node name="TestTile4" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 93, -49 )
+
+[node name="TestTile5" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 93, -81 )
+
+[node name="TestTile6" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 125, -65 )
+
+[node name="TestTile7" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 125, -97 )
+
+[node name="TestTile8" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 157, -81 )
+
+[node name="TestTile9" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 157, -113 )
+
+[node name="TestTile10" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 189, -97 )
+
+[node name="TestTile11" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 125, -129 )
+
+[node name="TestTile12" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 93, -113 )
+
+[node name="TestTile13" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 93, -145 )
+
+[node name="TestTile14" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 61, -129 )
+
+[node name="TestTile15" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 28, -182 )
+
+[node name="TestTile16" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( -4, -166 )
+
+[node name="TestTile17" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( -4, -198 )
+
+[node name="TestTile18" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( -36, -182 )
+
+[node name="TestTile19" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( -68, -198 )
+
+[node name="TestTile20" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( -36, -214 )
+
+[node name="TestTile21" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( -4, -230 )
+
+[node name="TestTile22" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 28, -214 )
+
+[node name="TestTile23" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 96, -253 )
+
+[node name="TestTile24" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 64, -269 )
+
+[node name="TestTile25" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 128, -269 )
+
+[node name="TestTile26" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 96, -285 )
+
+[node name="TestTile27" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 160, -285 )
+
+[node name="TestTile28" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 128, -301 )
+
+[node name="TestTile29" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 96, -317 )
+
+[node name="TestTile30" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 128, -333 )
+
+[node name="TestTile31" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 160, -317 )
+
+[node name="TestTile32" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 192, -301 )
+
+[node name="TestTile33" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 224, -317 )
+
+[node name="TestTile34" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 192, -333 )
+
+[node name="shop_tile" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 160, -349 )
+shop_tile = true
+
+[node name="TestTile36" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 288, -285 )
+
+[node name="TestTile37" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 256, -301 )
+
+[node name="TestTile38" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 256, -269 )
+
+[node name="TestTile39" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 224, -285 )
+
+[node name="TestTile40" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 320, -301 )
+
+[node name="TestTile41" parent="tile_container" instance=ExtResource( 3 )]
+position = Vector2( 288, -317 )
+
+[node name="effects" type="Node2D" parent="."]
+
+[node name="ray" type="Light2D" parent="effects"]
+position = Vector2( 122, -118 )
+texture = ExtResource( 2 )
+color = Color( 0.780392, 0.611765, 0.447059, 0.694118 )
+
+[node name="next_level_button" parent="." instance=ExtResource( 4 )]
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="next_level_pos" type="Position2D" parent="."]
+position = Vector2( 313, -316 )
+
+[node name="enter_level_area" parent="." instance=ExtResource( 5 )]
+position = Vector2( 17, -23 )
+
+[node name="enter_level_collision" parent="enter_level_area" index="0"]
+polygon = PoolVector2Array( -19, -25, 28, -1, 48, 10, 158, -1, 218, 30, 208, -26, 93, -89, -11, -131, -66, -113, -6, -82, -34, -65 )
+
+[node name="player_reset_pos" type="Position2D" parent="."]
+
+[node name="level_particles" type="Particles2D" parent="."]
+position = Vector2( 100, -193 )
+amount = 400
+lifetime = 5.0
+visibility_rect = Rect2( -2000, -4000, 9000, 8000 )
+process_material = SubResource( 3 )
+
+[node name="wave_spawner" parent="." instance=ExtResource( 7 )]
+
+[node name="particle_position" type="Position2D" parent="."]
+position = Vector2( 101, -192 )
+
+[connection signal="body_entered" from="enter_level_area" to="." method="_on_enter_level_area_body_entered"]
+
+[editable path="enter_level_area"]

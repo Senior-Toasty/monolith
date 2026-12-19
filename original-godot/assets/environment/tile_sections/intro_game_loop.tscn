@@ -1,0 +1,238 @@
+[gd_scene load_steps=11 format=2]
+
+[ext_resource path="res://assets/enemies/wave_spawner/wave_spawner.tscn" type="PackedScene" id=2]
+[ext_resource path="res://assets/environment/level_particles.tscn" type="PackedScene" id=3]
+[ext_resource path="res://assets/environment/enter_level_area/enter_level_area.tscn" type="PackedScene" id=4]
+[ext_resource path="res://assets/environment/next_level_button/next_level_button.tscn" type="PackedScene" id=5]
+[ext_resource path="res://assets/environment/floor_tiles/test_tile.tscn" type="PackedScene" id=6]
+[ext_resource path="res://assets/environment/tile_sections/intro_game_loop.gd" type="Script" id=7]
+[ext_resource path="res://fonts/BebasNeue-Regular.ttf" type="DynamicFontData" id=8]
+[ext_resource path="res://assets/environment/tile_sections/Position2D3.gd" type="Script" id=9]
+
+[sub_resource type="CanvasItemMaterial" id=1]
+light_mode = 1
+
+[sub_resource type="DynamicFont" id=2]
+size = 50
+font_data = ExtResource( 8 )
+
+[node name="intro_gameplay_loop" type="Node2D"]
+script = ExtResource( 7 )
+new_level_load = "res://assets/environment/dynamic_tile_wall/hall_section.tscn"
+canvas_mod_color = Color( 0.8, 0.427451, 0.0980392, 1 )
+background_color = Color( 0.301961, 0.215686, 0.101961, 1 )
+wave_section = true
+camera_zoom_level = Vector2( 0.5, 0.5 )
+audio_settings = [ [ "drums", true ], [ "drums_light", false ], [ "guitar_rhythm", false ], [ "guitar_background", true ], [ "guitar_melody", true ], [ "piano_chords", false ], [ "piano_melody", true ] ]
+
+[node name="next_level_pos" type="Position2D" parent="."]
+position = Vector2( 262, -104 )
+
+[node name="player_reset_pos" type="Position2D" parent="."]
+position = Vector2( 29, -17 )
+
+[node name="tile_container" type="Node2D" parent="."]
+
+[node name="TestTile" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 29, -17 )
+hidden_start = true
+
+[node name="TestTile26" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 221, -17 )
+hidden_start = true
+
+[node name="TestTile27" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 285, -17 )
+hidden_start = true
+
+[node name="TestTile28" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 253, -1 )
+hidden_start = true
+
+[node name="TestTile29" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 221, 15 )
+hidden_start = true
+
+[node name="TestTile30" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 61, -97 )
+hidden_start = true
+
+[node name="TestTile31" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 310, 29 )
+hidden_start = true
+shrine_tile = true
+
+[node name="TestTile17" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 125, -97 )
+hidden_start = true
+
+[node name="TestTile18" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 189, -97 )
+hidden_start = true
+
+[node name="TestTile19" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 157, -113 )
+hidden_start = true
+shrine_tile = true
+
+[node name="TestTile20" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 253, -65 )
+hidden_start = true
+
+[node name="TestTile21" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 221, -113 )
+hidden_start = true
+
+[node name="TestTile22" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 253, -97 )
+hidden_start = true
+
+[node name="TestTile23" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 285, -81 )
+hidden_start = true
+
+[node name="TestTile24" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 317, -65 )
+hidden_start = true
+
+[node name="TestTile25" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 285, -49 )
+hidden_start = true
+
+[node name="TestTile3" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 30, -49 )
+hidden_start = true
+
+[node name="TestTile4" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 93, -17 )
+hidden_start = true
+
+[node name="TestTile5" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 125, -33 )
+hidden_start = true
+
+[node name="TestTile6" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 93, -49 )
+hidden_start = true
+
+[node name="TestTile7" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 61, -65 )
+hidden_start = true
+
+[node name="TestTile8" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 93, -81 )
+hidden_start = true
+
+[node name="TestTile9" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 125, -65 )
+hidden_start = true
+
+[node name="TestTile10" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 157, -49 )
+hidden_start = true
+
+[node name="TestTile11" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 157, -81 )
+hidden_start = true
+
+[node name="TestTile12" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 189, -65 )
+hidden_start = true
+
+[node name="TestTile13" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 157, -17 )
+hidden_start = true
+
+[node name="TestTile14" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 189, -33 )
+hidden_start = true
+
+[node name="TestTile15" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 221, -49 )
+hidden_start = true
+
+[node name="TestTile16" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 221, -81 )
+hidden_start = true
+
+[node name="TestTile2" parent="tile_container" instance=ExtResource( 6 )]
+position = Vector2( 61, -33 )
+hidden_start = true
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="next_level_button" parent="." instance=ExtResource( 5 )]
+cost = 0
+
+[node name="show_animation" parent="next_level_button" index="1"]
+frame = 4
+
+[node name="enter_level_area" parent="." instance=ExtResource( 4 )]
+visible = false
+
+[node name="level_particles" parent="." groups=["objects"] instance=ExtResource( 3 )]
+position = Vector2( 149, -18 )
+rotation = 0.0
+amount = 900
+visibility_rect = Rect2( -300, -300, 800, 800 )
+
+[node name="wave_spawner" parent="." instance=ExtResource( 2 )]
+max_enemies = 2
+
+[node name="pos1" parent="wave_spawner/spawn_positions" index="0"]
+position = Vector2( 143, -39 )
+
+[node name="pos2" parent="wave_spawner/spawn_positions" index="1"]
+position = Vector2( 81, -46 )
+
+[node name="pos3" parent="wave_spawner/spawn_positions" index="2"]
+position = Vector2( 42, -59 )
+
+[node name="pos4" parent="wave_spawner/spawn_positions" index="3"]
+position = Vector2( 117, -91 )
+
+[node name="pos5" parent="wave_spawner/spawn_positions" index="4"]
+position = Vector2( 200, -86 )
+
+[node name="pos6" parent="wave_spawner/spawn_positions" index="5"]
+position = Vector2( 161, -76 )
+
+[node name="pos7" parent="wave_spawner/spawn_positions" index="6"]
+position = Vector2( 279, -87 )
+
+[node name="pos8" parent="wave_spawner/spawn_positions" index="7"]
+position = Vector2( 155, -106 )
+
+[node name="pos9" parent="wave_spawner/spawn_positions" index="8"]
+position = Vector2( 223, -105 )
+
+[node name="pos10" parent="wave_spawner/spawn_positions" index="9"]
+position = Vector2( 77, -78 )
+
+[node name="Position2D" type="Position2D" parent="."]
+position = Vector2( 193, -52 )
+
+[node name="Position2D2" type="Position2D" parent="."]
+position = Vector2( 79, -46 )
+
+[node name="Position2D3" type="Position2D" parent="."]
+scale = Vector2( 0.2, 0.2 )
+script = ExtResource( 9 )
+
+[node name="Label" type="Label" parent="Position2D3"]
+material = SubResource( 1 )
+margin_left = 910.0
+margin_top = -840.0
+margin_right = 1275.0
+margin_bottom = -591.0
+custom_fonts/font = SubResource( 2 )
+text = "right click to return a cleansing sword"
+autowrap = true
+
+[node name="particle_position" type="Position2D" parent="."]
+position = Vector2( 146, -17 )
+
+[connection signal="body_entered" from="enter_level_area" to="." method="_on_enter_level_area_body_entered"]
+
+[editable path="next_level_button"]
+[editable path="wave_spawner"]

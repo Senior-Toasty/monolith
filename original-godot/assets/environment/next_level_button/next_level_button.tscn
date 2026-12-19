@@ -1,0 +1,122 @@
+[gd_scene load_steps=26 format=2]
+
+[ext_resource path="res://fonts/BebasNeue-Regular.ttf" type="DynamicFontData" id=1]
+[ext_resource path="res://assets/hud/currency/currency_icon.png" type="Texture" id=2]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_11.png" type="Texture" id=3]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_3.png" type="Texture" id=4]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_12.png" type="Texture" id=5]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_5.png" type="Texture" id=6]
+[ext_resource path="res://assets/environment/next_level_button/button_up.png" type="Texture" id=7]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_6.png" type="Texture" id=8]
+[ext_resource path="res://assets/environment/next_level_button/button_down.png" type="Texture" id=9]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_4.png" type="Texture" id=10]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_8.png" type="Texture" id=11]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_9.png" type="Texture" id=12]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_2.png" type="Texture" id=13]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_10.png" type="Texture" id=14]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_1.png" type="Texture" id=15]
+[ext_resource path="res://assets/environment/next_level_button/show_cost_7.png" type="Texture" id=16]
+[ext_resource path="res://assets/environment/next_level_button/next_level_button.gd" type="Script" id=17]
+
+[sub_resource type="SpriteFrames" id=1]
+animations = [ {
+"frames": [ ExtResource( 9 ) ],
+"loop": true,
+"name": "down",
+"speed": 5.0
+}, {
+"frames": [ ExtResource( 7 ) ],
+"loop": true,
+"name": "up",
+"speed": 5.0
+} ]
+
+[sub_resource type="CanvasItemMaterial" id=8]
+light_mode = 1
+
+[sub_resource type="SpriteFrames" id=3]
+animations = [ {
+"frames": [ ExtResource( 15 ), ExtResource( 13 ), ExtResource( 4 ), ExtResource( 10 ), ExtResource( 6 ), ExtResource( 8 ), ExtResource( 16 ), ExtResource( 11 ), ExtResource( 12 ), ExtResource( 14 ), ExtResource( 3 ), ExtResource( 5 ) ],
+"loop": true,
+"name": "default",
+"speed": 30.0
+} ]
+
+[sub_resource type="CanvasItemMaterial" id=6]
+light_mode = 1
+
+[sub_resource type="CanvasItemMaterial" id=7]
+light_mode = 1
+
+[sub_resource type="DynamicFont" id=2]
+size = 50
+font_data = ExtResource( 1 )
+
+[sub_resource type="CapsuleShape2D" id=4]
+radius = 39.2385
+height = 41.9984
+
+[sub_resource type="CapsuleShape2D" id=5]
+radius = 3.9996
+height = 4.00081
+
+[node name="next_level_button" type="Node2D" groups=["objects"]]
+script = ExtResource( 17 )
+
+[node name="floor_button" type="AnimatedSprite" parent="."]
+frames = SubResource( 1 )
+animation = "up"
+
+[node name="show_animation" type="AnimatedSprite" parent="."]
+material = SubResource( 8 )
+frames = SubResource( 3 )
+frame = 6
+playing = true
+
+[node name="Sprite" type="Sprite" parent="show_animation"]
+material = SubResource( 6 )
+position = Vector2( -3, -11 )
+texture = ExtResource( 2 )
+
+[node name="cost_pos" type="Position2D" parent="show_animation/Sprite"]
+scale = Vector2( 0.2, 0.2 )
+
+[node name="cost" type="Label" parent="show_animation/Sprite/cost_pos"]
+material = SubResource( 7 )
+margin_left = 20.0
+margin_top = -30.0
+margin_right = 60.0
+margin_bottom = 30.0
+custom_colors/font_color_shadow = Color( 0, 0, 0, 0.219608 )
+custom_constants/shadow_offset_x = 3
+custom_constants/shadow_offset_y = -3
+custom_fonts/font = SubResource( 2 )
+text = "3"
+
+[node name="player_area" type="Area2D" parent="."]
+collision_layer = 0
+
+[node name="player_collision" type="CollisionShape2D" parent="player_area"]
+rotation = 1.56536
+shape = SubResource( 4 )
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="button_area" type="Area2D" parent="."]
+position = Vector2( -1, 1 )
+collision_layer = 0
+collision_mask = 16
+
+[node name="button_collision" type="CollisionShape2D" parent="button_area"]
+position = Vector2( 1, 1 )
+rotation = 1.5712
+shape = SubResource( 5 )
+
+[node name="next_level_block_position" type="Position2D" parent="."]
+position = Vector2( 26, -14 )
+
+[node name="step_sound" type="AudioStreamPlayer" parent="."]
+
+[connection signal="body_entered" from="player_area" to="." method="_on_player_area_body_entered"]
+[connection signal="body_exited" from="player_area" to="." method="_on_player_area_body_exited"]
+[connection signal="body_entered" from="button_area" to="." method="_on_button_area_body_entered"]

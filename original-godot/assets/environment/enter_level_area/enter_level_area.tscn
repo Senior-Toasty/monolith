@@ -1,0 +1,8 @@
+[gd_scene format=2]
+
+[node name="enter_level_area" type="Area2D"]
+collision_layer = 0
+
+[node name="enter_level_collision" type="CollisionPolygon2D" parent="."]
+polygon = PoolVector2Array( -2, -17, 28, -1, 60, -17, 126, 16, 158, -1, 218, 30, 208, -26, 93, -89, -11, -131, -66, -113, -6, -82, -34, -65, 27, -34 )
+disabled = true

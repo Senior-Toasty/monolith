@@ -1,0 +1,168 @@
+[gd_scene load_steps=44 format=2]
+
+[ext_resource path="res://assets/enemies/enemy_2/mumford.gd" type="Script" id=1]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_3.png" type="Texture" id=2]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_12.png" type="Texture" id=3]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_9.png" type="Texture" id=4]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_5.png" type="Texture" id=5]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_2.png" type="Texture" id=6]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_4.png" type="Texture" id=7]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_6.png" type="Texture" id=8]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_10.png" type="Texture" id=9]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_13.png" type="Texture" id=10]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_16.png" type="Texture" id=11]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_4.png" type="Texture" id=12]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_6.png" type="Texture" id=13]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_1.png" type="Texture" id=14]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_7.png" type="Texture" id=15]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_8.png" type="Texture" id=16]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_9.png" type="Texture" id=17]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_14.png" type="Texture" id=18]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_11.png" type="Texture" id=19]
+[ext_resource path="res://assets/enemies/enemy_2/idle/mumford_idle_15.png" type="Texture" id=20]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_1.png" type="Texture" id=21]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_2.png" type="Texture" id=22]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_3.png" type="Texture" id=23]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_5.png" type="Texture" id=24]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_7.png" type="Texture" id=25]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_8.png" type="Texture" id=26]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_12.png" type="Texture" id=27]
+[ext_resource path="res://assets/enemies/enemy_2/mumford_attack/mumford_attack_2.png" type="Texture" id=28]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_10.png" type="Texture" id=29]
+[ext_resource path="res://assets/enemies/enemy_2/mumford_attack/mumford_attack_1.png" type="Texture" id=30]
+[ext_resource path="res://assets/enemies/enemy_2/walk/mumford_walk_11.png" type="Texture" id=31]
+[ext_resource path="res://assets/enemies/enemy_2/mumford_attack/mumford_attack_3.png" type="Texture" id=32]
+[ext_resource path="res://assets/enemies/enemy_2/mumford_attack/mumford_attack_5.png" type="Texture" id=33]
+[ext_resource path="res://assets/enemies/enemy_2/mumford_attack/mumford_attack_4.png" type="Texture" id=34]
+[ext_resource path="res://assets/enemies/enemy_2/mumford_attack/mumford_attack_6.png" type="Texture" id=35]
+[ext_resource path="res://assets/enemies/enemy_2/mumford_attack/mumford_attack_7.png" type="Texture" id=36]
+[ext_resource path="res://sounds/sword_hit_3.mp3" type="AudioStream" id=37]
+
+[sub_resource type="Shader" id=5]
+code = "shader_type canvas_item;
+
+uniform bool enable_effect = true;
+
+void fragment() {
+    vec4 texColor = texture(TEXTURE, UV);
+    
+    // If enabled, make the sprite white while preserving alpha
+    if (enable_effect) {
+        COLOR = vec4(vec3(1.0), texColor.a);
+    } else {
+        COLOR = texColor;
+    }
+}"
+
+[sub_resource type="ShaderMaterial" id=6]
+resource_local_to_scene = true
+shader = SubResource( 5 )
+shader_param/enable_effect = false
+
+[sub_resource type="SpriteFrames" id=7]
+animations = [ {
+"frames": [ ExtResource( 30 ), ExtResource( 28 ), ExtResource( 32 ), ExtResource( 34 ), ExtResource( 33 ), ExtResource( 35 ), ExtResource( 36 ) ],
+"loop": false,
+"name": "attack",
+"speed": 12.0
+}, {
+"frames": [ ExtResource( 14 ), ExtResource( 6 ), ExtResource( 2 ), ExtResource( 7 ), ExtResource( 5 ), ExtResource( 8 ), ExtResource( 15 ), ExtResource( 16 ), ExtResource( 17 ), ExtResource( 9 ), ExtResource( 19 ), ExtResource( 3 ), ExtResource( 10 ), ExtResource( 18 ), ExtResource( 20 ), ExtResource( 11 ) ],
+"loop": true,
+"name": "idle",
+"speed": 12.0
+}, {
+"frames": [ ExtResource( 14 ), ExtResource( 6 ), ExtResource( 2 ), ExtResource( 7 ), ExtResource( 5 ), ExtResource( 8 ), ExtResource( 15 ), ExtResource( 16 ), ExtResource( 17 ), ExtResource( 9 ), ExtResource( 19 ), ExtResource( 3 ), ExtResource( 10 ), ExtResource( 18 ), ExtResource( 20 ), ExtResource( 11 ) ],
+"loop": true,
+"name": "stun",
+"speed": 5.0
+}, {
+"frames": [ ExtResource( 21 ), ExtResource( 22 ), ExtResource( 23 ), ExtResource( 12 ), ExtResource( 24 ), ExtResource( 13 ), ExtResource( 25 ), ExtResource( 26 ), ExtResource( 4 ), ExtResource( 29 ), ExtResource( 31 ), ExtResource( 27 ) ],
+"loop": true,
+"name": "walk",
+"speed": 12.0
+} ]
+
+[sub_resource type="CapsuleShape2D" id=3]
+radius = 3.0
+height = 5.99999
+
+[sub_resource type="CapsuleShape2D" id=1]
+radius = 7.0
+height = 6.0
+
+[sub_resource type="CapsuleShape2D" id=4]
+radius = 241.002
+height = 329.997
+
+[node name="mumford" type="KinematicBody2D" groups=["enemy", "objects"]]
+collision_layer = 256
+collision_mask = 274
+script = ExtResource( 1 )
+max_health = 5
+speed = 20.0
+
+[node name="sprite" type="AnimatedSprite" parent="."]
+material = SubResource( 6 )
+frames = SubResource( 7 )
+animation = "idle"
+frame = 9
+playing = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2( 5, 10 )
+rotation = 1.57079
+shape = SubResource( 3 )
+
+[node name="hurt_area" type="Area2D" parent="."]
+position = Vector2( 4, -2 )
+collision_layer = 8
+collision_mask = 0
+
+[node name="hurt_collision" type="CollisionShape2D" parent="hurt_area"]
+position = Vector2( 1, 5 )
+shape = SubResource( 1 )
+
+[node name="stun_timer" type="Timer" parent="."]
+
+[node name="attack_timer" type="Timer" parent="."]
+wait_time = 1.5
+one_shot = true
+
+[node name="walk_timer" type="Timer" parent="."]
+wait_time = 3.0
+one_shot = true
+
+[node name="idle_timer" type="Timer" parent="."]
+one_shot = true
+
+[node name="attack_area" type="Area2D" parent="."]
+collision_layer = 0
+
+[node name="attack_collision" type="CollisionShape2D" parent="attack_area"]
+rotation = 1.57079
+shape = SubResource( 4 )
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="bullet_spawn_pos" type="Position2D" parent="."]
+position = Vector2( 5, 6 )
+
+[node name="ground_pos_1" type="Position2D" parent="."]
+position = Vector2( -17, 6 )
+
+[node name="ground_pos_2" type="Position2D" parent="."]
+position = Vector2( -2, 18 )
+
+[node name="ground_pos_3" type="Position2D" parent="."]
+position = Vector2( 17, 11 )
+
+[node name="hit_sound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 37 )
+volume_db = -20.0
+
+[connection signal="area_entered" from="hurt_area" to="." method="_on_hurt_area_area_entered"]
+[connection signal="timeout" from="stun_timer" to="." method="_on_stun_timer_timeout"]
+[connection signal="timeout" from="attack_timer" to="." method="_on_attack_timer_timeout"]
+[connection signal="timeout" from="walk_timer" to="." method="_on_walk_timer_timeout"]
+[connection signal="timeout" from="idle_timer" to="." method="_on_idle_timer_timeout"]
+[connection signal="body_entered" from="attack_area" to="." method="_on_attack_area_body_entered"]

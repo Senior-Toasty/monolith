@@ -1,0 +1,106 @@
+[gd_scene load_steps=25 format=2]
+
+[ext_resource path="res://assets/sword/slashes/1_slash_1.png" type="Texture" id=1]
+[ext_resource path="res://assets/sword/slashes/1_slash_2.png" type="Texture" id=2]
+[ext_resource path="res://assets/sword/slashes/1_slash_4.png" type="Texture" id=3]
+[ext_resource path="res://assets/sword/slashes/2_slash_3.png" type="Texture" id=4]
+[ext_resource path="res://assets/sword/slashes/2_slash_4.png" type="Texture" id=5]
+[ext_resource path="res://assets/sword/slashes/2_slash_6.png" type="Texture" id=6]
+[ext_resource path="res://assets/sword/slashes/1_slash_6.png" type="Texture" id=7]
+[ext_resource path="res://assets/sword/slashes/1_slash_5.png" type="Texture" id=8]
+[ext_resource path="res://assets/sword/slashes/2_slash_1.png" type="Texture" id=9]
+[ext_resource path="res://assets/sword/slashes/2_slash_2.png" type="Texture" id=10]
+[ext_resource path="res://assets/sword/slashes/2_slash_7.png" type="Texture" id=11]
+[ext_resource path="res://assets/sword/slashes/3_slash_1.png" type="Texture" id=12]
+[ext_resource path="res://assets/sword/slashes/1_slash_3.png" type="Texture" id=13]
+[ext_resource path="res://assets/sword/slashes/3_slash_2.png" type="Texture" id=14]
+[ext_resource path="res://assets/sword/slashes/3_slash_4.png" type="Texture" id=15]
+[ext_resource path="res://assets/sword/slashes/3_slash_5.png" type="Texture" id=16]
+[ext_resource path="res://assets/sword/slashes/3_slash_6.png" type="Texture" id=17]
+[ext_resource path="res://assets/sword/slashes/3_slash_3.png" type="Texture" id=18]
+[ext_resource path="res://assets/sword/slashes/2_slash_5.png" type="Texture" id=19]
+[ext_resource path="res://assets/sword/slashes/3_slash_7.png" type="Texture" id=20]
+[ext_resource path="res://assets/sword/slashes/slash_node.gd" type="Script" id=21]
+[ext_resource path="res://assets/lighting/lantern light 2.png" type="Texture" id=22]
+
+[sub_resource type="CanvasItemMaterial" id=2]
+light_mode = 1
+
+[sub_resource type="SpriteFrames" id=1]
+animations = [ {
+"frames": [ ExtResource( 1 ), ExtResource( 2 ), ExtResource( 13 ), ExtResource( 3 ), ExtResource( 8 ), ExtResource( 7 ) ],
+"loop": false,
+"name": "attack_0",
+"speed": 16.0
+}, {
+"frames": [ ExtResource( 9 ), ExtResource( 10 ), ExtResource( 4 ), ExtResource( 5 ), ExtResource( 19 ), ExtResource( 6 ), ExtResource( 11 ) ],
+"loop": false,
+"name": "attack_1",
+"speed": 16.0
+}, {
+"frames": [ ExtResource( 12 ), ExtResource( 14 ), ExtResource( 18 ), ExtResource( 15 ), ExtResource( 16 ), ExtResource( 17 ), ExtResource( 20 ) ],
+"loop": false,
+"name": "attack_2",
+"speed": 16.0
+}, {
+"frames": [  ],
+"loop": true,
+"name": "blank",
+"speed": 5.0
+} ]
+
+[node name="slash" type="Node2D"]
+script = ExtResource( 21 )
+
+[node name="sprite" type="AnimatedSprite" parent="."]
+material = SubResource( 2 )
+position = Vector2( 33, -1 )
+frames = SubResource( 1 )
+animation = "attack_2"
+
+[node name="slash_1_area" type="Area2D" parent="."]
+visible = false
+collision_layer = 0
+collision_mask = 8
+
+[node name="slash_1_collision" type="CollisionPolygon2D" parent="slash_1_area"]
+polygon = PoolVector2Array( -11, -23, 15, -20, 27, -8, 20, 13, 7, 20, -21, 20, -19, 11, -19, 8, -20, 2, -21, -9, -26, -21 )
+disabled = true
+
+[node name="slash_2_area" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 8
+
+[node name="slash_2_collision" type="CollisionPolygon2D" parent="slash_2_area"]
+polygon = PoolVector2Array( -24, -6, -25, -27, -4, -28, 10, -27, 17, -14, 16, 2, 9, 13, -27, 17 )
+disabled = true
+
+[node name="slash_3_area" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 8
+
+[node name="slash_3_collision" type="CollisionPolygon2D" parent="slash_3_area"]
+polygon = PoolVector2Array( -18, -15, -16, -5, -20, 4, 82, -2, 82, -7 )
+disabled = true
+
+[node name="Light2D" type="Light2D" parent="."]
+position = Vector2( 11, 0 )
+scale = Vector2( 1, 1.28606 )
+texture = ExtResource( 22 )
+texture_scale = 0.52
+color = Color( 0.192157, 0.85098, 0.901961, 1 )
+energy = 1.68
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="pivot_point" type="Position2D" parent="."]
+
+[node name="pivot_end" type="Position2D" parent="pivot_point"]
+position = Vector2( 58, 0 )
+
+[connection signal="area_entered" from="slash_1_area" to="." method="_on_slash_1_area_area_entered"]
+[connection signal="body_entered" from="slash_1_area" to="." method="_on_slash_1_area_body_entered"]
+[connection signal="area_entered" from="slash_2_area" to="." method="_on_slash_2_area_area_entered"]
+[connection signal="body_entered" from="slash_2_area" to="." method="_on_slash_2_area_body_entered"]
+[connection signal="area_entered" from="slash_3_area" to="." method="_on_slash_3_area_area_entered"]
+[connection signal="body_entered" from="slash_3_area" to="." method="_on_slash_3_area_body_entered"]

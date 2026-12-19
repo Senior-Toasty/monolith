@@ -1,0 +1,50 @@
+[gd_scene load_steps=6 format=2]
+
+[ext_resource path="res://assets/environment/floor_tiles/test_pillar.png" type="Texture" id=1]
+[ext_resource path="res://assets/environment/floor_tiles/test_tile_top.png" type="Texture" id=2]
+[ext_resource path="res://assets/environment/dynamic_tile_wall/tile_wall.tscn" type="PackedScene" id=3]
+[ext_resource path="res://assets/environment/floor_tiles/level_tiles.gd" type="Script" id=4]
+[ext_resource path="res://assets/environment/floor_tiles/test_tile.png" type="Texture" id=5]
+
+[node name="TestTile" type="StaticBody2D"]
+z_index = -2
+collision_layer = 64
+collision_mask = 64
+script = ExtResource( 4 )
+
+[node name="platform_sprite" type="Sprite" parent="."]
+texture = ExtResource( 2 )
+
+[node name="edge_walls" type="Node2D" parent="."]
+
+[node name="wall_1" parent="edge_walls" instance=ExtResource( 3 )]
+
+[node name="wall_2" parent="edge_walls" instance=ExtResource( 3 )]
+scale = Vector2( -1, 1 )
+
+[node name="wall_3" parent="edge_walls" instance=ExtResource( 3 )]
+scale = Vector2( 1, -1 )
+
+[node name="wall_4" parent="edge_walls" instance=ExtResource( 3 )]
+scale = Vector2( -1, -1 )
+
+[node name="Sprite" type="Sprite" parent="edge_walls"]
+position = Vector2( 1, 49 )
+z_index = -13
+texture = ExtResource( 5 )
+
+[node name="pillar" type="Sprite" parent="."]
+position = Vector2( 1, 49 )
+z_index = -1
+texture = ExtResource( 1 )
+
+[node name="Tween" type="Tween" parent="."]
+
+[node name="floor_collision" type="CollisionPolygon2D" parent="."]
+polygon = PoolVector2Array( 0, -16, -32, 0, 0, 16, 32, 0 )
+
+[node name="shop_pos" type="Position2D" parent="."]
+position = Vector2( 0, -26 )
+
+[node name="skill_shrine_pos" type="Position2D" parent="."]
+position = Vector2( 1, -19 )

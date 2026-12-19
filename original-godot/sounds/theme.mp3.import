@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/theme.mp3-fa2cd4c4db3e70a678ae8e6137c98fa1.mp3str"
+
+[deps]
+
+source_file="res://sounds/theme.mp3"
+dest_files=[ "res://.import/theme.mp3-fa2cd4c4db3e70a678ae8e6137c98fa1.mp3str" ]
+
+[params]
+
+loop=true
+loop_offset=0

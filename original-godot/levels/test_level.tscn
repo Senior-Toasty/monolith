@@ -1,0 +1,191 @@
+[gd_scene load_steps=23 format=2]
+
+[ext_resource path="res://assets/environment/tile_sections/intro_section.tscn" type="PackedScene" id=1]
+[ext_resource path="res://assets/main_player/main_player.tscn" type="PackedScene" id=2]
+[ext_resource path="res://assets/environment/background_gradient.png" type="Texture" id=3]
+[ext_resource path="res://assets/lighting/sky_light.png" type="Texture" id=4]
+[ext_resource path="res://sounds/guitar_background.mp3" type="AudioStream" id=5]
+[ext_resource path="res://sounds/drums.mp3" type="AudioStream" id=6]
+[ext_resource path="res://assets/hud/dash/ground_dash.tscn" type="PackedScene" id=7]
+[ext_resource path="res://assets/sword/ground_sword.tscn" type="PackedScene" id=8]
+[ext_resource path="res://assets/environment/floor_tiles/floor_pedetal.tscn" type="PackedScene" id=9]
+[ext_resource path="res://assets/environment/tile_sections/intro_combat.tscn" type="PackedScene" id=10]
+[ext_resource path="res://assets/environment/skill_shrine/skill_shrine_node.tscn" type="PackedScene" id=11]
+[ext_resource path="res://fonts/BebasNeue-Regular.ttf" type="DynamicFontData" id=12]
+[ext_resource path="res://sounds/piano_chords.mp3" type="AudioStream" id=13]
+[ext_resource path="res://sounds/guitar_melody.mp3" type="AudioStream" id=14]
+[ext_resource path="res://sounds/guitar_rhythm.mp3" type="AudioStream" id=15]
+[ext_resource path="res://sounds/drums_light.mp3" type="AudioStream" id=16]
+[ext_resource path="res://sounds/piano_melody.mp3" type="AudioStream" id=17]
+
+[sub_resource type="DynamicFont" id=1]
+size = 40
+font_data = ExtResource( 12 )
+
+[sub_resource type="DynamicFont" id=2]
+size = 40
+font_data = ExtResource( 12 )
+
+[sub_resource type="Gradient" id=3]
+offsets = PoolRealArray( 0, 0.612903, 1 )
+colors = PoolColorArray( 0.339844, 0.458466, 1, 0, 0.402344, 1, 0.845917, 1, 1, 1, 1, 0 )
+
+[sub_resource type="GradientTexture" id=4]
+gradient = SubResource( 3 )
+
+[sub_resource type="ParticlesMaterial" id=5]
+emission_shape = 2
+emission_box_extents = Vector3( 700, 700, 1 )
+flag_disable_z = true
+direction = Vector3( 1, -0.2, 0 )
+gravity = Vector3( 0, 0, 0 )
+initial_velocity = 10.0
+orbit_velocity = 0.0
+orbit_velocity_random = 0.0
+color_ramp = SubResource( 4 )
+
+[node name="test_level" type="Node2D"]
+__meta__ = {
+"_edit_horizontal_guides_": [ -45.0 ],
+"_edit_vertical_guides_": [ 85.0 ]
+}
+
+[node name="level_blocks" type="Node2D" parent="."]
+
+[node name="intro_area" parent="level_blocks" instance=ExtResource( 1 )]
+
+[node name="TestTile26" parent="level_blocks/intro_area/tile_container" index="40"]
+position = Vector2( -401, 230 )
+
+[node name="TestTile32" parent="level_blocks/intro_area/tile_container" index="46"]
+position = Vector2( -465, 262 )
+
+[node name="TestTile49" parent="level_blocks/intro_area/tile_container" index="67"]
+position = Vector2( -497, 310 )
+
+[node name="TestTile52" parent="level_blocks/intro_area/tile_container" index="70"]
+position = Vector2( -497, 374 )
+
+[node name="intro_combat" parent="level_blocks" instance=ExtResource( 10 )]
+position = Vector2( -22, 14 )
+
+[node name="ysort" type="YSort" parent="." groups=["ysort"]]
+
+[node name="sky_light" type="Light2D" parent="ysort"]
+position = Vector2( -339, 18 )
+rotation = -0.428293
+scale = Vector2( 0.235867, 0.643265 )
+texture = ExtResource( 4 )
+texture_scale = 0.63
+color = Color( 1, 0.945098, 0.505882, 1 )
+
+[node name="main_player" parent="ysort" instance=ExtResource( 2 )]
+position = Vector2( -607, 391 )
+
+[node name="skill_shrine_node" parent="ysort" instance=ExtResource( 11 )]
+position = Vector2( -64, -6 )
+
+[node name="skill_shrine_node2" parent="ysort" instance=ExtResource( 11 )]
+position = Vector2( -476, 620 )
+
+[node name="skill_shrine_node3" parent="ysort" instance=ExtResource( 11 )]
+position = Vector2( -688, 355 )
+
+[node name="ground_dash" parent="ysort" instance=ExtResource( 7 )]
+position = Vector2( -580, 341 )
+
+[node name="ground_dash2" parent="ysort" instance=ExtResource( 7 )]
+position = Vector2( -535, 328 )
+
+[node name="ground_pedestal" parent="ysort" instance=ExtResource( 9 )]
+position = Vector2( -579, 340 )
+
+[node name="ground_pedestal3" parent="ysort" instance=ExtResource( 9 )]
+position = Vector2( -536, 329 )
+
+[node name="ground_pedestal2" parent="ysort" instance=ExtResource( 9 )]
+position = Vector2( -221, 41 )
+
+[node name="Position2D" type="Position2D" parent="ysort"]
+position = Vector2( -463, 261 )
+scale = Vector2( 0.2, 0.2 )
+
+[node name="Label" type="Label" parent="ysort/Position2D"]
+margin_left = -100.0
+margin_top = -20.0001
+margin_right = 105.0
+margin_bottom = 27.9999
+custom_fonts/font = SubResource( 1 )
+text = "[space] to dash"
+
+[node name="Position2D3" type="Position2D" parent="ysort"]
+position = Vector2( -5.00002, 45 )
+scale = Vector2( 0.2, 0.2 )
+
+[node name="Label" type="Label" parent="ysort/Position2D3"]
+margin_left = 525.0
+margin_top = -280.0
+margin_right = 730.0
+margin_bottom = -181.0
+custom_fonts/font = SubResource( 2 )
+text = "attack [left click]"
+
+[node name="ground_sword" parent="ysort" instance=ExtResource( 8 )]
+position = Vector2( -222, 44 )
+
+[node name="CanvasModulate" type="CanvasModulate" parent="." groups=["canvas_modulate"]]
+color = Color( 0.309804, 0.65098, 0.580392, 1 )
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+layer = -5
+
+[node name="TextureRect" type="Sprite" parent="CanvasLayer" groups=["background_color"]]
+position = Vector2( 123, 186 )
+scale = Vector2( 1.63437, 2.14444 )
+texture = ExtResource( 3 )
+
+[node name="level_particles" type="Particles2D" parent="."]
+position = Vector2( -313, 271 )
+amount = 2000
+lifetime = 5.0
+visibility_rect = Rect2( -2000, -4000, 9000, 8000 )
+process_material = SubResource( 5 )
+
+[node name="audio" type="Node2D" parent="."]
+
+[node name="drums" type="AudioStreamPlayer" parent="audio"]
+stream = ExtResource( 6 )
+autoplay = true
+bus = "drums"
+
+[node name="drums_light" type="AudioStreamPlayer" parent="audio"]
+stream = ExtResource( 16 )
+autoplay = true
+bus = "drums_light"
+
+[node name="guitar_rhythm" type="AudioStreamPlayer" parent="audio"]
+stream = ExtResource( 15 )
+autoplay = true
+bus = "guitar_rhythm"
+
+[node name="guitar_melody" type="AudioStreamPlayer" parent="audio"]
+stream = ExtResource( 14 )
+autoplay = true
+bus = "guitar_melody"
+
+[node name="guitar_background" type="AudioStreamPlayer" parent="audio"]
+stream = ExtResource( 5 )
+autoplay = true
+bus = "guitar_background"
+
+[node name="piano_chords" type="AudioStreamPlayer" parent="audio"]
+stream = ExtResource( 13 )
+autoplay = true
+bus = "piano_chords"
+
+[node name="piano_melody" type="AudioStreamPlayer" parent="audio"]
+stream = ExtResource( 17 )
+autoplay = true
+bus = "piano_melody"
+
+[editable path="level_blocks/intro_area"]

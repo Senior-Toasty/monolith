@@ -1,0 +1,101 @@
+[gd_scene load_steps=26 format=2]
+
+[ext_resource path="res://assets/sword/sword.png" type="Texture" id=1]
+[ext_resource path="res://assets/sword/attack_timer.gd" type="Script" id=2]
+[ext_resource path="res://assets/sword/sword.gd" type="Script" id=3]
+[ext_resource path="res://assets/sword/attack_time_out.gd" type="Script" id=4]
+[ext_resource path="res://assets/sword/cleanse_animation_timer.gd" type="Script" id=5]
+[ext_resource path="res://assets/sword/sword_plunge/sword_cleanse_effect_7.png" type="Texture" id=6]
+[ext_resource path="res://assets/sword/sword_plunge/plunge_5.png" type="Texture" id=7]
+[ext_resource path="res://assets/sword/sword_plunge/plunge_4.png" type="Texture" id=8]
+[ext_resource path="res://assets/sword/sword_plunge/sword_cleanse_effect_2.png" type="Texture" id=9]
+[ext_resource path="res://assets/sword/sword_plunge/sword_cleanse_effect_1.png" type="Texture" id=10]
+[ext_resource path="res://assets/sword/sword_plunge/sword_cleanse_effect_3.png" type="Texture" id=11]
+[ext_resource path="res://assets/sword/sword_plunge/sword_cleanse_effect_4.png" type="Texture" id=12]
+[ext_resource path="res://assets/sword/sword_plunge/sword_cleanse_effect_5.png" type="Texture" id=13]
+[ext_resource path="res://assets/sword/sword_plunge/sword_cleanse_effect_6.png" type="Texture" id=14]
+[ext_resource path="res://assets/sword/sword_plunge/sword_cleanse_effect_8.png" type="Texture" id=15]
+[ext_resource path="res://assets/sword/sword_plunge/sword_cleanse_effect_9.png" type="Texture" id=16]
+[ext_resource path="res://assets/sword/sword_plunge/plunge_1.png" type="Texture" id=17]
+[ext_resource path="res://assets/sword/sword_plunge/plunge_2.png" type="Texture" id=18]
+[ext_resource path="res://assets/sword/sword_plunge/plunge_3.png" type="Texture" id=19]
+[ext_resource path="res://assets/sword/sword_plunge/plunge_6.png" type="Texture" id=20]
+[ext_resource path="res://sounds/woosh.mp3" type="AudioStream" id=21]
+
+[sub_resource type="SpriteFrames" id=1]
+animations = [ {
+"frames": [ ExtResource( 17 ), ExtResource( 18 ), ExtResource( 19 ), ExtResource( 8 ), ExtResource( 7 ), ExtResource( 20 ) ],
+"loop": false,
+"name": "cleanse",
+"speed": 100.0
+}, {
+"frames": [ ExtResource( 1 ) ],
+"loop": false,
+"name": "idle",
+"speed": 0.0
+} ]
+
+[sub_resource type="CanvasItemMaterial" id=4]
+light_mode = 1
+
+[sub_resource type="SpriteFrames" id=2]
+animations = [ {
+"frames": [ ExtResource( 10 ), ExtResource( 9 ), ExtResource( 11 ), ExtResource( 12 ), ExtResource( 13 ), ExtResource( 14 ), ExtResource( 6 ), ExtResource( 15 ), ExtResource( 16 ) ],
+"loop": true,
+"name": "default",
+"speed": 20.0
+} ]
+
+[sub_resource type="RectangleShape2D" id=3]
+extents = Vector2( 4, 2 )
+
+[node name="sword" type="Node2D" groups=["sword"]]
+script = ExtResource( 3 )
+
+[node name="sprite" type="AnimatedSprite" parent="."]
+frames = SubResource( 1 )
+animation = "cleanse"
+frame = 5
+playing = true
+
+[node name="cleanse_effect" type="AnimatedSprite" parent="sprite"]
+visible = false
+show_behind_parent = true
+material = SubResource( 4 )
+frames = SubResource( 2 )
+frame = 7
+playing = true
+
+[node name="attack_timer" type="Timer" parent="."]
+wait_time = 0.4
+one_shot = true
+script = ExtResource( 2 )
+
+[node name="Tween" type="Tween" parent="."]
+repeat = true
+playback/repeat = true
+
+[node name="attack_time_out" type="Timer" parent="."]
+wait_time = 0.65
+one_shot = true
+script = ExtResource( 4 )
+
+[node name="cleanse_animation_timer" type="Timer" parent="."]
+one_shot = true
+script = ExtResource( 5 )
+
+[node name="cleanse_area" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 128
+
+[node name="cleansing_collision" type="CollisionShape2D" parent="cleanse_area"]
+position = Vector2( 0, 6 )
+shape = SubResource( 3 )
+
+[node name="woosh_sound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 21 )
+volume_db = -16.555
+
+[connection signal="timeout" from="attack_timer" to="attack_timer" method="_on_attack_timer_timeout"]
+[connection signal="timeout" from="attack_time_out" to="attack_time_out" method="_on_attack_time_out_timeout"]
+[connection signal="timeout" from="cleanse_animation_timer" to="cleanse_animation_timer" method="_on_cleanse_animation_timer_timeout"]

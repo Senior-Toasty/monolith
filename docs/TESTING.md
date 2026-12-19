@@ -1,0 +1,326 @@
+# Monolith — Testing Strategy
+
+Status: Phase 0 definition. The test suites below do not exist yet; they are requirements for Phases 1–9. CI is the authority: a test that only runs on a developer machine is not a gate.
+
+## 1. Principles
+
+- Test real code paths. Do not mock the Rust simulation, the renderer's math, or the audio event mapping.
+- Mock only external boundaries that cannot run in the test environment (for example, a platform channel that needs a physical device), and document why.
+- Every gameplay rule has a Rust test. Every screen has a widget test. Every boundary assumption has an integration test.
+- Tests must be deterministic: fixed seeds, fixed timestep, scripted input, no wall-clock dependence.
+- A failing test blocks the phase. Do not "fix" a test by weakening the assertion unless the original behaviour genuinely changed and the deviation is documented.
+- Test the original intent, not the original bugs. Where the original is broken (coin leak, health mismatch), write a regression test for the chosen behaviour and document the deviation.
+
+## 2. Test layers
+
+| Layer | Tool | What it proves | Speed |
+|---|---|---|---|
+| Rust unit | `cargo test` | Gameplay rules, math, state machines | Fast |
+| Rust integration | `cargo test --test ...` | Systems together, scripted scenarios | Medium |
+| Dart unit | `flutter test` / `dart test` | Input mapping, render math, codecs | Fast |
+| Flutter widget | `flutter test` | Menus, HUD, shop, settings, touch layout | Fast |
+| Boundary | `tool/test_integration.sh` + `dart test`/`flutter test` | FRB codec, real host Rust library, snapshot invariants | Medium |
+| Android integration | `integration_test` on emulator/device | Lifecycle, audio focus, platform channels | Slow |
+| Android build | `flutter build apk` | NDK, Rust targets, packaging | Slow |
+| Gameplay regression | Rust replay tests + golden snapshots | Full-run behaviour | Medium |
+| Performance | Rust benchmarks + Flutter profile mode | Tick/frame/memory budgets | Slow/manual |
+| Asset validation | Python/Dart validation tools | Manifest, atlas, frame order, licensing | Fast |
+| Release verification | `apksigner`, `aapt`, install smoke test | Signed, installable APK | Slow |
+
+## 3. Rust tests
+
+### 3.1 Unit tests
+
+Place tests next to the modules (`#[cfg(test)]`) and use small, explicit scenarios.
+
+Player:
+- Acceleration reaches speed 85 within expected time; friction stops the player.
+- Vertical input is halved before normalisation.
+- Dash requires non-zero input, a charge, and not swinging/falling/dashing.
+- Dash speed starts at 318.75 and decays at 552.5/s.
+- Spending a dash interrupts charging on all charges.
+- Dash grants invulnerability for its duration.
+- Fall respawn uses `last_known_safe_position`, deals 1 damage, and returns control.
+
+Sword:
+- Combo advances 0 → 1 → 2 → 0.
+- Attack durations 0.30/0.40/0.60 s.
+- Lunge speeds 50/60/100 and decay 500/s.
+- Damage 1.0/1.5×/2.0; `damage_power` applies to hit 2 but not hit 3 (preserve original; add a test documenting it).
+- Holding attack queues the next hit; a single tap does not.
+- Attack is blocked while shop is showing, dashing, or falling.
+- Slash spawns at `pivot_end` and inherits the pivot rotation.
+- Cleanse state requires `can_cleanse`; progress advances at 90 units/s base and 180 upgraded; completion at 2000.
+- Return sword resets the shrine's `cleansing` flag.
+
+Enemy:
+- Mumford health 5, speed 20, damage 1.
+- Idle timeout chooses walk-to-player with probability 1/3 and wander with probability 2/3 (use a seeded RNG and assert the branch, not the exact float).
+- Walk timer returns to idle and re-enables attack collision.
+- Attack timer spawns three spears at offsets within ±45 x and ±40 y.
+- Spear travel lasts 1 s; damage window opens on landing and closes after the landing animation.
+- Enemy death frees the entity and drops nothing.
+- Stun state is not reachable (test that no transition enters it).
+
+Wave:
+- Immediate spawn on start.
+- Spawn count = 2 + iterations, capped by max_enemies.
+- Iterations cap at 6 and do not increment when at the cap.
+- Spawn positions cycle through the shuffled list.
+- Difficulty resets per section instance.
+
+Shop/currency:
+- Prices start at 1 and increase by 1.
+- Purchases require sufficient currency.
+- Damage +0.2, cleanse +1.5, health +1 max, dash +1 max and refill.
+- Health upgrade keeps `health` and `max_health` consistent (chosen fix; document if preserving the bug).
+- Coin attraction speed 120 px/s.
+- Coin pickup increments currency and frees the coin (chosen fix).
+- No coin drop from enemies.
+
+Section:
+- Chain matches the audit.
+- Costs match the audit.
+- Next-level button heals to full and spends the correct currency.
+- Transition frees old objects and does not leave duplicate actors.
+- Mood/camera/audio settings apply on entry.
+- Loop continues; no forced ending.
+
+Snapshot/events:
+- Snapshot version is present.
+- All floats are finite.
+- Entity IDs are stable across ticks.
+- Events are drained exactly once.
+- Pause stops simulation time but keeps the snapshot readable.
+
+### 3.2 Integration tests
+
+Create `rust/monolith_core/tests/`:
+
+- `scripted_movement.rs`: run 10 s of movement/dash input; assert final position and no panics.
+- `combat.rs`: player attacks a Mumford; assert health 5 → 4 → ... → death; assert hit flash timing and no double damage in one slash.
+- `hazards.rs`: Mumford attacks; assert three spears, player damage once per invulnerability window.
+- `cleanse_economy.rs`: cleanse a shrine; assert coin spawn, pickup, currency, shop purchase.
+- `section_flow.rs`: force transitions through the chain; assert section IDs, mood/audio settings, no duplicate actors.
+- `determinism.rs`: same seed + same input sequence → identical snapshot hashes across two runs on the same platform.
+- `soak.rs`: 30 minutes of simulated time (108,000 ticks) with repeated sections; assert bounded entity counts and no panics.
+
+Use a fixed seed and a scripted input timeline. Do not use wall-clock sleeps.
+
+### 3.3 Golden snapshots
+
+- Serialize a canonical snapshot (stable field order) at selected ticks.
+- Compare with committed golden files.
+- Float tolerance: exact for integers/enums; `1e-4` for positions/velocities unless a tighter tolerance is justified.
+- Regenerate goldens only with a documented behaviour change.
+- Keep goldens small (selected ticks, not every frame).
+
+## 4. Dart tests
+
+### 4.1 Unit tests
+
+- Input mapping:
+  - Touch joystick vector → `move_x/move_y`.
+  - Dead zone and clamping.
+  - Attack tap vs hold; pressed/released edge latching across zero/multiple ticks.
+  - Keyboard/mouse bindings match the original.
+  - Controller mapping (if implemented).
+  - Aim: mouse world conversion; right-stick dead zone 0.8; touch policy.
+- Render math:
+  - World ↔ screen transform for camera centre/zoom/shake.
+  - Y-sort key ordering.
+  - Snapshot interpolation (new/removed entities, alpha 0/1).
+  - Pixel snapping.
+- Animation:
+  - Frame selection for loop/one-shot.
+  - Exact frame order from the manifest.
+  - AnimId mapping.
+- Audio:
+  - Event → SFX mapping.
+  - Stem mute state per section.
+  - Volume ramps.
+- Settings:
+  - Defaults, serialization, migration, corrupt data fallback.
+- Snapshot codec (if binary optimization is added):
+  - Round-trip, version mismatch, truncated buffer, unknown enum.
+
+### 4.2 Widget tests
+
+- Title screen: Play navigates; Settings opens; no fake buttons.
+- Settings: volume sliders, reduced motion, control scale; changes apply and persist.
+- Pause: back gesture/button opens; Resume returns; Exit confirms.
+- Game over: overlay appears; restart (if approved) resets the run.
+- HUD: health hearts, dash charges, currency, cleanse prompt, shop prompt.
+- Shop: four cards, prices, affordability, disabled state, purchase updates.
+- Touch controls: visible, inside safe area, correct hit targets, contextual disable.
+- Golden widget tests at 640 × 360 and common phone aspect ratios.
+
+Do not mock the Rust core for widget tests; use a deterministic test `GameHandle` fixture that returns real snapshots from a scripted Rust scenario, or a generated snapshot fixture. The fixture must be produced by real Rust code, not hand-written Dart objects.
+
+## 5. Boundary tests
+
+`tool/test_integration.sh` must:
+1. Build the Rust core for the host (Linux) in release mode.
+2. Ensure the generated FRB bindings are current.
+3. Run a Dart test that loads the real host library and calls `GameHandle`:
+   - Create a game with a fixed seed.
+   - Run 600 ticks with a scripted input.
+   - Assert the player moved, dashed, and the snapshot version/invariants hold.
+   - Assert no memory growth over 10,000 ticks (rough RSS check or allocator counter).
+4. Run a second scenario with enemies and combat (once Phase 2/3 exists).
+5. Fail if the library cannot be loaded or the bridge panics.
+
+This test is the canary for FRB/ABI/codegen problems. It must run in CI on every push once Phase 1 lands.
+
+## 6. Android builds and integration tests
+
+### 6.1 Debug builds
+
+- CI builds `flutter build apk --debug`.
+- Upload the APK as an artifact with a 14-day retention.
+- Verify the APK exists and is non-zero.
+- Optionally install on an emulator and run `flutter drive`/`integration_test`:
+  - Launch app.
+  - Title → Play.
+  - Move and dash.
+  - Pause/resume.
+  - Background/foreground.
+  - Audio focus loss/restore.
+
+Emulator tests are slower; run them on a nightly schedule or manually if CI time becomes excessive. The debug build itself is always required.
+
+### 6.2 Release builds
+
+- CI builds a signed release APK from a tag.
+- `apksigner verify --verbose --print-certs` must pass.
+- `aapt dump badging` must show the expected package, version, min/target SDK and ABIs.
+- Install on a clean device/emulator; smoke test.
+- Verify update-over-previous-version if a previous release exists.
+- Verify the SHA-256 file matches the uploaded APK.
+
+## 7. Gameplay regression tests
+
+### 7.1 Scripted replays
+
+Define input timelines in a test data format (tick, move, aim, buttons). Run them against fixed seeds. Assert:
+- Player position/velocity within tolerance.
+- Health/dashes/currency/upgrades.
+- Enemy count/positions/health.
+- Section ID and transition state.
+- Event sequence (e.g., sword swing → hit → death).
+- No panics, no NaN, no unbounded entity growth.
+
+Cover:
+- Intro: pick up sword, dash, cleanse first shrine, collect coin, enter first gate.
+- Combat: three-hit combo kills a Mumford.
+- Hazard: Mumford attack, spear hit, invulnerability, no double hit.
+- Fall: walk off an edge, respawn, take 1 damage.
+- Shop: buy each upgrade, verify price/effect.
+- Section loop: two full loops, verify cleanup and currency.
+- Death: health to 0, game-over state, restart behavior.
+
+### 7.2 Manual playthrough
+
+A human must play the full loop on a device and compare with the original Godot build:
+- Movement/dash feel.
+- Combo timing and hit feedback.
+- Enemy telegraph readability.
+- Cleanse duration and reward.
+- Shop economy.
+- Section pacing and mood/audio transitions.
+- Death/fall behavior.
+- Touch controls.
+
+Record observations and deviations in `PROGRESS.md`.
+
+## 8. Performance and memory testing
+
+### 8.1 Rust benchmarks
+
+Use `criterion` (dev-dependency) or a simple `#[bench]`/timed loop:
+- 10,000 ticks with 25 enemies + 75 projectiles.
+- Snapshot serialization.
+- Section transition.
+- Pathfinding-free AI update.
+
+Targets:
+- Tick < 2 ms average on CI hardware.
+- Serialization < 0.5 ms.
+- No allocation growth per tick in steady state (use an allocator counter or `dhat` in a dedicated profile run).
+
+### 8.2 Flutter performance
+
+- `flutter run --profile` on a physical mid-range device.
+- Flutter DevTools performance overlay: frame build/raster times.
+- 60 fps sustained; no jank spikes during section transitions.
+- Particle count and lighting layers within budget.
+- Memory: < 200 MB peak; stable over 30 minutes.
+- APK size: < 60 MB universal; record split sizes.
+
+### 8.3 Soak tests
+
+- 30-minute automated run with repeated section loops.
+- Check entity counts, memory, audio voices, and snapshot size.
+- Verify no node/entity leaks (coin, beam, spear, slash, dust, breath).
+
+## 9. Asset and resource validation
+
+Add `tool/validate_assets.py` or a Dart equivalent to CI:
+- Every manifest entry points to an existing atlas and in-bounds rect.
+- Frame counts match the audit for every animation.
+- Frame order matches the extracted Godot metadata.
+- Audio files exist and decode.
+- Fonts: only Bebas Neue is bundled; OFL license file present.
+- No unused fonts/audio in the app bundle.
+- Section JSON matches the original tile positions/flags (spot-check plus full count).
+- No original asset is modified (hash comparison for source assets).
+
+## 10. CI mapping
+
+| Check | Workflow/job | Required |
+|---|---|---|
+| Documentation and original-project validation | `ci.yml` / `foundation` | Yes |
+| Rust format, clippy, tests | `ci.yml` / `rust` | Yes once `rust/` exists |
+| Dart format, analyze, tests | `ci.yml` / `flutter` | Yes once `app/` exists |
+| Boundary integration | `ci.yml` / `integration` | Yes once both exist |
+| Android debug APK | `ci.yml` / `android-debug` | Yes once `app/` exists |
+| Release build/sign/verify | `release.yml` | Yes for tags |
+| Asset validation | `ci.yml` / `flutter` or `foundation` | Yes once assets exist |
+| Emulator smoke test | nightly/manual | Recommended |
+| Performance benchmarks | scheduled/manual | Required before release |
+
+## 11. Manual QA checklist
+
+Before a release:
+- [ ] Install on a clean device.
+- [ ] Title → Play → move → dash → attack → cleanse.
+- [ ] Take damage, observe invulnerability and hit-stop.
+- [ ] Fall off an edge, respawn, take 1 damage.
+- [ ] Kill a Mumford; observe hit flash and death.
+- [ ] Complete a shrine; collect the coin; buy an upgrade.
+- [ ] Transition through every section; verify mood/camera/audio.
+- [ ] Loop twice; verify no duplicate geometry/enemies.
+- [ ] Die; verify game-over overlay and restart policy.
+- [ ] Pause/resume; background/foreground; audio focus.
+- [ ] Rotate/notch/safe-area check (landscape only).
+- [ ] 30-minute session: memory, thermals, frame pacing.
+- [ ] Touch-only playthrough.
+- [ ] Controller playthrough (if supported).
+- [ ] Release APK signature and version.
+
+## 12. What not to test with mocks
+
+- Do not mock the Rust simulation to test gameplay rules; test the Rust code.
+- Do not mock the renderer to test camera math; test the math directly.
+- Do not mock audio to test event mapping; test the mapping function and use a fake audio backend only for playback calls.
+- Do not hand-write snapshot fixtures that Rust cannot produce; generate them from real Rust scenarios.
+- Do not assert on internal private fields when a public snapshot/event assertion is possible.
+
+## 13. Phase 0 validation already performed
+
+- `python3 tools/validate_original_project.py` (static archive/extraction/reference/doc checks).
+- Godot 3.5.3 headless import: no errors after the import cache was generated.
+- Main scene headless run: 15 s, no errors.
+- Runtime probes: sword damage 5 → 4; spear damage 3 → 2; currency 0 → 1; coin leak confirmed; beam freed by frame 60.
+
+These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.

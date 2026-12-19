@@ -1,0 +1,681 @@
+# Monolith — Architecture
+
+Status: Phase 0 design. No Flutter, Dart, Rust or Android application code exists yet. This document defines the target architecture that Phase 1 must implement. It is a decision record, not a description of current code.
+
+Source of truth for original behaviour: [`docs/ORIGINAL_GAME_AUDIT.md`](docs/ORIGINAL_GAME_AUDIT.md).
+
+## 1. Goals and constraints
+
+Monolith is a preservation port of a Godot 3.5 isometric action game to Android.
+
+Goals:
+- Preserve the original gameplay, feel, art direction, audio identity and section flow.
+- Ship a maintainable Android application built with Flutter (Dart) and Rust.
+- Put gameplay simulation and rules in Rust; keep Flutter for application shell, UI, input, presentation and platform integration.
+- Make the simulation deterministic, testable and independent of Flutter.
+- Make CI the authoritative build and test system.
+- Avoid unnecessary dependencies and avoid porting Godot architecture one-to-one.
+
+Hard constraints:
+- Android is the target platform.
+- Flutter/Dart is the application and presentation layer.
+- Rust owns gameplay simulation, combat rules, enemy logic and performance-critical systems.
+- The original Godot project is read-only reference material. It is not shipped and is not embedded.
+- No placeholders, mock implementations or fake buttons.
+- No feature removal and no invented content.
+- No signing keys, passwords or credentials in the repository.
+
+## 2. Original architecture in one paragraph
+
+Godot 3.5, 640 × 360 base resolution, isometric diamond tiles, one main scene, two autoloads (`GlobalStats`, `PlayerHud`), hand-authored level sections loaded additively, `YSort` actor rendering, `CanvasModulate` + `Light2D` lighting, seven synchronized MP3 music stems, one enemy type (Mumford), a sword with a three-hit combo, a cleanse interaction, shops with four upgrades, and a looping section chain. The original has no save system, no boss, no ending, no title screen and no mobile input. Details and exact tuning are in the audit.
+
+## 3. Target architecture
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│ Flutter application (Dart)                                         │
+│                                                                    │
+│  App shell          Menus, settings, pause, game over, shop UI      │
+│  Input layer        Touch, keyboard/mouse, gamepad -> InputFrame    │
+│  Presentation       Custom Canvas renderer, camera, HUD, VFX        │
+│  Audio service      SoLoud stems + SFX, volume/mute, lifecycle      │
+│  Platform           Android lifecycle, haptics, safe areas, keep-awake│
+│  Persistence        Settings only (no run save)                     │
+│                                                                    │
+│                  flutter_rust_bridge v2 (generated)                 │
+│                  InputFrame  ───────────────►  GameHandle           │
+│                  RenderSnapshot ◄────────────  tick()               │
+└────────────────────────────────────────────────────────────────────┘
+                              │
+┌─────────────────────────────▼──────────────────────────────────────┐
+│ Rust core (`rust/monolith_core`)                                    │
+│                                                                    │
+│  Fixed-step simulation (60 Hz)                                     │
+│  Player movement, dash, fall/respawn                               │
+│  Sword combo, slashes, cleansing, damage                           │
+│  Mumford state machine, telegraphs, spears                         │
+│  Waves, sections, shops, currency, upgrades                        │
+│  Collision (Rapier2D), deterministic RNG, events, snapshots        │
+│  No Flutter, no Android, no asset paths, no UI                     │
+└────────────────────────────────────────────────────────────────────┘
+                              │
+┌─────────────────────────────▼──────────────────────────────────────┐
+│ Assets                                                             │
+│  Original PNG frames -> generated atlases + animation manifest     │
+│  Original MP3 stems/SFX                                            │
+│  Bebas Neue (OFL)                                                  │
+│  Section data generated from the original Godot scenes             │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+### 3.1 Repository layout (target)
+
+```
+app/                              Flutter application
+  lib/
+    main.dart
+    src/
+      app/                        app shell, routing, theme
+      menus/                      title, settings, pause, game over
+      game/
+        game_page.dart            hosts the game surface
+        input/                    touch, keyboard/mouse, gamepad mapping
+        render/                   custom Canvas renderer, camera, sprites
+        hud/                      health, dash, currency, prompts
+        audio/                    SoLoud service, stem mixer, SFX map
+        platform/                 lifecycle, haptics, orientation
+      rust/                       FRB-generated bindings (do not edit)
+    assets/
+      sprites/                    generated atlases + manifest
+      audio/                      copied stems and SFX
+      fonts/                      Bebas Neue + OFL license
+      sections/                   generated section JSON
+  android/                        Flutter Android host, signing config
+  test/                           Dart unit and widget tests
+  integration_test/               Android integration tests
+rust/
+  Cargo.toml                      workspace
+  monolith_core/
+    src/
+      lib.rs
+      api.rs                      FRB-exposed surface
+      input.rs
+      snapshot.rs
+      events.rs
+      sim/
+        mod.rs
+        player.rs
+        sword.rs
+        enemy.rs
+        projectile.rs
+        shrine.rs
+        shop.rs
+        section.rs
+        wave.rs
+        camera.rs
+        collision.rs
+      data/
+        tuning.rs                 constants from the audit
+        sections.rs               generated section definitions
+    tests/                        Rust integration and regression tests
+tool/
+  godot_asset_manifest.py         extract SpriteFrames -> JSON
+  godot_section_convert.py        extract tile/section layout -> JSON
+  pack_atlases.dart               pack frames into atlases
+  test_integration.sh             host Rust lib + Dart boundary test
+  build_android.sh                local helper (CI is authoritative)
+docs/                             audit, testing, CI/CD
+original-godot/                   read-only recovered original
+recovered-project.zip             canonical original archive
+```
+
+The exact layout may evolve in Phase 1, but the boundary must not: gameplay rules live in Rust, presentation lives in Dart.
+
+## 4. Responsibility split
+
+| Concern | Owner | Why |
+|---|---|---|
+| Menus, settings, pause, game over, shop UI | Dart | Flutter UI is the right tool; no gameplay rules |
+| Touch/keyboard/mouse/gamepad input mapping | Dart | Platform-specific; produces `InputFrame` |
+| Gameplay simulation | Rust | Deterministic, testable, performance headroom |
+| Combat math and damage | Rust | Rules must be testable without rendering |
+| Enemy AI and state machines | Rust | Same |
+| Waves, section progression, shops, upgrades | Rust | Same |
+| Collision queries | Rust (Rapier2D) | Shared by all gameplay systems |
+| Camera state (centre, zoom, shake) | Rust | Gameplay-driven feel; snapshot to Dart |
+| Rendering, draw order, sprite atlases | Dart | Flutter Canvas; no simulation rules |
+| Animation frame selection | Dart, from Rust `AnimId` + `anim_time` | Presentation concern |
+| Particles and cosmetic effects | Dart | Thousands of particles must not cross the FFI boundary |
+| Audio playback, stem mixing | Dart | Platform audio; Rust emits audio/mood events |
+| Haptics | Dart | Platform service |
+| Settings persistence | Dart | UI/platform concern |
+| Run state and gameplay persistence | Rust (in memory) | No original run save; settings only |
+
+Rule: if a change can alter gameplay outcomes, it belongs in Rust and needs a Rust test. If it only changes how something looks, sounds or is presented, it belongs in Dart.
+
+## 5. Dart–Rust boundary
+
+### 5.1 Bridge
+
+Use `flutter_rust_bridge` v2 (FRB) with generated bindings. Do not hand-edit generated files. Pin the FRB version in `app/pubspec.yaml` and `rust/Cargo.toml`; CI checks that generated code is current.
+
+Why FRB:
+- Mature Flutter↔Rust bridge with Android NDK integration through Cargokit.
+- Generates type-safe Dart bindings for structs and enums.
+- Supports synchronous calls, which are appropriate for a 60 Hz tick.
+- Avoids hand-written JNI/FFI glue and platform channel serialization.
+
+Alternatives considered:
+- Hand-written `dart:ffi` + C ABI: fewer generated files, but more unsafe glue, manual memory management and error-prone struct layouts.
+- Platform channels: too slow and stringly typed for 60 Hz snapshots.
+- JSON over FFI: simple but allocates and parses every frame; avoid.
+
+### 5.2 Exposed API (conceptual)
+
+```rust
+pub struct GameHandle { /* Rust-owned state */ }
+
+impl GameHandle {
+    pub fn new(config: GameConfig) -> GameHandle;
+    pub fn tick(&mut self, input: InputFrame) -> RenderSnapshot;
+    pub fn set_paused(&mut self, paused: bool);
+    pub fn request_section(&mut self, section: SectionId);
+    pub fn dispose(self);
+}
+```
+
+- `GameHandle` is an opaque Rust object held by Dart (`RustOpaque`/generated handle).
+- `new` and asset/section loading may be async; `tick` is synchronous.
+- `tick` receives the current input and advances the simulation by a fixed number of 60 Hz steps based on elapsed time supplied by Dart. Dart may call `tick` once per display frame; Rust owns the accumulator.
+- `tick` returns a complete `RenderSnapshot` plus drained `GameEvent`s.
+- `set_paused` stops simulation time but keeps the snapshot available for the pause overlay.
+- `dispose` releases Rust resources when the game page is destroyed.
+
+### 5.3 Input frame
+
+```text
+InputFrame {
+  dt_seconds: f32          // clamped by Dart, e.g. 0..0.05
+  move_x: f32              // -1..1 raw axis
+  move_y: f32              // -1..1 raw axis; Rust applies the original /2
+  aim_x: f32               // -1..1 normalised aim direction
+  aim_y: f32               // -1..1 normalised aim direction
+  held: u32                // attack held, etc.
+  pressed: u32             // edge-triggered bits since last tick
+  released: u32            // edge-triggered bits since last tick
+}
+```
+
+Button bits (shared enum, not raw numbers in Dart):
+- `ATTACK`
+- `DASH`
+- `CLEANSE`
+- `RETURN_SWORD`
+- `PAUSE`
+- `INTERACT` (reserved for shop/UI; gameplay does not need it)
+- `DEBUG_SPAWN` (development builds only; never player-facing)
+
+Dart latches `pressed`/`released` between ticks so a tap is never lost when a display frame contains zero or multiple fixed steps. Rust consumes edges once.
+
+Aim:
+- Mouse: Dart converts pointer position to world coordinates using the camera from the last snapshot, then computes a normalised direction from the player.
+- Touch: right stick direction if present; otherwise the last movement direction or an auto-aim policy decided in Phase 6.
+- Controller: right stick; apply the original 0.8 magnitude dead zone.
+
+### 5.4 Render snapshot
+
+The snapshot is a complete, self-contained view of the simulation for one render frame. It contains no asset paths and no Flutter types.
+
+```text
+RenderSnapshot {
+  version: u32
+  tick: u64
+  sim_time: f32
+  interpolation_alpha: f32
+
+  player: PlayerView
+  sword: SwordView
+  enemies: Vec<EnemyView>
+  projectiles: Vec<ProjectileView>
+  pickups: Vec<PickupView>
+  interactables: Vec<InteractableView>   // shrines, shops, next-level buttons
+  camera: CameraView
+  hud: HudView
+  flow: FlowView
+  events: Vec<GameEvent>
+}
+```
+
+View structs carry stable IDs, positions, velocities where needed, facing, `AnimId`, `anim_time`, health, state enums and flags. `AnimId` is a shared enum (e.g., `PlayerIdle`, `PlayerWalk`, `PlayerDash`, `MumfordAttack`, `Slash0`, `Slash1`, `Slash2`, `Cleanse`, `SpearFall`). Rust never knows frame counts or file names.
+
+`GameEvent` examples:
+- `SwordSwing { combo }`
+- `SwordHit { position, strength }`
+- `PlayerHurt { amount }`
+- `PlayerFall`
+- `PlayerDeath`
+- `EnemyHit { id, position }`
+- `EnemyDeath { position }`
+- `SpearLand { position }`
+- `CleanseProgress { id, ratio }`
+- `CleanseComplete { position }`
+- `Purchase { kind }`
+- `SectionTransition { from, to }`
+- `ShopOpened` / `ShopClosed`
+- `GameOver`
+
+Dart maps events to SFX, haptics, VFX and UI. Events are drained per tick; Rust does not replay them.
+
+### 5.5 State transfer format and performance
+
+Phase 1 uses FRB-generated typed structs. This is the simplest maintainable option and keeps the boundary readable.
+
+Budget: the snapshot is expected to stay under ~10 KB with 25 enemies, ~75 spears and ~20 pickups. At 60 Hz that is ~600 KB/s of transient data, which modern Android devices handle.
+
+Optimisation path if profiling shows a problem:
+1. Measure the FRB serialization cost in `tool/test_integration.sh` and Android profile mode.
+2. If `tick` plus serialization exceeds 2 ms on the target device, add a versioned binary snapshot (`Vec<u8>`) with a hand-written codec in Rust and Dart, tested by round-trip and golden fixtures.
+3. Do not optimise before measuring.
+
+The boundary is versioned from day one (`snapshot.version`, `InputFrame` layout). A mismatch fails loudly in debug builds.
+
+### 5.6 Threading and frame loop
+
+Initial design: `tick` is called synchronously from the Flutter UI thread once per display frame.
+
+- Fixed step: 1/60 s.
+- Dart clamps `dt_seconds` to avoid spiral-of-death after a stall.
+- Rust accumulates time and runs 0..N fixed steps; input is applied to each step in the frame.
+- Rust returns `interpolation_alpha`; Dart interpolates render positions between the previous and current snapshots.
+
+If the measured tick budget is exceeded, move the Rust simulation to a dedicated isolate/worker thread and double-buffer snapshots. The boundary API stays the same; only the call site changes. Do not add threading in Phase 1 without evidence.
+
+### 5.7 Determinism
+
+- Fixed 60 Hz step; no frame-rate-dependent gameplay.
+- Rust-owned RNG (`rand` with a seeded `SmallRng` or `ChaCha8Rng`) for enemy wander, spear offsets, sound-pitch-like values (Rust emits a normalized value; Dart maps to pitch).
+- Separate cosmetic RNG in Dart for particles and shake jitter; cosmetic randomness must never affect gameplay.
+- Tests use fixed seeds and scripted inputs.
+- Cross-platform bit-exactness is not required (single-player, local). Same-platform reproducibility is required for tests.
+
+## 6. Simulation design
+
+### 6.1 Entities and data layout
+
+Start with plain structs and vectors, not a full ECS:
+
+- `Player`
+- `Sword`
+- `Vec<Enemy>`
+- `Vec<Projectile>`
+- `Vec<Pickup>`
+- `Vec<Interactable>` (shrine, shop, next-level button)
+- `Vec<EffectEvent>` (transient, drained into snapshot events)
+- `Section` (tiles, spawn positions, transition data, mood/audio config)
+- `RunState` (health, currency, prices, upgrades, dashes, section id, dead/paused flags)
+
+Why not ECS: the entity count is small (≤25 enemies, ≤75 projectiles), the systems are tightly coupled to a single game, and an ECS would add complexity without a measurable benefit. Revisit only if profiling or content growth demands it.
+
+### 6.2 Collision
+
+Use `rapier2d` with `f32` for collision and the kinematic character controller.
+
+- Player and enemies are kinematic capsules.
+- Tile floors are static convex polygons (diamonds from the original `test_tile.tscn`).
+- Walls and dynamic tile edges are static/kinematic colliders.
+- Sword slashes and spear damage are sensors queried against the appropriate groups.
+- Collision groups mirror the original layers: player, walls, player hurt, object hurt, tile wall, floor check, cleansing.
+- The player's small body vs larger hurtbox is preserved as two shapes.
+
+Why Rapier2D: robust capsule/polygon queries, sensors, and a character controller; avoids writing and debugging a custom swept-collision solver. The original Godot `move_and_slide` behaviour will not be bit-identical; tune to preserve feel.
+
+Alternatives:
+- Custom AABB/diamond collision: simpler for this game, but the isometric diamond floors, ledge walls and sensors make a real solver worthwhile.
+- `parry2d` only: good shapes/queries, but we would still write the character controller and sensor bookkeeping.
+- No physics crate, pure manual math: rejected as unnecessary risk.
+
+### 6.3 Fixed timestep and original frame-rate dependencies
+
+The original mixes `_physics_process`-like movement (delta-based) with `_process` per-frame logic. The port normalises everything to 60 Hz:
+
+- Cleanse progress: `cleanse_power * 60` units per second, plus the shrine timer's 1 unit/s. Base 1.5 → 90 units/s; 2000 units ≈ 22.2 s. Upgraded 3.0 → 180 units/s; ≈ 11.1 s.
+- Camera lean: convert per-frame lerp constants to exponential smoothing with a 60 Hz equivalent.
+- Shrine/attack/idle/walk timers already use seconds; keep them.
+- Animation playback is presentation-only and uses `anim_time`; it does not drive gameplay.
+
+Document each normalisation in the code and in `docs/TESTING.md` regression cases.
+
+### 6.4 Section data
+
+The original level layout is hand-authored in Godot scenes: tile instances on a 32 × 16 grid, each with shrine/shop flags, plus spawn positions, next section, next-level position, camera zoom, colors and audio settings.
+
+Phase 4 adds a converter, `tool/godot_section_convert.py`, that parses the recovered `.tscn` files and emits a neutral JSON schema:
+
+```json
+{
+  "id": "combat_section_1",
+  "tiles": [{"x": 29, "y": -17, "shrine": false, "shop": false}],
+  "spawn_positions": [{"x": 148, "y": -36}],
+  "next_section": "hall_section_2",
+  "next_level_position": {"x": 260, "y": -137},
+  "camera_zoom": 0.6,
+  "canvas_modulate": [0.8, 0.427, 0.098, 1.0],
+  "background": [0.302, 0.216, 0.102, 1.0],
+  "audio_mutes": {"drums": true, "drums_light": false, "...": false},
+  "wave_section": true,
+  "max_enemies": 25
+}
+```
+
+The JSON is generated, committed and validated against the audit. Rust loads it at startup (or embeds it at build time). The converter must preserve tile positions and flags exactly; visual tile art is mapped by tile type.
+
+Tile collision: use the original diamond footprint `(0,-16),(-32,0),(0,16),(32,0)`. The original dynamic edge walls (`tile_wall.gd`) disable collision when the player's floor sensor overlaps a check area. Phase 4 must reproduce the observable effect (the player can move across connected tiles and falls at open edges) with a simpler contiguous-floor/wall model if the exact per-edge toggle is not needed. This is a fidelity risk to validate with side-by-side play.
+
+## 7. Rendering architecture
+
+### 7.1 Decision: custom Flutter Canvas renderer, not a game engine
+
+Use a dedicated rendering layer inside Flutter:
+- A `GameView` widget with a `Ticker`.
+- A `CustomPainter` (or a small `RenderBox`) that draws a sorted display list every frame.
+- `RepaintBoundary` around the game surface.
+- `ui.Image` atlases loaded from `rootBundle`.
+- `Canvas.drawAtlas` / `drawImageRect` for sprites.
+- `FilterQuality.none`, `isAntiAlias = false`, integer pixel snapping for pixel art.
+
+Why not Flame:
+- The simulation is already in Rust; Flame's component/game loop would duplicate or fight the authoritative loop.
+- Flame's collision system would duplicate Rust collision.
+- We need precise control over isometric draw order, lighting blend modes and snapshot interpolation.
+- Fewer dependencies and less framework surface.
+
+Why not a Rust renderer (wgpu/OpenGL) in a platform view:
+- Adds a texture bridge, surface lifecycle, shader/asset pipeline and platform-view complexity.
+- The game is modest 2D pixel art; Flutter's Canvas is sufficient.
+- Revisit only if profiling proves Flutter cannot hit the frame budget.
+
+Why not embed Godot:
+- Does not meet the Flutter + Rust target.
+- Ships a second engine and its runtime.
+- The original is Godot 3.5 (EOL) and recovered from a PCK, not a maintained source project.
+
+Flame remains a fallback if the custom renderer becomes unmaintainable. The decision is recorded as an ADR and can be revisited with evidence.
+
+### 7.2 Coordinate system and camera
+
+- Logical UI canvas: 640 × 360, scaled to the device with `BoxFit.contain` and safe-area insets.
+- World: pixels, y-down; isometric diamond grid (32 × 16 step).
+- Camera transform: world → screen using camera centre, zoom (0.4–0.8) and shake offset from the snapshot.
+- Draw order:
+  1. Background gradient / sky.
+  2. Far lighting / background particles.
+  3. Tile platforms and pillars (z-index layers).
+  4. Tile walls.
+  5. Y-sorted actors (player, sword, enemies, projectiles, pickups, shrines, shops, buttons).
+  6. Foreground effects (slashes, dust, cleanse effect).
+  7. Lighting overlay (multiply/plus).
+  8. HUD (separate Flutter widget layer).
+- Y-sort key: `(z_index, y, stable_id)`. Match the original `z_index` values for tiles, walls, pillars and the sword's cleanse state.
+
+### 7.3 Snapshot interpolation
+
+Dart keeps the previous and current snapshots. For each entity with a stable ID:
+- `render_pos = lerp(prev.pos, curr.pos, interpolation_alpha)`.
+- If an entity is new, use `curr.pos`; if removed, drop it.
+- Animation time uses `curr.anim_time`; do not interpolate frame indices.
+- Camera uses the current snapshot; optionally smooth zoom with the snapshot's zoom target.
+
+This avoids visible 60 Hz stepping on 90/120 Hz displays.
+
+### 7.4 Sprites and animation
+
+- Asset pipeline extracts every `SpriteFrames` animation from the original scenes, preserving the exact frame order and speed.
+- Generated manifest:
+  ```json
+  {
+    "player_idle": {"atlas": "actors", "frames": [[0,0,32,32], ...], "fps": 14, "loop": true},
+    "mumford_attack": {"atlas": "enemies", "frames": [...], "fps": 12, "loop": false}
+  }
+  ```
+- Rust emits `AnimId` + `anim_time`; Dart selects `frame = floor(anim_time * fps) % frame_count` for loops, or clamps for one-shots.
+- One-shot animations are restarted by Rust resetting `anim_time` on state entry.
+- Facing: Rust emits `facing` (−1/1) and `flip_h`; Dart mirrors the sprite.
+- Hit flash: draw the sprite through a white color filter or a pre-generated white silhouette; match the original 0.2 s flash.
+- Do not reorder frames by filename. The audit contains examples of non-sequential order.
+
+### 7.5 Lighting, particles and post-processing
+
+- `CanvasModulate` tint: draw the world into a layer and apply a multiply color filter, or pre-tint sprites. Use `saveLayer` + `BlendMode.multiply` for the global tint.
+- `Light2D` textures: draw additive light sprites with `BlendMode.plus`; scale/position from the section data. The sky light is a very large texture (9000 × 1080); consider downscaling or tiling it for memory.
+- Background gradient: `LinearGradient` shader on a full-screen rect.
+- Level particles: Dart-only particle system, seeded cosmetic RNG, 2,000 stars in intro and 900 later. Use `drawPoints`/small quads or a pre-rendered star texture; do not send 2,000 particles through FFI.
+- Camera shake: use the snapshot's shake offset; optionally add a tiny Dart-only jitter. Haptics on the same events as the original.
+- No bloom, blur or post-processing beyond blend modes unless profiling shows headroom and the look requires it.
+
+### 7.6 HUD and menus
+
+- HUD is a Flutter widget tree above the game surface, using the 640 × 360 logical canvas and Bebas Neue.
+- Health hearts, dash charges, currency counter, cleanse prompt, shop prompt, pause overlay, game-over overlay.
+- Menus: title, settings, pause, game over. These are new Android UX, not new gameplay.
+- The shop is a gameplay interactable in Rust; its menu is Flutter UI. Rust owns prices, affordability and purchase results; Dart sends an `INTERACT`/purchase intent and renders the result. Do not duplicate price math in Dart.
+- Do not ship fake buttons. If a setting or menu item has no implementation, it does not appear.
+
+## 8. Audio architecture
+
+Decision: use `flutter_soloud` (SoLoud) behind an `AudioService` abstraction.
+
+Why:
+- Low-latency SFX suitable for a sword game.
+- One mixing engine for seven music stems; start all stems together and control per-stem volume/mute.
+- Decodes MP3 to PCM and loops without ExoPlayer's loop gaps.
+- Supports many simultaneous voices (slashes, hits, spears).
+
+Alternatives:
+- `audioplayers`: simple, but separate players per stem can drift and loop gaps are more likely.
+- `just_audio`: capable, but still separate players and heavier for short SFX.
+- Native platform channels: unnecessary complexity.
+
+Implementation:
+- Load the seven stems once; play all with looping enabled; set volumes from the bus layout; mute/unmute per section using the snapshot's `AudioMood`.
+- Use short (10–20 ms) volume ramps to avoid clicks; document this as a quality deviation from Godot's instant bus mute.
+- Map `GameEvent`s to SFX: sword swing (`woosh.mp3`), enemy hit (`sword_hit_3.mp3`), sword pickup (`unsheath.mp3`), shrine complete (`monolith done.mp3`).
+- Do not invent a coin SFX. The original is silent; leave it silent unless the user approves a change.
+- Pause audio on app background; resume on foreground. Respect Android audio focus.
+- Settings: master/music/SFX volume, persisted in Dart.
+
+Risk: stem synchronization. Validate with a test that starts all seven stems and checks for drift over a 10-minute loop; if SoLoud drifts, fall back to pre-mixed stem combinations or a single mixed track per mood.
+
+## 9. Input architecture
+
+### 9.1 Action mapping
+
+| Game action | Touch | Keyboard/mouse | Controller |
+|---|---|---|---|
+| Move | Floating left stick | WASD / arrows | Left stick / D-pad |
+| Aim | Right stick or movement direction | Mouse position | Right stick |
+| Attack | Attack button (hold for combo) | Left mouse | RB |
+| Dash | Dash button | Space | A |
+| Cleanse | Cleanse button (contextual) | F | X |
+| Return sword | Return button (contextual) | Right mouse | B |
+| Pause | Pause button / back gesture | Enter | Start |
+
+Touch controls are a new requirement. They must not change the underlying rules: the same `InputFrame` is produced, and Rust applies the same movement/aim/dash/attack semantics.
+
+### 9.2 Touch layout
+
+- Left half: floating joystick; appears where the thumb lands, with a visible base and knob.
+- Right half: attack (large), dash, cleanse, return. Cleanse/return are contextual and disabled when not applicable; do not show fake enabled buttons.
+- Aim: right stick if the user uses it; otherwise aim follows movement or the nearest enemy (decision in Phase 6). The original mouse aim has no touch equivalent; document the chosen policy.
+- Safe areas and notches: keep controls inside `MediaQuery.padding`.
+- Haptics: light on dash, medium on hit, heavy on player hurt.
+- Landscape orientation, immersive fullscreen, keep screen awake during play.
+
+### 9.3 Keyboard/mouse and controller
+
+- Preserve the original bindings for desktop/dev builds.
+- Controller support via a Flutter gamepad package or platform channel; decide in Phase 6. Do not block Phase 1 on it.
+- Input source switching mirrors `GlobalStats.keyboard_and_mouse_support`: last used device wins.
+
+## 10. Android integration
+
+### 10.1 Android application structure
+
+```
+app/android/
+  app/
+    build.gradle.kts             min/target SDK, NDK, ABI filters, signing
+    src/main/AndroidManifest.xml landscape, label/icon, no unnecessary permissions
+    src/main/kotlin/.../MainActivity.kt  FlutterActivity host
+  build.gradle.kts
+  gradle.properties
+  settings.gradle.kts
+  key.properties                CI-only, never committed
+```
+
+- `MainActivity` extends `FlutterActivity`; there is no native game UI. All UI is Flutter.
+- Cargokit packages the Rust `.so` files into the APK's `jniLibs` for the selected ABIs.
+- Flutter assets (atlases, audio, fonts, section JSON) are bundled under `app/assets/`.
+- `AndroidManifest.xml` declares landscape orientation, the application label/icon, and no network/storage/location permissions.
+- `build.gradle.kts` reads `key.properties` only when it exists; debug builds do not require signing secrets.
+- `local.properties` and `key.properties` are gitignored.
+
+### 10.2 Platform behaviour
+
+- Flutter Android host, Kotlin/Gradle.
+- Orientation: landscape; lock in the manifest/activity.
+- Fullscreen immersive mode; hide system bars during gameplay.
+- Keep screen awake during gameplay (`wakelock`/platform channel).
+- Lifecycle:
+  - `AppLifecycleState.paused/inactive`: pause simulation and audio.
+  - `resumed`: show pause overlay; do not auto-resume without user action.
+  - `detached`: dispose the Rust handle and audio.
+- Back button/gesture: open the pause menu; from the menu, confirm exit.
+- Audio focus: request and handle loss; duck or pause.
+- Haptics: Flutter `HapticFeedback` or a small platform channel; no vibration permission needed for `HapticFeedback`, but verify on target devices.
+- Permissions: none required for the core game. Do not add internet, storage, location or analytics permissions.
+- ABIs: `arm64-v8a` (primary), `armeabi-v7a` (optional), `x86_64` (emulator). Build a universal release APK initially; add split APKs only if the universal size becomes a problem. Debug builds are universal for easy device/emulator installation.
+- NDK: pin a version in `app/android/app/build.gradle` and CI. Rust Android targets: `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`.
+- Min SDK: choose after checking Flutter's current minimum; target SDK: current Google Play requirement at release time. Record the decision in Phase 1.
+- Application ID/display name/icon/version: decide with the user; do not reuse the Godot jam name by accident.
+- Signing: release keystore only in GitHub Actions secrets; never in the repository. See `docs/CI_CD.md`.
+
+## 11. Persistence
+
+The original has no save system. Do not add a run save or meta-progression.
+
+Add only settings persistence:
+- Master/music/SFX volume.
+- Control layout/scale/opacity (if configurable).
+- Reduced motion / screen shake toggle (accessibility).
+- Input device preference (optional).
+
+Storage: `shared_preferences` (small, standard) or a JSON file via `path_provider`. Prefer `shared_preferences` for a small settings map. Version the schema; migrate defaults on read; never crash on corrupt settings.
+
+Run state stays in Rust memory and resets on app restart, matching the original.
+
+## 12. Asset pipeline
+
+1. Treat `original-godot/` as read-only.
+2. Extract animation metadata from `.tscn` `SpriteFrames`:
+   - animation name, exact frame order, fps, loop.
+   - Do not sort by filename.
+3. Pack frames into atlases (Phase 2):
+   - `actors.png` (player, sword, enemies, pickups)
+   - `effects.png` (slashes, dust, breath, beams, spears, cleanse)
+   - `environment.png` (tiles, props, shrine, shop, buttons)
+   - `lighting.png` (light textures; consider separate large textures)
+   - `ui.png` (HUD, cards, icons)
+4. Generate a manifest with frame rects and animation metadata.
+5. Copy audio:
+   - 7 stems + 4 used SFX.
+   - Do not bundle unreferenced `theme.mp3`, `sword_hit.mp3`, `sword_hit_2.mp3` unless a later decision uses them.
+6. Fonts:
+   - Bebas Neue only; include the OFL license text.
+   - Do not bundle Pixeled or Retro Gaming.
+7. Convert section scenes to JSON (Phase 4).
+8. Validate:
+   - Every manifest entry exists and is in bounds.
+   - Frame counts match the audit.
+   - Atlas dimensions are power-of-two-friendly (not required, but good for GPU).
+   - No missing audio/font files.
+   - No unused fonts/audio in the app bundle.
+9. Never edit original PNGs/MP3s. If an asset must be adjusted (e.g., downscale sky light), write a generated derivative and document it.
+
+## 13. Performance and memory targets
+
+These are targets to validate, not measured facts.
+
+- Simulation: < 2 ms per 60 Hz tick on a mid-range Android device (excluding rendering).
+- Snapshot serialization: < 0.5 ms per tick.
+- Frame: 60 fps sustained; < 16.6 ms per frame in profile mode.
+- Memory: < 200 MB peak; no unbounded growth across 30 minutes of section loops.
+- APK: < 60 MB universal; split APKs smaller.
+- Load time: < 3 s to title on a mid-range device.
+- No per-frame allocations in the renderer hot path where avoidable (reuse lists, atlas handles).
+- Particle budget: 2,000 stars in intro, 900 later; degrade gracefully on low-end devices.
+
+Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`, and Rust benchmarks. Record results in `PROGRESS.md`.
+
+## 14. Testing and CI summary
+
+- Detailed strategy: [`docs/TESTING.md`](docs/TESTING.md).
+- CI/CD design and secrets: [`docs/CI_CD.md`](docs/CI_CD.md).
+- Rust unit/integration tests are the primary gameplay safety net.
+- Dart unit/widget tests cover input, rendering math, HUD, menus and settings.
+- Boundary tests load the real host Rust library and run scripted ticks.
+- Android debug builds run in CI and upload APKs.
+- Release builds are signed only in CI with GitHub secrets, verified with `apksigner`, and published as GitHub Releases.
+- CI is authoritative; local toolchains are optional.
+
+## 15. Architecture decision record (ADR)
+
+| ID | Decision | Alternatives | Rationale | Status |
+|---|---|---|---|---|
+| ADR-001 | Rust owns the authoritative simulation | Dart-only; Godot embed | Meets the target stack; deterministic; testable | Accepted |
+| ADR-002 | Flutter owns UI, input and presentation | Flame; Rust renderer | Avoids a second game loop; precise control; fewer deps | Accepted |
+| ADR-003 | `flutter_rust_bridge` v2 | dart:ffi; platform channels | Type-safe, maintained, Android NDK support | Accepted |
+| ADR-004 | Typed FRB snapshot first; binary only if measured | Binary from day one | Simplicity; measure before optimizing | Accepted |
+| ADR-005 | Fixed 60 Hz simulation with render interpolation | Variable timestep | Matches original feel; deterministic tests | Accepted |
+| ADR-006 | Rapier2D for collision | Custom math; parry2d only | Robust capsules/sensors/character controller | Accepted |
+| ADR-007 | Plain structs, no ECS | Full ECS | Small entity counts; less complexity | Accepted |
+| ADR-008 | Custom Canvas renderer | Flame; wgpu | Sufficient for 2D pixel art; no engine overhead | Accepted |
+| ADR-009 | SoLoud for audio | audioplayers; just_audio | Low latency; one mixer for seven stems | Accepted (validate sync) |
+| ADR-010 | Settings persistence only; no run save | Full save system | Original has no save; avoid new meta-progression | Accepted |
+| ADR-011 | Touch controls are a new input layer, not a rules change | Change gameplay for mobile | Preserve original rules | Accepted |
+| ADR-012 | Do not ship unused fonts/audio | Ship everything | Licensing and size | Accepted |
+
+## 16. Known risks and unresolved decisions
+
+Risks:
+- Asset/music/SFX licensing is unconfirmed. Public release is blocked until resolved.
+- Original frame-rate-dependent logic and isometric collision are easy to get subtly wrong.
+- Godot `move_and_slide` vs Rapier character controller will not be bit-identical; tune by feel.
+- Dynamic tile-edge collision may need simplification; validate side-by-side.
+- Flutter lighting/blend modes may not match Godot's `Light2D` exactly.
+- Seven-stem audio sync on Android needs validation.
+- Touch control design changes the feel; needs playtesting.
+- FRB/NDK/Cargokit build complexity and CI time.
+- Release signing secrets and key ownership.
+- No local Flutter/Rust/Android toolchain in the current sandbox; CI is the build authority.
+
+Unresolved decisions (see audit §12 for the full list):
+- Fix or preserve original bugs.
+- Touch aim policy.
+- Controller support priority.
+- Audio engine confirmation.
+- Resolution/aspect adaptation.
+- Application ID/name/icon/version.
+- Play Store vs sideload.
+- Restart/menu scope.
+
+## 17. What Phase 1 must prove
+
+Phase 1 is successful when:
+- A Flutter app and Rust crate exist and build on CI.
+- FRB generates working bindings and the host Rust library is callable from Dart.
+- The real player sprite moves and dashes in a real original room at 60 fps on Android.
+- Touch input produces the same `InputFrame` as keyboard/controller.
+- The debug APK is uploaded as a CI artifact.
+- Rust, Dart and boundary tests pass.
+- No gameplay rules exist in Dart.
+- Documentation is updated with actual commands and measured results.

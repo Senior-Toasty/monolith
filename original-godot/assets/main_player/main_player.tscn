@@ -1,0 +1,200 @@
+[gd_scene load_steps=51 format=2]
+
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_4.png" type="Texture" id=1]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_12.png" type="Texture" id=2]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_16.png" type="Texture" id=3]
+[ext_resource path="res://assets/main_player/main_player_walk/main_player_walk_1.png" type="Texture" id=4]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_9.png" type="Texture" id=5]
+[ext_resource path="res://assets/main_player/main_player_walk/main_player_walk_2.png" type="Texture" id=6]
+[ext_resource path="res://assets/main_player/main_player_walk/main_player_walk_4.png" type="Texture" id=7]
+[ext_resource path="res://assets/main_player/main_player_walk/main_player_walk_3.png" type="Texture" id=8]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_11.png" type="Texture" id=9]
+[ext_resource path="res://assets/main_player/main_player_walk/main_player_walk_5.png" type="Texture" id=10]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_13.png" type="Texture" id=11]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_6.png" type="Texture" id=12]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_8.png" type="Texture" id=13]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_10.png" type="Texture" id=14]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_15.png" type="Texture" id=15]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_7.png" type="Texture" id=16]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_5.png" type="Texture" id=17]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_14.png" type="Texture" id=18]
+[ext_resource path="res://assets/main_player/main_player_walk/main_player_walk_6.png" type="Texture" id=19]
+[ext_resource path="res://assets/main_player/main_player_walk/main_player_walk_10.png" type="Texture" id=20]
+[ext_resource path="res://assets/main_player/main_player_walk/main_player_walk_9.png" type="Texture" id=21]
+[ext_resource path="res://assets/main_player/main_player_walk/main_player_walk_8.png" type="Texture" id=22]
+[ext_resource path="res://assets/main_player/main_player_walk/main_player_walk_7.png" type="Texture" id=23]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_3.png" type="Texture" id=24]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_1.png" type="Texture" id=25]
+[ext_resource path="res://assets/main_player/main_player_idle/main_player_idle_2.png" type="Texture" id=26]
+[ext_resource path="res://assets/main_player/main_player.gd" type="Script" id=27]
+[ext_resource path="res://assets/camera/player_camera.tscn" type="PackedScene" id=28]
+[ext_resource path="res://assets/main_player/breath_timer.gd" type="Script" id=29]
+[ext_resource path="res://assets/main_player/dust_timer.gd" type="Script" id=30]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_7.png" type="Texture" id=31]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_1.png" type="Texture" id=32]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_10.png" type="Texture" id=33]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_6.png" type="Texture" id=34]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_8.png" type="Texture" id=35]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_4.png" type="Texture" id=36]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_2.png" type="Texture" id=37]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_9.png" type="Texture" id=38]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_3.png" type="Texture" id=39]
+[ext_resource path="res://assets/main_player/main_player_dash/main_player_dash_5.png" type="Texture" id=40]
+[ext_resource path="res://assets/main_player/dash_effect_timer.gd" type="Script" id=41]
+[ext_resource path="res://assets/main_player/can_dash_timer.gd" type="Script" id=42]
+[ext_resource path="res://assets/main_player/floor_detection.gd" type="Script" id=43]
+[ext_resource path="res://assets/sword/look_at_mouse_node.tscn" type="PackedScene" id=44]
+[ext_resource path="res://assets/main_player/invul_timer.gd" type="Script" id=45]
+
+[sub_resource type="CanvasItemMaterial" id=5]
+light_mode = 1
+
+[sub_resource type="SpriteFrames" id=1]
+animations = [ {
+"frames": [ ExtResource( 25 ), ExtResource( 26 ), ExtResource( 24 ), ExtResource( 1 ), ExtResource( 17 ) ],
+"loop": false,
+"name": "awaken",
+"speed": 14.0
+}, {
+"frames": [ ExtResource( 32 ), ExtResource( 37 ), ExtResource( 39 ), ExtResource( 36 ), ExtResource( 40 ), ExtResource( 34 ), ExtResource( 31 ), ExtResource( 35 ), ExtResource( 38 ), ExtResource( 33 ) ],
+"loop": false,
+"name": "dash",
+"speed": 20.0
+}, {
+"frames": [ ExtResource( 25 ), ExtResource( 26 ), ExtResource( 24 ), ExtResource( 1 ), ExtResource( 17 ) ],
+"loop": false,
+"name": "fallen",
+"speed": 14.0
+}, {
+"frames": [ ExtResource( 25 ), ExtResource( 26 ), ExtResource( 24 ), ExtResource( 1 ), ExtResource( 17 ), ExtResource( 12 ), ExtResource( 16 ), ExtResource( 13 ), ExtResource( 5 ), ExtResource( 14 ), ExtResource( 9 ), ExtResource( 2 ), ExtResource( 11 ), ExtResource( 18 ), ExtResource( 15 ), ExtResource( 3 ) ],
+"loop": true,
+"name": "idle",
+"speed": 14.0
+}, {
+"frames": [ ExtResource( 4 ), ExtResource( 6 ), ExtResource( 8 ), ExtResource( 7 ), ExtResource( 10 ), ExtResource( 19 ), ExtResource( 23 ), ExtResource( 22 ), ExtResource( 21 ), ExtResource( 20 ) ],
+"loop": true,
+"name": "walk",
+"speed": 14.0
+} ]
+
+[sub_resource type="CapsuleShape2D" id=2]
+radius = 2.0
+height = 2.0
+
+[sub_resource type="CapsuleShape2D" id=3]
+radius = 5.0
+height = 10.0
+
+[sub_resource type="CapsuleShape2D" id=4]
+radius = 2.0
+height = 4.0
+
+[node name="main_player" type="KinematicBody2D" groups=["player"]]
+collision_layer = 17
+collision_mask = 2
+script = ExtResource( 27 )
+
+[node name="sprite" type="AnimatedSprite" parent="."]
+material = SubResource( 5 )
+frames = SubResource( 1 )
+animation = "idle"
+frame = 1
+playing = true
+
+[node name="collision" type="CollisionShape2D" parent="."]
+position = Vector2( 0, 10 )
+rotation = 1.5708
+shape = SubResource( 2 )
+
+[node name="health_area" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="health_area"]
+position = Vector2( 0, 2 )
+shape = SubResource( 3 )
+
+[node name="player_camera" parent="." instance=ExtResource( 28 )]
+current = true
+zoom = Vector2( 0.4, 0.4 )
+
+[node name="timers" type="Node2D" parent="."]
+
+[node name="breath_timer" type="Timer" parent="timers"]
+wait_time = 1.12
+script = ExtResource( 29 )
+
+[node name="dust_timer" type="Timer" parent="timers"]
+wait_time = 0.28
+script = ExtResource( 30 )
+
+[node name="dash_effect_timer" type="Timer" parent="timers"]
+wait_time = 0.05
+script = ExtResource( 41 )
+
+[node name="can_dash_timer" type="Timer" parent="timers"]
+wait_time = 0.75
+one_shot = true
+script = ExtResource( 42 )
+
+[node name="invul_timer" type="Timer" parent="timers"]
+script = ExtResource( 45 )
+
+[node name="Tween" type="Tween" parent="timers/invul_timer"]
+repeat = true
+playback/repeat = true
+
+[node name="floor_area" type="Area2D" parent="."]
+collision_layer = 64
+collision_mask = 64
+script = ExtResource( 43 )
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="floor_area"]
+position = Vector2( 0, 10 )
+rotation = 1.57079
+shape = SubResource( 4 )
+
+[node name="Node2D" type="Node2D" parent="."]
+
+[node name="sword_resting_position" type="Position2D" parent="."]
+position = Vector2( 10, -6 )
+
+[node name="pivot_point" type="Node2D" parent="."]
+
+[node name="look_at_mouse_node" parent="pivot_point" instance=ExtResource( 44 )]
+
+[node name="pivot_end" type="Position2D" parent="pivot_point"]
+position = Vector2( 26, 0 )
+
+[node name="attack_1_pos" type="Position2D" parent="pivot_point"]
+position = Vector2( 6, -15 )
+
+[node name="ColorRect" type="ColorRect" parent="pivot_point/attack_1_pos"]
+visible = false
+margin_right = 2.0
+margin_bottom = 2.0
+
+[node name="attack_2_pos" type="Position2D" parent="pivot_point"]
+position = Vector2( 6, 12 )
+
+[node name="ColorRect2" type="ColorRect" parent="pivot_point/attack_2_pos"]
+visible = false
+margin_right = 2.0
+margin_bottom = 2.0
+
+[node name="attack_3_pos" type="Position2D" parent="pivot_point"]
+position = Vector2( 28, 0 )
+
+[node name="ColorRect3" type="ColorRect" parent="pivot_point/attack_3_pos"]
+visible = false
+margin_right = 2.0
+margin_bottom = 2.0
+
+[node name="fall_tween" type="Tween" parent="."]
+
+[connection signal="area_entered" from="health_area" to="." method="_on_health_area_area_entered"]
+[connection signal="timeout" from="timers/breath_timer" to="timers/breath_timer" method="_on_breath_timer_timeout"]
+[connection signal="timeout" from="timers/dust_timer" to="timers/dust_timer" method="_on_dust_timer_timeout"]
+[connection signal="timeout" from="timers/dash_effect_timer" to="timers/dash_effect_timer" method="_on_dash_effect_timer_timeout"]
+[connection signal="timeout" from="timers/can_dash_timer" to="timers/can_dash_timer" method="_on_can_dash_timer_timeout"]
+[connection signal="timeout" from="timers/invul_timer" to="timers/invul_timer" method="_on_invul_timer_timeout"]

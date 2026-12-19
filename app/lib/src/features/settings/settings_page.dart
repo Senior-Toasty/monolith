@@ -1,0 +1,160 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/settings/app_settings.dart';
+import '../../core/settings/app_settings_controller.dart';
+import '../../shared/widgets/section_card.dart';
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key, required this.controller});
+
+  final AppSettingsController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) {
+            final settings = controller.settings;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SectionCard(
+                        title: 'Appearance',
+                        subtitle:
+                            'These preferences are applied immediately and '
+                            'stored on this device.',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Theme', style: theme.textTheme.labelLarge),
+                            const SizedBox(height: 8),
+                            InputDecorator(
+                              decoration: const InputDecoration(
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 4,
+                                ),
+                              ),
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<AppThemePreference>(
+                                  value: settings.themePreference,
+                                  isExpanded: true,
+                                  items: const [
+                                    DropdownMenuItem(
+                                      value: AppThemePreference.system,
+                                      child: Text('Follow system'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: AppThemePreference.dark,
+                                      child: Text('Dark'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: AppThemePreference.light,
+                                      child: Text('Light'),
+                                    ),
+                                  ],
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      unawaited(
+                                        controller.setThemePreference(value),
+                                      );
+                                    }
+                                  },
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Text size',
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                ),
+                                Text(
+                                  '${(settings.textScale * 100).round()}%',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                            Slider(
+                              value: settings.textScale,
+                              min: AppSettings.minimumTextScale,
+                              max: AppSettings.maximumTextScale,
+                              divisions: 11,
+                              label: '${(settings.textScale * 100).round()}%',
+                              onChanged: (value) {
+                                unawaited(controller.setTextScale(value));
+                              },
+                            ),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Reduce motion'),
+                              subtitle: const Text(
+                                'Disables non-essential UI animations.',
+                              ),
+                              value: settings.reduceMotion,
+                              onChanged: (value) {
+                                unawaited(controller.setReduceMotion(value));
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (controller.persistenceError != null) ...[
+                        const SizedBox(height: 16),
+                        Card(
+                          margin: EdgeInsets.zero,
+                          color: theme.colorScheme.errorContainer,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              controller.persistenceError!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onErrorContainer,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: () => unawaited(controller.reset()),
+                          icon: const Icon(Icons.restart_alt),
+                          label: const Text('Reset to defaults'),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        'Monolith has no run save. These settings are '
+                        'application preferences only.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

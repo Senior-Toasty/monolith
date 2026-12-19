@@ -1,6 +1,6 @@
 # Monolith — Architecture
 
-Status: Phase 0 design. No Flutter, Dart, Rust or Android application code exists yet. This document defines the target architecture that Phase 1 must implement. It is a decision record, not a description of current code.
+Status: Phase 1A implemented. The Flutter application shell, Rust core foundation, FRB boundary, Android build and CI exist. Gameplay systems are not implemented yet; Phase 1B implements the player vertical slice. This document is both a decision record and a description of the current foundation.
 
 Source of truth for original behaviour: [`docs/ORIGINAL_GAME_AUDIT.md`](docs/ORIGINAL_GAME_AUDIT.md).
 
@@ -129,7 +129,36 @@ original-godot/                   read-only recovered original
 recovered-project.zip             canonical original archive
 ```
 
-The exact layout may evolve in Phase 1, but the boundary must not: gameplay rules live in Rust, presentation lives in Dart.
+The exact layout may evolve in Phase 1B, but the boundary must not: gameplay rules live in Rust, presentation lives in Dart.
+
+### 3.2 Phase 1A implementation status
+
+The following exists and is verified:
+
+```
+app/                                  Flutter application shell
+  lib/main.dart                       startup gate and global error handling
+  lib/src/app/                        theme, routes, MaterialApp, bootstrap
+  lib/src/core/settings/              settings model, persistence, controller
+  lib/src/features/home/              real core status and navigation
+  lib/src/features/diagnostics/       self-test, echo, fixed-step probe
+  lib/src/features/settings/          theme, text scale, reduce motion
+  lib/src/game/                       GameCoreService boundary and contract
+  lib/src/rust/                       FRB-generated bindings (do not edit)
+  test/                               Dart unit, widget and real boundary tests
+  integration_test/                   Android native-core integration test
+rust/
+  Cargo.toml                          workspace
+  monolith_core/src/api/core.rs       CoreInfo, GameCore, self_test, echo
+  monolith_core/src/error.rs          stable CoreError codes
+  monolith_core/src/sim/clock.rs      fixed-step clock and snapshots
+  monolith_core/src/frb_generated.rs  generated bridge (do not edit)
+tool/
+  test_integration.sh                 host Rust library + Dart boundary test
+  verify_apk.sh                       APK ABI, package, label and version checks
+```
+
+What is deliberately absent: player, sword, enemies, waves, sections, shops, audio, renderer, touch controls and gameplay UI. The home page states this explicitly; there are no fake gameplay buttons.
 
 ## 4. Responsibility split
 
@@ -157,7 +186,7 @@ Rule: if a change can alter gameplay outcomes, it belongs in Rust and needs a Ru
 
 ### 5.1 Bridge
 
-Use `flutter_rust_bridge` v2 (FRB) with generated bindings. Do not hand-edit generated files. Pin the FRB version in `app/pubspec.yaml` and `rust/Cargo.toml`; CI checks that generated code is current.
+Use `flutter_rust_bridge` v2 (FRB) with generated bindings. Do not hand-edit generated files. Pin the FRB version in `app/pubspec.yaml` and `rust/monolith_core/Cargo.toml`; CI checks that generated code is current.
 
 Why FRB:
 - Mature Flutter↔Rust bridge with Android NDK integration through Cargokit.
@@ -190,6 +219,66 @@ impl GameHandle {
 - `tick` returns a complete `RenderSnapshot` plus drained `GameEvent`s.
 - `set_paused` stops simulation time but keeps the snapshot available for the pause overlay.
 - `dispose` releases Rust resources when the game page is destroyed.
+
+### 5.2a Phase 1A API (implemented)
+
+The Phase 1A surface is intentionally small. It proves that Dart can load the Rust library, call sync functions, hold an opaque Rust object, exchange errors and advance a fixed-step clock.
+
+```rust
+pub struct CoreInfo {
+    pub name: String,
+    pub version: String,
+    pub api_version: u32,
+    pub fixed_step_hz: u32,
+    pub target: String,
+    pub build_profile: String,
+}
+
+pub struct CoreHealth {
+    pub healthy: bool,
+    pub api_version: u32,
+    pub tick: u64,
+    pub simulated_seconds: f64,
+    pub step_seconds: f64,
+    pub dropped_seconds: f64,
+}
+
+pub struct TickReport {
+    pub steps: u32,
+    pub tick: u64,
+    pub simulated_seconds: f64,
+    pub clamped: bool,
+    pub dropped_seconds: f64,
+}
+
+pub struct SelfTestReport {
+    pub iterations: u32,
+    pub ticks: u64,
+    pub simulated_seconds: f64,
+    pub checksum: u64,
+    pub passed: bool,
+}
+
+pub fn core_info() -> CoreInfo;
+pub fn echo(message: String) -> EchoReply;
+pub fn self_test(iterations: u32) -> anyhow::Result<SelfTestReport>;
+
+#[frb(opaque)]
+pub struct GameCore { /* FixedStepClock + seed */ }
+
+impl GameCore {
+    pub fn new(seed: u64) -> anyhow::Result<Self>;
+    pub fn advance(&mut self, delta_seconds: f64) -> anyhow::Result<TickReport>;
+    pub fn health(&self) -> CoreHealth;
+    pub fn snapshot(&self) -> CoreSnapshot;
+    pub fn reset(&mut self, seed: u64);
+    pub fn seed(&self) -> u64;
+}
+```
+
+Dart enforces a contract at startup (`CoreContract`): name `monolith_core`, API version 1 and fixed step 60 Hz. A mismatch disposes the core and shows a startup error. `RustGameCoreService.initialize` initializes the native library once and converts load failures into `StartupFailure`; the app never falls back to a fake core.
+
+The target gameplay API remains `GameHandle.tick(InputFrame) -> RenderSnapshot` in Phase 1B and later. Phase 1A does not pretend that API exists.
 
 ### 5.3 Input frame
 
@@ -268,7 +357,7 @@ Dart maps events to SFX, haptics, VFX and UI. Events are drained per tick; Rust 
 
 ### 5.5 State transfer format and performance
 
-Phase 1 uses FRB-generated typed structs. This is the simplest maintainable option and keeps the boundary readable.
+Phase 1A uses FRB-generated typed structs. This is the simplest maintainable option and keeps the boundary readable.
 
 Budget: the snapshot is expected to stay under ~10 KB with 25 enemies, ~75 spears and ~20 pickups. At 60 Hz that is ~600 KB/s of transient data, which modern Android devices handle.
 
@@ -288,7 +377,7 @@ Initial design: `tick` is called synchronously from the Flutter UI thread once p
 - Rust accumulates time and runs 0..N fixed steps; input is applied to each step in the frame.
 - Rust returns `interpolation_alpha`; Dart interpolates render positions between the previous and current snapshots.
 
-If the measured tick budget is exceeded, move the Rust simulation to a dedicated isolate/worker thread and double-buffer snapshots. The boundary API stays the same; only the call site changes. Do not add threading in Phase 1 without evidence.
+If the measured tick budget is exceeded, move the Rust simulation to a dedicated isolate/worker thread and double-buffer snapshots. The boundary API stays the same; only the call site changes. Do not add threading in Phase 1B without evidence.
 
 ### 5.7 Determinism
 
@@ -513,7 +602,7 @@ Touch controls are a new requirement. They must not change the underlying rules:
 ### 9.3 Keyboard/mouse and controller
 
 - Preserve the original bindings for desktop/dev builds.
-- Controller support via a Flutter gamepad package or platform channel; decide in Phase 6. Do not block Phase 1 on it.
+- Controller support via a Flutter gamepad package or platform channel; decide in Phase 6. Do not block Phase 1B on it.
 - Input source switching mirrors `GlobalStats.keyboard_and_mouse_support`: last used device wins.
 
 ## 10. Android integration
@@ -555,7 +644,7 @@ app/android/
 - Permissions: none required for the core game. Do not add internet, storage, location or analytics permissions.
 - ABIs: `arm64-v8a` (primary), `armeabi-v7a` (optional), `x86_64` (emulator). Build a universal release APK initially; add split APKs only if the universal size becomes a problem. Debug builds are universal for easy device/emulator installation.
 - NDK: pin a version in `app/android/app/build.gradle` and CI. Rust Android targets: `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`.
-- Min SDK: choose after checking Flutter's current minimum; target SDK: current Google Play requirement at release time. Record the decision in Phase 1.
+- Min SDK is 24 and target SDK is 36 (Flutter 3.50 defaults; recorded in Phase 1A). Revisit target SDK at release time if Google Play requires a newer level.
 - Application ID/display name/icon/version: decide with the user; do not reuse the Godot jam name by accident.
 - Signing: release keystore only in GitHub Actions secrets; never in the repository. See `docs/CI_CD.md`.
 
@@ -644,6 +733,14 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-011 | Touch controls are a new input layer, not a rules change | Change gameplay for mobile | Preserve original rules | Accepted |
 | ADR-012 | Do not ship unused fonts/audio | Ship everything | Licensing and size | Accepted |
 
+| ADR-013 | Use the official `material_ui` package on Flutter 3.50 | `package:flutter/material.dart` | The Flutter 3.50 toolchain deprecates the old Material import; `material_ui` is the current official package | Accepted |
+| ADR-014 | Use `shared_preferences` for settings only | File storage; database | Small, standard, sufficient for three presentation preferences; no run save | Accepted |
+| ADR-015 | Use synchronous FRB calls for `core_info`, `echo`, `self_test` and `GameCore::advance` | Async for everything | These calls are short; sync avoids event-loop latency and keeps the fixed-step probe simple | Accepted |
+| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.1.0+1` | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
+| ADR-017 | Verify APK ABIs, package, label and version in CI | Trust the build | Catches missing Rust libraries, wrong labels and version drift before upload | Accepted |
+| ADR-018 | Run the Android emulator integration test on pushes and manual runs, not pull requests | Run on every PR | Keeps PR feedback fast while still proving native loading on `main` | Accepted |
+| ADR-019 | Keep gameplay out of the Phase 1A UI | Fake gameplay screen | No placeholders; the foundation must be honest about what exists | Accepted |
+
 ## 16. Known risks and unresolved decisions
 
 Risks:
@@ -656,7 +753,8 @@ Risks:
 - Touch control design changes the feel; needs playtesting.
 - FRB/NDK/Cargokit build complexity and CI time.
 - Release signing secrets and key ownership.
-- No local Flutter/Rust/Android toolchain in the current sandbox; CI is the build authority.
+- Android emulator integration is configured in CI but has not yet been observed locally; no KVM is available in the Phase 1A sandbox.
+- Release signing secrets and key ownership remain with the repository owner; the local release build used debug signing only.
 
 Unresolved decisions (see audit §12 for the full list):
 - Fix or preserve original bugs.
@@ -664,18 +762,25 @@ Unresolved decisions (see audit §12 for the full list):
 - Controller support priority.
 - Audio engine confirmation.
 - Resolution/aspect adaptation.
-- Application ID/name/icon/version.
+- Application icon (the current icon is the Flutter default).
 - Play Store vs sideload.
 - Restart/menu scope.
 
-## 17. What Phase 1 must prove
+## 17. What Phase 1A proved, and what Phase 1B must prove
 
-Phase 1 is successful when:
-- A Flutter app and Rust crate exist and build on CI.
-- FRB generates working bindings and the host Rust library is callable from Dart.
+Phase 1A proved:
+- A Flutter app and Rust crate exist and build.
+- FRB generates working bindings; the host Rust library is callable from Dart.
+- The opaque `GameCore` advances a real fixed-step clock and returns deterministic reports.
+- Native load failures and contract mismatches produce a real startup error with retry.
+- Settings persist and the shell handles narrow and wide layouts.
+- Rust, Dart, widget and real boundary tests pass.
+- Debug and release APKs build; native libraries and metadata verify.
+- CI is configured to build, test, verify and upload APKs.
+
+Phase 1B must prove:
 - The real player sprite moves and dashes in a real original room at 60 fps on Android.
 - Touch input produces the same `InputFrame` as keyboard/controller.
-- The debug APK is uploaded as a CI artifact.
-- Rust, Dart and boundary tests pass.
+- The debug APK installs and runs on an emulator and a physical device.
 - No gameplay rules exist in Dart.
 - Documentation is updated with actual commands and measured results.

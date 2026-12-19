@@ -6,9 +6,9 @@ This repository is a preservation port of the original Godot 3.5 game recovered 
 
 ## Status
 
-**Phase 0 — audit and foundation — complete.** No Flutter, Dart, Rust or Android application code exists yet. Phase 1 has not started.
+**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Phase 1B — player vertical slice — not started.**
 
-The Phase 0 deliverable is the documented understanding of the original game, the Flutter + Rust architecture, the migration roadmap, the testing strategy, and the GitHub Actions CI/CD design.
+The repository now contains a real Flutter application shell, a real Rust `monolith_core`, generated `flutter_rust_bridge` bindings, real tests, debug/release APK build paths, and GitHub Actions CI/release workflows. There is no gameplay yet: the app is a foundation shell with diagnostics and settings, not a playable game.
 
 ## Documentation
 
@@ -29,12 +29,13 @@ Read in this order:
 ```
 recovered-project.zip   canonical original Godot project (read-only)
 original-godot/         extracted, byte-for-byte reference copy (read-only)
+app/                    Flutter application shell
+rust/                   Rust workspace with monolith_core
+tool/                   boundary integration and APK verification scripts
 docs/                   audit, testing, CI/CD
 tools/                  validation and migration tooling
 .github/workflows/      GitHub Actions CI/CD
 ```
-
-The target application layout (`app/`, `rust/`, `tool/`) is defined in `ARCHITECTURE.md` and will be created in Phase 1.
 
 ## Original project
 
@@ -50,7 +51,31 @@ python3 tools/validate_original_project.py
 
 ## Build and test
 
-There is no application to build yet. Once Phase 1 lands, CI will run formatting, analysis, Rust tests, Dart tests, the Dart–Rust boundary test, and the Android debug build. The exact commands and required GitHub secrets are in `docs/CI_CD.md`.
+Local toolchain pins: Flutter 3.50.3, Rust 1.100.1, Java 21, Android SDK 36 and NDK 28.2.13676358.
+
+```bash
+# Rust
+cd rust
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-features
+
+# Flutter
+cd ../app
+flutter pub get
+dart format --output=none --set-exit-if-changed lib test integration_test
+flutter analyze
+MONOLITH_CORE_LIB="$PWD/../rust/target/release/libmonolith_core.so" flutter test
+
+# Real Dart-Rust boundary
+cd .. && bash tool/test_integration.sh
+
+# Android
+cd app && flutter build apk --debug
+cd .. && bash tool/verify_apk.sh debug
+```
+
+CI runs the same checks, plus binding-drift detection, the Android debug APK artifact and an Android emulator native-core test. Release signing uses four GitHub Actions secrets; see `docs/CI_CD.md`. No signing secrets exist in the repository.
 
 ## Licensing
 
@@ -58,5 +83,8 @@ The recovered project contains no license or attribution file. The art, music an
 
 ## Current limitations
 
-- No application code, APK, signing keys or release exists.
+- No gameplay exists: no player, sword, enemies, waves, shops, renderer, audio or touch controls.
+- The launcher icon is still the Flutter default.
+- Android emulator runtime validation is configured in CI but has not yet been observed locally.
+- Release signing secrets are not configured; the local release APK used debug signing.
 - The original game has known defects (coin leak, health-upgrade mismatch, unreachable intro gate, no restart, no ending). These are documented in the audit and require decisions before implementation.

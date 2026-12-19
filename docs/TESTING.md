@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 0 definition. The test suites below do not exist yet; they are requirements for Phases 1–9. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 1A implemented. The Rust, Dart, widget, real host boundary and APK verification suites exist and pass locally. Android emulator runtime verification is configured in CI but has not yet been observed. Later-phase gameplay suites remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -19,8 +19,8 @@ Status: Phase 0 definition. The test suites below do not exist yet; they are req
 | Rust integration | `cargo test --test ...` | Systems together, scripted scenarios | Medium |
 | Dart unit | `flutter test` / `dart test` | Input mapping, render math, codecs | Fast |
 | Flutter widget | `flutter test` | Menus, HUD, shop, settings, touch layout | Fast |
-| Boundary | `tool/test_integration.sh` + `dart test`/`flutter test` | FRB codec, real host Rust library, snapshot invariants | Medium |
-| Android integration | `integration_test` on emulator/device | Lifecycle, audio focus, platform channels | Slow |
+| Boundary | `tool/test_integration.sh` + `flutter test` | Real host Rust library, FRB API, opaque handle, errors | Medium |
+| Android integration | `integration_test` on emulator/device | Native library load, app startup, FRB calls, lifecycle | Slow |
 | Android build | `flutter build apk` | NDK, Rust targets, packaging | Slow |
 | Gameplay regression | Rust replay tests + golden snapshots | Full-run behaviour | Medium |
 | Performance | Rust benchmarks + Flutter profile mode | Tick/frame/memory budgets | Slow/manual |
@@ -159,35 +159,50 @@ Do not mock the Rust core for widget tests; use a deterministic test `GameHandle
 
 ## 5. Boundary tests
 
-`tool/test_integration.sh` must:
-1. Build the Rust core for the host (Linux) in release mode.
-2. Ensure the generated FRB bindings are current.
-3. Run a Dart test that loads the real host library and calls `GameHandle`:
-   - Create a game with a fixed seed.
-   - Run 600 ticks with a scripted input.
-   - Assert the player moved, dashed, and the snapshot version/invariants hold.
-   - Assert no memory growth over 10,000 ticks (rough RSS check or allocator counter).
-4. Run a second scenario with enemies and combat (once Phase 2/3 exists).
-5. Fail if the library cannot be loaded or the bridge panics.
+### 5.1 Phase 1A (implemented)
 
-This test is the canary for FRB/ABI/codegen problems. It must run in CI on every push once Phase 1 lands.
+`tool/test_integration.sh`:
+1. Builds the Rust workspace for the host in release mode.
+2. Sets `MONOLITH_CORE_LIB` to the host library.
+3. Runs `test/rust_boundary_test.dart`, which loads the real library and exercises:
+   - `coreInfo`: name, version, API version and fixed step.
+   - `echo`: Unicode round-trip and empty input.
+   - `selfTest`: 600 iterations, deterministic checksum and pass flag.
+   - Opaque `GameCore`: create, `advance`, `health`, `snapshot`, `reset`.
+   - Error propagation: invalid delta and oversized self-test return typed `CoreError`.
+4. Fails if the library cannot be loaded or the generated API is missing.
+
+The Dart contract test also disposes a core whose reported API version or fixed step does not match. `flutter test` uses the same real library when `MONOLITH_CORE_LIB` is set; otherwise the boundary test is skipped with an explicit reason and CI runs `tool/test_integration.sh` separately.
+
+### 5.2 Gameplay boundary (Phase 1B+)
+
+Extend the scripted test to:
+- Create a game with a fixed seed.
+- Run 600 ticks with a scripted `InputFrame`.
+- Assert the player moved, dashed, and the snapshot version/invariants hold.
+- Assert no memory growth over 10,000 ticks (rough RSS check or allocator counter).
+- Run a second scenario with enemies and combat once Phase 2/3 exists.
+
+This test is the canary for FRB/ABI/codegen problems. It must run in CI on every push.
 
 ## 6. Android builds and integration tests
 
 ### 6.1 Debug builds
 
 - CI builds `flutter build apk --debug`.
-- Upload the APK as an artifact with a 14-day retention.
-- Verify the APK exists and is non-zero.
-- Optionally install on an emulator and run `flutter drive`/`integration_test`:
-  - Launch app.
-  - Title → Play.
-  - Move and dash.
-  - Pause/resume.
-  - Background/foreground.
-  - Audio focus loss/restore.
+- `tool/verify_apk.sh debug` checks:
+  - `libmonolith_core.so` and `libflutter.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`.
+  - Package `com.seniortoasty.monolith`.
+  - Label `Monolith`.
+  - Version matches `app/pubspec.yaml`.
+- The APK is uploaded as an artifact with 14-day retention.
+- The emulator job runs `integration_test/android_boundary_test.dart` on a Pixel 6 API 34 x86_64 emulator:
+  - Launch the app and wait for the startup gate.
+  - Verify the home page shows the real Rust core status.
+  - Verify the native library loaded and the contract passed.
+  - Fail if the app shows the startup failure screen.
 
-Emulator tests are slower; run them on a nightly schedule or manually if CI time becomes excessive. The debug build itself is always required.
+The emulator job runs on pushes to `main` and manual runs, not pull requests, to keep PR feedback fast. A physical-device smoke test is still required before Phase 1B is accepted.
 
 ### 6.2 Release builds
 
@@ -280,14 +295,15 @@ Add `tool/validate_assets.py` or a Dart equivalent to CI:
 | Check | Workflow/job | Required |
 |---|---|---|
 | Documentation and original-project validation | `ci.yml` / `foundation` | Yes |
-| Rust format, clippy, tests | `ci.yml` / `rust` | Yes once `rust/` exists |
-| Dart format, analyze, tests | `ci.yml` / `flutter` | Yes once `app/` exists |
-| Boundary integration | `ci.yml` / `integration` | Yes once both exist |
-| Android debug APK | `ci.yml` / `android-debug` | Yes once `app/` exists |
-| Release build/sign/verify | `release.yml` | Yes for tags |
-| Asset validation | `ci.yml` / `flutter` or `foundation` | Yes once assets exist |
-| Emulator smoke test | nightly/manual | Recommended |
-| Performance benchmarks | scheduled/manual | Required before release |
+| Rust format, clippy, tests | `ci.yml` / `rust` | Yes |
+| Dart format, analyze, tests | `ci.yml` / `flutter` | Yes |
+| FRB generated bindings are current | `ci.yml` / `bindings` | Yes |
+| Boundary integration | `ci.yml` / `integration` | Yes |
+| Android debug APK and verification | `ci.yml` / `android-debug` | Yes |
+| Android emulator native-core test | `ci.yml` / `android-runtime` | Yes on pushes/manual runs |
+| Release build/sign/verify/publish | `release.yml` | Yes for tags |
+| Asset validation | later phase | Required once assets exist |
+| Performance benchmarks | later phase | Required before release |
 
 ## 11. Manual QA checklist
 
@@ -316,7 +332,9 @@ Before a release:
 - Do not hand-write snapshot fixtures that Rust cannot produce; generate them from real Rust scenarios.
 - Do not assert on internal private fields when a public snapshot/event assertion is possible.
 
-## 13. Phase 0 validation already performed
+## 13. Validation already performed
+
+### 13.1 Phase 0
 
 - `python3 tools/validate_original_project.py` (static archive/extraction/reference/doc checks).
 - Godot 3.5.3 headless import: no errors after the import cache was generated.
@@ -324,3 +342,19 @@ Before a release:
 - Runtime probes: sword damage 5 → 4; spear damage 3 → 2; currency 0 → 1; coin leak confirmed; beam freed by frame 60.
 
 These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
+
+### 13.2 Phase 1A
+
+- `cargo fmt --all -- --check`: pass.
+- `cargo clippy --workspace --all-targets --all-features -- -D warnings`: pass.
+- `cargo test --workspace --all-features`: 19 passed, 0 failed.
+- `dart format --output=none --set-exit-if-changed lib test integration_test`: pass.
+- `flutter analyze`: no issues.
+- `flutter test` with `MONOLITH_CORE_LIB`: 40 passed, 0 failed.
+- `tool/test_integration.sh`: 6 real boundary tests passed.
+- `flutter_rust_bridge_codegen generate` twice: byte-identical output.
+- `flutter build apk --debug`: pass; `tool/verify_apk.sh debug`: pass.
+- `flutter build apk --release`: pass; `tool/verify_apk.sh release`: pass; `apksigner` v2 verification: pass (debug key locally).
+- Android emulator run: not observed locally (no KVM); configured in CI.
+
+Do not claim a check passed unless it is listed above with its actual result.

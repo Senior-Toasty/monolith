@@ -1,6 +1,6 @@
 # Monolith — Migration Roadmap
 
-Status: Phase 0 complete. Phase 1 has not started. Do not begin Phase 1 until Phase 0 is reviewed and accepted.
+Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) not started.
 
 Guiding rule: preserve working gameplay before adding polish. A phase is complete only when its acceptance criteria are met, its tests pass, and `PROGRESS.md` and `HANDOFF.md` are updated.
 
@@ -9,7 +9,8 @@ Guiding rule: preserve working gameplay before adding polish. A phase is complet
 | Phase | Name | Goal | Status |
 |---|---|---|---|
 | 0 | Audit and foundation | Understand the original; define architecture; document; CI plan | Complete |
-| 1 | Foundation and player vertical slice | Flutter + Rust + FRB + Android build; real player movement in a real room | Not started |
+| 1A | Core foundation and Android build | Flutter + Rust + FRB + Android build; real diagnostics and settings | Complete |
+| 1B | Player vertical slice | Real player movement and dash in a real room | Not started |
 | 2 | Sword, cleansing and core HUD | Three-hit combo, damage, shrines, currency, health/dash/currency HUD | Not started |
 | 3 | Enemies and hazards | Mumford AI, telegraphs, spears, player damage/invuln/fall | Not started |
 | 4 | Sections, waves, shops and progression | Section loading, transitions, wave spawner, shops, upgrades | Not started |
@@ -69,100 +70,135 @@ Guiding rule: preserve working gameplay before adding polish. A phase is complet
 
 ---
 
-## Phase 1 — Foundation and player vertical slice
+## Phase 1A — Core foundation and Android build (complete)
 
 ### Scope and objectives
-Prove the architecture end-to-end on Android with the smallest real slice: the real player sprite moving and dashing in a real original room, driven by Rust, rendered by Flutter, built by CI.
+Establish the smallest end-to-end Flutter + Rust + Android foundation that can be built, tested and verified by CI, without implementing gameplay. This phase proves the toolchain, the Dart–Rust boundary, the application shell and the Android packaging path.
+
+### Systems implemented
+- Flutter application shell in `app/`:
+  - Startup gate with loading, error and retry states.
+  - Responsive home page showing real Rust core information.
+  - Diagnostics page with a real 600-tick self-test, echo round-trip and fixed-step probe.
+  - Settings page with theme, text scale and reduce-motion preferences persisted through `shared_preferences`.
+  - Material 3 theming through the official `material_ui` package for Flutter 3.50.
+- Rust workspace in `rust/`:
+  - `monolith_core` crate with a fixed 60 Hz clock, clamped frame deltas, tick accounting and deterministic snapshots.
+  - Stable `CoreError` codes and actionable messages.
+  - `GameCore` opaque handle with `advance`, `health`, `snapshot` and `reset`.
+  - `core_info`, `echo` and `self_test` free functions.
+  - 19 Rust unit tests.
+- `flutter_rust_bridge` 2.13.0 integration:
+  - Generated Dart and Rust bindings committed; no hand editing.
+  - Idempotent native library initialization and a Dart-side API contract check.
+  - Real host boundary test that loads the Rust library and exercises the API.
+- Android host:
+  - Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.1.0+1`.
+  - NDK 28.2.13676358, Cargokit Rust builds, debug and release APK paths.
+  - Release signing reads `android/key.properties` when present; secrets are never committed.
+- Tooling and CI:
+  - `tool/test_integration.sh`, `tool/verify_apk.sh`.
+  - GitHub Actions: foundation, Rust, Flutter, binding drift, boundary integration, Android debug APK, Android emulator integration and signed release.
+  - Pinned Flutter 3.50.3, Rust 1.100.1 and FRB 2.13.0.
+
+### Dependencies
+- Phase 0 accepted.
+- Flutter 3.50.3, Dart 3.14.3.
+- Rust 1.100.1 with Android targets.
+- Android SDK 36, build-tools 36.0.0, NDK 28.2.13676358.
+- Java 21 for local builds; CI uses Temurin 21.
+- `flutter_rust_bridge` / codegen 2.13.0.
+
+### Required tests
+- Rust: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`.
+- Dart: `dart format --set-exit-if-changed`, `flutter analyze`, `flutter test`.
+- Boundary: `tool/test_integration.sh` loads the host Rust library and exercises the generated API.
+- Bindings: codegen must be idempotent and CI must reject drift.
+- Android: debug APK builds, contains `libmonolith_core.so` for every packaged ABI, and passes `tool/verify_apk.sh`.
+- Android runtime: emulator integration test loads the native library and starts the app.
+- Release: release APK builds, is signed with configured secrets, verifies with `apksigner`, and is published with a checksum.
+
+### Acceptance criteria
+- [x] `cargo fmt --all -- --check` passes.
+- [x] `cargo clippy --workspace --all-targets --all-features -- -D warnings` passes.
+- [x] `cargo test --workspace --all-features` passes (19 tests).
+- [x] `dart format --output=none --set-exit-if-changed lib test integration_test` passes.
+- [x] `flutter analyze` reports no issues.
+- [x] `flutter test` passes (40 tests, including the real host Rust boundary).
+- [x] `tool/test_integration.sh` passes.
+- [x] `flutter build apk --debug` succeeds; APK metadata and native libraries verify.
+- [x] `flutter build apk --release` succeeds locally with debug signing; signature verifies.
+- [ ] Android emulator integration passes in CI (configured, not yet observed).
+- [ ] Signed release with repository secrets (requires the user to configure secrets).
+- [x] `PROGRESS.md` and `HANDOFF.md` updated with commands and results.
+
+### Risks
+- FRB/NDK/Cargokit integration is the highest-risk part; version drift can break generated bindings or native builds.
+- GitHub-hosted Android emulator availability and KVM support can make the runtime job flaky.
+- Release signing depends on four repository secrets that the user must configure.
+- The debug APK is large (about 162 MB) because it contains four-ABI debug artifacts; release is about 52.5 MB.
+- No gameplay exists yet; the foundation must not be mistaken for a playable build.
+
+### Deliverables
+- `app/` Flutter application shell.
+- `rust/` workspace with `monolith_core` and generated FRB bindings.
+- `tool/test_integration.sh`, `tool/verify_apk.sh`.
+- Working debug and release APK paths.
+- Active CI and release workflows.
+- Phase 1A report in `PROGRESS.md` / `HANDOFF.md`.
+
+---
+
+## Phase 1B — Player vertical slice (not started)
+
+### Scope and objectives
+Prove the gameplay architecture end-to-end on Android with the smallest real slice: the real player sprite moving and dashing in a real original room, driven by Rust, rendered by Flutter, built by CI.
 
 This is not a placeholder. It uses the original player art, animation data, room layout and movement tuning. Combat, enemies and progression are intentionally absent.
 
 ### Systems being implemented
-- Flutter app shell:
-  - App entry point, landscape orientation, immersive mode.
-  - Title screen with real Play and Settings entry points (Settings can be minimal but must work and persist).
-  - Game page hosting the game surface.
-  - Pause overlay and resume/exit.
-- Rust core:
-  - `GameHandle`, fixed 60 Hz accumulator, seeded RNG.
-  - Player entity: position, velocity, facing, dash state, health placeholder? No — health is Phase 2; keep only movement/dash state.
-  - Input application: movement, aim, dash.
-  - Camera state: follow, zoom, shake offset (no shake source yet).
-  - Snapshot with player, camera and flow state.
-- FRB v2 integration and generated bindings.
-- Asset pipeline:
-  - Extract player animations from `main_player.tscn` preserving frame order.
-  - Extract one real room (intro area or a small section) into JSON.
-  - Load original tile and player art.
-- Renderer:
-  - Custom Canvas renderer with isometric camera transform.
-  - Y-sorted draw order.
-  - Sprite animation driven by `AnimId` + `anim_time`.
-  - Pixel-art filtering.
-- Input:
-  - Touch joystick + dash button.
-  - Keyboard/mouse for desktop/dev.
-- Android:
-  - Flutter Android host, NDK, Rust targets, Cargokit.
-  - Debug APK build in CI and uploaded as an artifact.
-- CI:
-  - Activate Rust, Flutter, integration and Android debug jobs.
-  - Foundation job remains green.
+- Flutter game page and pause overlay.
+- Rust player entity: position, velocity, facing, dash state.
+- Input application: movement, aim, dash.
+- Camera state: follow, zoom and shake offset (no shake source yet).
+- Snapshot with player, camera and flow state.
+- Asset pipeline: player animations from `main_player.tscn`, one real room into JSON, original tile/player art.
+- Custom Canvas renderer: isometric transform, Y-sort, sprite animation, pixel filtering.
+- Touch joystick + dash button; keyboard/mouse for development.
+- Android smoke test on a physical device and an emulator.
 
 ### Dependencies
-- Phase 0 accepted.
-- Flutter stable pinned (record the exact version in `.flutter-version`).
-- Rust stable pinned (`rust-toolchain.toml`).
-- Android SDK/NDK versions pinned.
-- FRB version pinned.
-- User decision on application ID/display name/icon (can use a working title for debug, but record it).
+- Phase 1A complete.
+- User decisions on application identity and touch controls if they differ from the working defaults.
+- Asset extraction must preserve original frame order and must not modify source assets.
 
 ### Required tests
-- Rust:
-  - Movement acceleration/friction.
-  - Halved vertical input.
-  - Dash speed/decay, dash requires input and a charge.
-  - Fixed-step accumulator determinism.
-  - Snapshot invariants (finite floats, stable IDs, version).
-- Dart:
-  - Input mapping (touch/keyboard) to `InputFrame`.
-  - Camera screen↔world transform.
-  - Snapshot interpolation.
-  - Animation frame selection for player idle/walk/dash.
-- Flutter widget:
-  - Title → game → pause → resume.
-  - Settings persistence round-trip.
-  - Touch controls present and inside safe area.
-- Boundary:
-  - `tool/test_integration.sh` loads the host Rust library, runs 600 ticks with scripted input, asserts player moved and dashed.
-  - FRB generated code is current.
-- Android:
-  - Debug APK builds in CI.
-  - Manual smoke test on at least one physical device and one emulator: launch, move, dash, pause, resume.
+- Rust: movement acceleration/friction, halved vertical input, dash speed/decay and charge, fixed-step determinism, snapshot invariants.
+- Dart: input mapping to `InputFrame`, camera screen↔world transform, snapshot interpolation, animation frame selection.
+- Flutter widget: title → game → pause → resume; touch controls inside safe areas.
+- Boundary: 600 scripted ticks assert the player moved and dashed.
+- Android: debug APK installs; launch, move, dash, pause and resume work.
+- Performance: 60 fps in profile mode on a mid-range device for this slice.
 
 ### Acceptance criteria
-- `flutter analyze` and `dart format --set-exit-if-changed` pass.
-- `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` pass.
-- Boundary integration test passes.
+- `flutter analyze`, `dart format`, `cargo fmt`, `cargo clippy` and all tests pass.
+- Boundary integration passes.
 - Debug APK artifact exists in CI and installs.
 - The player moves and dashes with the original feel in a real original room.
 - No gameplay rules are implemented in Dart.
-- 60 fps in profile mode on a mid-range device for this slice.
 - `PROGRESS.md` and `HANDOFF.md` updated with commands and measurements.
 
 ### Risks
-- FRB/NDK/Cargokit integration is the highest-risk part; time-box it and document blockers.
 - Flutter Canvas performance on low-end devices.
 - Isometric camera/coordinate mistakes.
-- Toolchain version drift.
 - Touch layout feel.
+- Asset extraction errors that change animation order or collision geometry.
 
 ### Deliverables
-- `app/` Flutter application.
-- `rust/` workspace with `monolith_core`.
-- Generated FRB bindings.
-- `tool/` asset extraction, atlas packing and integration test script.
-- Working debug APK artifact.
-- Phase 1 report in `PROGRESS.md` / `HANDOFF.md`.
+- Game page, renderer, input layer and player simulation.
+- Asset manifest and room JSON.
+- Updated boundary and Android runtime tests.
+- Phase 1B report in `PROGRESS.md` / `HANDOFF.md`.
 
 ---
 
@@ -183,7 +219,7 @@ Implement the complete combat loop without enemies first: pick up the sword, per
 - Sword pickup and attack SFX.
 
 ### Dependencies
-- Phase 1 renderer, input, FRB, asset pipeline.
+- Phase 1B renderer, input, FRB gameplay API and asset pipeline.
 - Decision on coin leak fix (recommended: free the coin after the fade without waiting for a missing sound).
 - Decision on cleanse frame-rate normalization (recommended: 90 units/s base, 180 upgraded).
 

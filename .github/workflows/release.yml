@@ -16,6 +16,9 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
+  FLUTTER_VERSION: "3.50.3"
+  RUST_VERSION: "1.100.1"
+  NDK_VERSION: "28.2.13676358"
 
 jobs:
   release:
@@ -26,19 +29,12 @@ jobs:
       - name: Require a tag
         run: |
           if [ "$GITHUB_REF_TYPE" != "tag" ]; then
-            echo "::error::The release workflow must run on a tag such as v1.0.0."
+            echo "::error::The release workflow must run on a tag such as v0.1.0."
             exit 1
           fi
 
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Verify Flutter app exists
-        run: |
-          if [ ! -f app/pubspec.yaml ]; then
-            echo "::error::app/pubspec.yaml is missing. Release builds require the Flutter app from Phase 1 onward."
-            exit 1
-          fi
 
       - name: Verify tag matches pubspec version
         run: |
@@ -59,22 +55,25 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android NDK
+      - name: Install Android SDK packages and NDK
         run: |
           set -eu
-          sdkmanager --install "ndk;27.0.12077973" > /dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.0.12077973" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
       - name: Set up Rust with Android targets
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rustfmt, clippy
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
@@ -87,19 +86,29 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
-      - name: Preflight tests
+      - name: Preflight Rust checks
+        working-directory: rust
         run: |
-          set -eu
-          if [ -f rust/Cargo.toml ]; then
-            (cd rust && cargo test --workspace --all-features)
-          else
-            echo "::error::rust/Cargo.toml is missing."
-            exit 1
-          fi
-          (cd app && flutter pub get && flutter analyze && flutter test)
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --all-features -- -D warnings
+          cargo test --workspace --all-features
+
+      - name: Preflight Dart checks and tests
+        run: bash tool/test_integration.sh
+
+      - name: Preflight Flutter checks
+        working-directory: app
+        env:
+          MONOLITH_CORE_LIB: ${{ github.workspace }}/rust/target/release/libmonolith_core.so
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib test integration_test
+          flutter analyze
+          flutter test
 
       - name: Configure release signing
         env:
@@ -133,25 +142,16 @@ jobs:
         working-directory: app
         run: flutter build apk --release
 
+      - name: Verify APK contents and metadata
+        run: bash tool/verify_apk.sh release
+
       - name: Verify APK signature
         run: |
           set -eu
           APK="app/build/app/outputs/flutter-apk/app-release.apk"
-          test -f "$APK"
           APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
-
-      - name: Inspect APK metadata
-        run: |
-          set -eu
-          APK="app/build/app/outputs/flutter-apk/app-release.apk"
-          AAPT=$(find "$ANDROID_SDK_ROOT/build-tools" -name aapt -type f | sort -V | tail -1)
-          if [ -n "$AAPT" ]; then
-            "$AAPT" dump badging "$APK" | head -20
-          else
-            echo "aapt not found; skipping badging inspection."
-          fi
 
       - name: Write checksum
         run: |

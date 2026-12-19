@@ -1,0 +1,23 @@
+import '../rust/api/core.dart';
+import '../rust/sim/clock.dart';
+
+/// Application-facing view of the Rust simulation.
+///
+/// This is the only interface the UI uses. The real implementation is
+/// [RustGameCoreService]; tests may substitute the boundary for failure
+/// injection, but the shipped app always uses Rust.
+abstract interface class GameCoreService {
+  CoreInfo get info;
+
+  CoreHealth health();
+
+  TickReport advance(double deltaSeconds);
+
+  SelfTestReport runSelfTest({required int iterations});
+
+  EchoReply echo(String message);
+
+  void reset({required int seed});
+
+  void dispose();
+}

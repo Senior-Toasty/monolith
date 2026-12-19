@@ -19,10 +19,15 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 ## 2. Current status
 
 - Phase 0 (audit and foundation) is complete.
-- Phase 1 (foundation and player vertical slice) has **not** started.
-- There is no `app/`, `rust/`, `tool/test_integration.sh`, APK, signing key or release.
-- The repository currently contains documentation, validation tooling, CI workflows and the read-only original project.
-- Do not begin Phase 1 implementation until Phase 0 has been reviewed and accepted by the user.
+- Phase 1A (core foundation and Android build) is complete.
+- Phase 1B (player vertical slice) has **not** started.
+- `app/` contains a real Flutter shell: startup gate, home status, diagnostics and settings. It has no gameplay.
+- `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo and an opaque `GameCore`.
+- `flutter_rust_bridge` 2.13.0 bindings are generated and committed.
+- `tool/test_integration.sh` and `tool/verify_apk.sh` exist and are used by CI.
+- Debug and release APKs build locally. The debug APK was verified; the release APK used debug signing locally because repository secrets are not configured.
+- CI is configured for Rust, Dart, widget, real boundary, binding-drift, Android debug APK and Android emulator jobs. The emulator job has not yet been observed locally.
+- No player, sword, enemy, wave, shop, renderer, audio or touch-control gameplay exists yet. Do not describe the foundation as a playable game.
 
 ## 3. Read order
 
@@ -67,9 +72,10 @@ The full list is in `rulestofollow.md`. The short version:
 - Do not ship unused fonts or unlicensed assets.
 - Do not commit signing keys, passwords, tokens or keystores.
 - Do not claim a build/test passed unless it actually ran.
-- Do not start Phase 1 until Phase 0 is reviewed.
+- Do not start Phase 1B gameplay until Phase 1A is reviewed and accepted.
 - Use the `main` branch unless the user explicitly asks for another branch.
 - Update `PROGRESS.md` and `HANDOFF.md` when work changes.
+- Do not present the Phase 1A diagnostics/settings shell as gameplay.
 
 ## 6. Target architecture at a glance
 
@@ -89,32 +95,40 @@ Key boundary rule: if a change can alter gameplay outcomes, it belongs in Rust a
 
 Current:
 ```
-recovered-project.zip
-original-godot/
-docs/
-tools/validate_original_project.py
-.github/workflows/ci.yml
-.github/workflows/release.yml
-AGENTS.md, rulestofollow.md, HANDOFF.md, PROGRESS.md, ROADMAP.md, ARCHITECTURE.md
+app/                              Flutter application shell
+  lib/src/app/                    theme, routes, bootstrap, startup gate
+  lib/src/core/settings/          settings model, persistence, controller
+  lib/src/features/home/          real core status and navigation
+  lib/src/features/diagnostics/   self-test, echo, fixed-step probe
+  lib/src/features/settings/      theme, text scale, reduce motion
+  lib/src/game/                   GameCoreService boundary and contract
+  lib/src/rust/                   FRB-generated bindings (do not edit)
+  test/                           Dart unit, widget and real boundary tests
+  integration_test/               Android native-core integration test
+rust/
+  Cargo.toml                      workspace
+  monolith_core/src/api/core.rs   CoreInfo, GameCore, self_test, echo
+  monolith_core/src/error.rs      stable CoreError codes
+  monolith_core/src/sim/clock.rs  fixed-step clock and snapshots
+  monolith_core/src/frb_generated.rs  generated bridge (do not edit)
+tool/
+  test_integration.sh             host Rust library + Dart boundary test
+  verify_apk.sh                   APK ABI, package, label and version checks
+docs/                             audit, testing, CI/CD
+original-godot/                   read-only recovered original
+recovered-project.zip             canonical original archive
+.github/workflows/                CI and release
 ```
 
-Target (Phase 1+):
-```
-app/                    Flutter application
-rust/                   Rust workspace (`monolith_core`)
-tool/                   asset converters, atlas packer, integration test
-docs/                   audit, testing, CI/CD
-```
+Phase 1B will add the game page, renderer, input, player simulation and asset pipeline. The boundary must not change: gameplay rules live in Rust, presentation lives in Dart.
 
 ## 8. Commands
 
-Phase 0 (available now):
+Available now:
 ```bash
+# Original project
 python3 tools/validate_original_project.py
-```
 
-Phase 1+ (not available until the code exists):
-```bash
 # Rust
 cd rust
 cargo fmt --all -- --check
@@ -124,26 +138,31 @@ cargo test --workspace --all-features
 # Flutter
 cd app
 flutter pub get
-dart format --output=none --set-exit-if-changed lib test
+dart format --output=none --set-exit-if-changed lib test integration_test
 flutter analyze
 flutter test
 
-# Dart–Rust boundary
+# Dart-Rust boundary (builds the host Rust library)
 bash tool/test_integration.sh
 
-# Android debug
+# Android debug and release
 cd app && flutter build apk --debug
+cd app && flutter build apk --release
+cd .. && bash tool/verify_apk.sh debug
+cd .. && bash tool/verify_apk.sh release
 ```
 
-Do not add commands here that do not exist. Update this section when Phase 1 adds them.
+`flutter test` uses the real host Rust library when `MONOLITH_CORE_LIB` is set; otherwise the real boundary test is skipped with an explicit reason. CI and `tool/test_integration.sh` set it. Do not add commands here that do not exist.
 
 ## 9. Testing requirements
 
 - Every gameplay rule has a Rust unit test.
 - Every screen has a Flutter widget test.
 - Every boundary assumption has a real integration test; do not mock the Rust simulation.
+- The real boundary test loads `libmonolith_core` and calls the generated API. Test doubles are allowed only in `test/support` for UI failure injection and must never ship.
 - Use fixed seeds and fixed timestep. No wall-clock sleeps in gameplay tests.
 - Add a regression test for every bug fix.
+- Native changes require the Android emulator integration job or a documented manual device run.
 - CI must pass before a phase is complete.
 - See `docs/TESTING.md` for the full matrix.
 
@@ -187,15 +206,19 @@ Do not leave stale claims. If a build was not run, say so.
 
 - Rust owns simulation; Dart owns presentation.
 - Fixed 60 Hz step with render interpolation.
-- FRB v2 typed snapshots first; binary only if measured.
-- Rapier2D for collision.
+- FRB 2.13.0; typed snapshots first, binary only if measured.
+- Rapier2D for collision in Phase 1B+.
 - Plain structs, no ECS initially.
 - Custom Flutter Canvas renderer, not Flame (revisit with evidence).
-- SoLoud for audio (validate stem sync).
+- SoLoud for audio (validate stem sync) in a later phase.
 - Settings persistence only; no run save.
 - Touch controls are a new input layer, not a gameplay change.
 - No Godot embedding.
 - No unused fonts/audio in the app bundle.
+- Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
+- `shared_preferences` stores theme, text scale and reduce motion only.
+- Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.1.0+1`; icon is still the Flutter default.
+- Phase 1A exposes sync `core_info`, `echo`, `self_test` and `GameCore::advance`; the gameplay `GameHandle` API is Phase 1B.
 
 Open decisions (see `docs/ORIGINAL_GAME_AUDIT.md` §12 and `ARCHITECTURE.md` §16):
 - Asset/music/SFX licensing.
@@ -205,7 +228,7 @@ Open decisions (see `docs/ORIGINAL_GAME_AUDIT.md` §12 and `ARCHITECTURE.md` §1
 - Controller support priority.
 - Audio engine confirmation.
 - Resolution/aspect adaptation.
-- Application ID/name/icon/version.
+- Application icon (the current icon is the Flutter default).
 - Play Store vs sideload.
 
 ## 13. Known defects in the original (do not assume they are intended)
@@ -242,7 +265,7 @@ Do not modify the repository copy for experiments. Copy it to `/tmp` first.
 ## 15. Git and commit rules
 
 - Use `main`. Do not create a branch unless the user asks.
-- Phase 0 explicitly allows direct commits to `main`; from Phase 1 onward, use PRs unless the user says otherwise.
+- Phase 0 and Phase 1A explicitly allow direct commits to `main`; from Phase 1B onward, use PRs unless the user says otherwise.
 - Commit only source, docs, generated manifests and tests. Do not commit build outputs, APKs, keystores, `key.properties`, `.dart_tool`, `target`, or coverage.
 - Use clear commit messages (e.g., `phase-1: add player movement vertical slice`).
 - If an agent commits, add `Co-authored-by: openhands <openhands@all-hands.dev>` unless the user says otherwise.
@@ -253,7 +276,7 @@ Do not modify the repository copy for experiments. Copy it to `/tmp` first.
 - Never commit or print secrets.
 - Release signing uses GitHub Actions secrets only. See `docs/CI_CD.md`.
 - Do not add analytics, ads, tracking, network permissions or unnecessary Android permissions.
-- Do not execute repository-provided scripts that change package registries or system config. The only repository scripts are `tools/validate_original_project.py` and future `tool/` migration tools; inspect them before running.
+- Do not execute repository-provided scripts that change package registries or system config. Repository scripts are `tools/validate_original_project.py`, `tool/test_integration.sh` and `tool/verify_apk.sh`; inspect them before running.
 
 ## 17. Definition of done for a change
 
@@ -262,6 +285,7 @@ Do not modify the repository copy for experiments. Copy it to `/tmp` first.
 - Gameplay rules are in Rust, with tests.
 - Dart/Rust formatting and analysis pass.
 - Relevant tests pass locally or in CI; state which.
+- Android native loading is verified on an emulator or device when native code changes.
 - Documentation is updated.
 - No secrets, build outputs or original files are modified.
 - The change is committed on the correct branch with a clear message.

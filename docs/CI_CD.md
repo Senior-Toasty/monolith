@@ -1,12 +1,12 @@
 # Monolith — CI/CD
 
-Status: Phase 0 design and initial workflows. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative.
+Status: Phase 1A implemented. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative.
 
 Workflows:
-- `.github/workflows/ci.yml` — validation, Rust, Flutter, boundary integration and Android debug APK.
-- `.github/workflows/release.yml` — signed release APK, signature verification, GitHub Release.
+- `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
+- `.github/workflows/release.yml` — signed release APK, signature verification, checksum and GitHub Release.
 
-The heavy jobs are written to activate when `rust/Cargo.toml` and `app/pubspec.yaml` exist. Until Phase 1 adds them, the foundation job still validates the repository and the original project. Once the code exists, the jobs run automatically; they are not placeholders.
+The first Phase 1A CI run is pending at the time of this document. Do not claim CI passed until the run is observed.
 
 ## 1. CI workflow (`ci.yml`)
 
@@ -21,73 +21,113 @@ The heavy jobs are written to activate when `rust/Cargo.toml` and `app/pubspec.y
 ### Concurrency
 - Group per workflow/ref; cancel in-progress runs for the same ref.
 
+### Pinned environment
+
+| Item | Value |
+|---|---|
+| Flutter | 3.50.3 stable |
+| Dart | 3.14.3 (bundled) |
+| Rust | 1.100.1 |
+| FRB / codegen | 2.13.0 |
+| Java | Temurin 21 |
+| Android SDK | platforms 36; build-tools 36.0.0 |
+| Android NDK | 28.2.13676358 |
+| Rust Android targets | `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android` |
+
+The pins live in `.flutter-version`, `rust-toolchain.toml`, `app/pubspec.yaml`, `rust/monolith_core/Cargo.toml` and the workflow `env` block. The `foundation` job fails if `.flutter-version` or `rust-toolchain.toml` disagrees with the workflow pins.
+
 ### Jobs
 
 #### `foundation`
 Runs on every push/PR.
 1. Checkout.
-2. Set up Python.
-3. Verify the six required documents exist and are non-empty.
-4. Run `python3 tools/validate_original_project.py`:
+2. Set up Python 3.12.
+3. Verify the six required documents plus `docs/ORIGINAL_GAME_AUDIT.md`, `docs/TESTING.md` and `docs/CI_CD.md` exist and are non-empty.
+4. Verify `.flutter-version` and `rust-toolchain.toml` match the workflow pins.
+5. Run `python3 tools/validate_original_project.py`:
    - ZIP SHA-256 and entry count.
    - `original-godot/` byte-for-byte extraction check.
    - `project.godot` main scene/autoload/global class paths.
    - Every `res://` reference in scenes, resources and scripts.
    - Required documentation.
-5. Fail if signing material is tracked (`key.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pem`, `*.key`).
+6. Fail if signing material is tracked (`key.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pem`, `*.key`).
 
 #### `rust`
-Runs after `foundation` when `rust/Cargo.toml` exists.
+Runs after `foundation`.
 1. Checkout.
-2. Install Rust stable with `rustfmt` and `clippy`.
-3. Cache Cargo (`Swatinem/rust-cache`).
+2. Install Rust 1.100.1 with `rustfmt` and `clippy`.
+3. Cache Cargo with `Swatinem/rust-cache` (`workspaces: rust`).
 4. `cargo fmt --all -- --check`
 5. `cargo clippy --workspace --all-targets --all-features -- -D warnings`
 6. `cargo test --workspace --all-features`
-7. If the crate is absent, the job logs a skip and passes. Phase 1 must remove that condition by adding the crate.
 
 #### `flutter`
-Runs after `foundation` when `app/pubspec.yaml` exists.
+Runs after `foundation`.
 1. Checkout.
-2. Set up Flutter (stable, cached).
-3. `flutter pub get`
-4. `dart format --output=none --set-exit-if-changed lib test`
-5. `flutter analyze`
-6. `flutter test --coverage`
-7. Upload coverage as an artifact (optional, 14-day retention).
+2. Set up Rust 1.100.1 and cache Cargo.
+3. Set up Flutter 3.50.3 with cache.
+4. Build the host Rust library in release mode.
+5. `flutter pub get`
+6. `dart format --output=none --set-exit-if-changed lib test integration_test`
+7. `flutter analyze`
+8. `flutter test --coverage` with `MONOLITH_CORE_LIB` pointing at the host library, so the real boundary test runs.
+9. Upload `app/coverage/lcov.info` as `coverage-<sha>` (14-day retention).
+
+#### `bindings`
+Runs after `rust` and `flutter`.
+1. Checkout.
+2. Set up Rust and Flutter.
+3. Cache `~/.cargo/bin/flutter_rust_bridge_codegen` keyed by FRB version and OS.
+4. Install `flutter_rust_bridge_codegen 2.13.0` if the cache missed.
+5. `flutter pub get`
+6. `flutter_rust_bridge_codegen generate`
+7. `git diff --exit-code -- app/lib/src/rust rust/monolith_core/src/frb_generated.rs`
+8. Fail if generated code drifted.
 
 #### `integration`
-Runs after `rust` and `flutter` when both exist.
+Runs after `rust` and `flutter`.
 1. Checkout.
-2. Set up Rust stable and Flutter.
-3. Build the host Rust library.
-4. Run `tool/test_integration.sh`, which:
-   - checks generated FRB bindings are current,
-   - loads the real host Rust library from Dart,
-   - runs scripted ticks and asserts snapshot invariants.
-5. Fails if the script is missing once the code exists.
+2. Set up Rust and Flutter.
+3. Run `bash tool/test_integration.sh`:
+   - Builds the host Rust library.
+   - Sets `MONOLITH_CORE_LIB`.
+   - Runs `test/rust_boundary_test.dart` against the real generated API.
+4. Fails if the library cannot be loaded, the contract mismatches or a boundary test fails.
 
 #### `android-debug`
-Runs after `flutter` when `app/pubspec.yaml` exists.
+Runs after `flutter`.
 1. Checkout.
-2. Set up Java 17 (Temurin).
-3. Set up Android SDK and the pinned NDK.
-4. Set up Rust stable with Android targets:
-   - `aarch64-linux-android`
-   - `armv7-linux-androideabi`
-   - `x86_64-linux-android`
-5. Set up Gradle cache.
-6. `flutter pub get`
-7. `flutter build apk --debug`
-8. Upload `app/build/app/outputs/flutter-apk/app-debug.apk` as an artifact (`if-no-files-found: error`, 14-day retention).
+2. Set up Java 21 (Temurin).
+3. Set up the Android SDK.
+4. Install `platforms;android-36`, `build-tools;36.0.0` and `ndk;28.2.13676358`.
+5. Set up Rust 1.100.1 with all four Android targets.
+6. Cache Cargo and Gradle.
+7. Set up Flutter 3.50.3.
+8. `flutter pub get`
+9. `flutter build apk --debug`
+10. Run `bash tool/verify_apk.sh debug`:
+    - `libmonolith_core.so` and `libflutter.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`.
+    - Package `com.seniortoasty.monolith`.
+    - Label `Monolith`.
+    - Version matches `app/pubspec.yaml`.
+11. Upload `app/build/app/outputs/flutter-apk/app-debug.apk` as `monolith-debug-apk-<sha>` (14-day retention, fail if missing).
 
-The Android build is the proof that the Rust/NDK/Cargokit/FRB integration works. It must not be skipped once `app/` exists.
+The Android build is the proof that the Rust/NDK/Cargokit/FRB integration works.
+
+#### `android-runtime`
+Runs after `android-debug` on pushes to `main` and `workflow_dispatch`, not pull requests.
+1. Set up Java 21, Android SDK/NDK, Rust Android targets, Gradle cache and Flutter.
+2. Start a Pixel 6 API 34 x86_64 emulator with `ReactiveCircus/android-emulator-runner@v2`.
+3. Run `flutter test integration_test/android_boundary_test.dart`.
+4. The test loads the packaged `libmonolith_core.so`, initializes the app, verifies the home page shows real Rust core status and fails on the startup error screen.
+
+If the emulator job proves flaky or too slow, move it to a schedule; do not silently remove it. A physical-device smoke test is still required before Phase 1B is accepted.
 
 ## 2. Release workflow (`release.yml`)
 
 ### Triggers
 - `push` of tags matching `v*`
-- `workflow_dispatch` (manual; use a tag/ref with a version)
+- `workflow_dispatch` (manual; the ref must be a tag such as `v0.1.0`)
 
 ### Permissions
 - `contents: write` (needed to create the GitHub Release)
@@ -95,23 +135,30 @@ The Android build is the proof that the Rust/NDK/Cargokit/FRB integration works.
 ### Jobs
 
 #### `release`
-1. Checkout.
-2. Set up Java 17, Android SDK/NDK, Rust Android targets, Flutter.
-3. Preflight:
+1. Fail unless `GITHUB_REF_TYPE` is `tag`.
+2. Checkout.
+3. Verify the tag matches `app/pubspec.yaml` (`v0.1.0` ↔ `0.1.0`).
+4. Set up Java 21, Android SDK/NDK, Rust Android targets, Gradle cache and Flutter.
+5. Preflight Rust:
+   - `cargo fmt --all -- --check`
+   - `cargo clippy --workspace --all-targets --all-features -- -D warnings`
    - `cargo test --workspace --all-features`
+6. Preflight Dart–Rust: `bash tool/test_integration.sh`.
+7. Preflight Flutter with `MONOLITH_CORE_LIB`:
+   - `dart format --output=none --set-exit-if-changed lib test integration_test`
    - `flutter analyze`
    - `flutter test`
-   - fail if `app/pubspec.yaml` is missing.
-4. Decode the signing keystore from `ANDROID_KEYSTORE_BASE64` into `$RUNNER_TEMP` with `umask 077`.
-5. Write `app/android/key.properties` with the store path, passwords and alias. Do not print it.
-6. `flutter build apk --release`.
-7. Verify:
-   - `apksigner verify --verbose --print-certs app-release.apk`
-   - `aapt dump badging` shows the expected package/version.
-   - `sha256sum` the APK into a `.sha256` file.
-8. Upload the APK, SHA-256 and debug symbols (if generated) as workflow artifacts.
-9. Create a GitHub Release with `softprops/action-gh-release@v2`, attaching the APK and SHA-256, with generated release notes.
-10. Cleanup: delete the keystore and `key.properties` in an `if: always()` step.
+8. Require all four signing secrets; fail with a clear message if any is missing.
+9. Decode `ANDROID_KEYSTORE_BASE64` into `$RUNNER_TEMP/monolith-release.jks` with `umask 077`.
+10. Write `app/android/key.properties` with the store path, passwords and alias. Do not print it.
+11. `flutter build apk --release`. `app/android/build.gradle.kts` reads `key.properties` when present and uses the release signing config; otherwise it falls back to debug signing for local builds only.
+12. Verify:
+    - `bash tool/verify_apk.sh release` (ABIs, package, label, version).
+    - `apksigner verify --verbose --print-certs app-release.apk`.
+    - `sha256sum` into `app-release.apk.sha256`.
+13. Upload the APK and SHA-256 as `monolith-release-<tag>` (30-day retention).
+14. Create a GitHub Release with `softprops/action-gh-release@v2`, attaching the APK and SHA-256, with generated release notes.
+15. Cleanup in an `if: always()` step: delete the keystore and `key.properties`.
 
 ### Release rules
 - Never commit a keystore, `key.properties`, password or alias.
@@ -131,7 +178,7 @@ The Android build is the proof that the Rust/NDK/Cargokit/FRB integration works.
 | `ANDROID_KEY_ALIAS` | Release only | Key alias |
 | `ANDROID_KEY_PASSWORD` | Release only | Key password |
 
-`GITHUB_TOKEN` is provided automatically by Actions; do not create it manually. The workflow requests `contents: write` only in the release workflow.
+`GITHUB_TOKEN` is provided automatically by Actions; do not create it manually. The release workflow requests `contents: write`; the CI workflow requests `contents: read`.
 
 ### Creating the keystore (outside the repository)
 
@@ -149,46 +196,41 @@ keytool -genkeypair \
 base64 -w0 monolith-release.jks > monolith-release.jks.b64
 ```
 
-Store the `.jks` and passwords in a password manager. Add the base64 text and passwords as GitHub Actions secrets. Delete the local base64 file after uploading. Never commit any of these files.
+Store the `.jks` and passwords in a password manager. Add the base64 text and passwords as GitHub Actions secrets. Delete the local base64 file after uploading. Never commit any of these files. The repository `.gitignore` rejects `key.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pem` and `*.key`.
 
 ### Branch protection (recommended)
 - Protect `main`.
-- Require the `foundation`, `rust`, `flutter`, `integration` and `android-debug` checks once they exist.
-- Require a pull request before merging (the Phase 0 instruction explicitly allows direct Phase 0 commits to `main`; from Phase 1 onward, use PRs unless the user says otherwise).
+- Require the `foundation`, `rust`, `flutter`, `bindings`, `integration` and `android-debug` checks.
+- Require a pull request before merging. The Phase 0/1A instructions explicitly allow direct commits to `main`; from Phase 1B onward, use PRs unless the user says otherwise.
 - Require branches to be up to date before merging.
 - Restrict force pushes and deletions.
 
 ### Actions settings
-- Allow GitHub Actions to create and approve pull requests: not required.
 - Workflow permissions: read by default; the release workflow requests write.
-- Artifact retention: 14 days for debug APKs and coverage; release assets are kept by GitHub Releases.
+- Artifact retention: 14 days for debug APKs and coverage; 30 days for release artifacts; release assets are kept by GitHub Releases.
 
 ### Environments
-- Create a `release` environment with required reviewers if the repository supports it. The release job may target this environment to require manual approval before publishing.
-- Store release secrets in the environment if you want an approval gate; otherwise store them at the repository level.
+- Optionally create a `release` environment with required reviewers and move the four signing secrets into it. The release job can target that environment to require manual approval before publishing.
 
 ## 4. Toolchain pinning
 
-Phase 1 must pin:
-- Flutter version: `.flutter-version` and the CI `flutter-version-file`.
-- Rust version and components: `rust-toolchain.toml`.
-- FRB version: `app/pubspec.yaml` and `rust/Cargo.toml`.
-- Android NDK: Gradle `ndkVersion` and CI `sdkmanager` install.
-- Java: Temurin 17 (or the version required by the Flutter/AGP combination).
-- Gradle/AGP: whatever the Flutter template generates, pinned by the wrapper.
+Pinned now:
+- Flutter: `.flutter-version` = `3.50.3`; CI uses the same exact version.
+- Rust: `rust-toolchain.toml` = `1.100.1` with `rustfmt` and `clippy`; CI uses the same exact version.
+- FRB: `2.13.0` in `app/pubspec.yaml` and `rust/monolith_core/Cargo.toml`; codegen is installed at the same version.
+- Android NDK: `28.2.13676358` in the workflow and Flutter's default `ndkVersion`.
+- Java: Temurin 21 in CI.
+- Gradle/AGP: generated by the Flutter 3.50.3 template and pinned by the Gradle wrapper.
 
-Do not use `channel: stable` in CI long-term; pin an exact version after Phase 1 proves the build.
+Do not switch to floating `stable`/`latest` versions. Update the pins and the docs together.
 
 ## 5. Artifacts
 
 | Artifact | Workflow | Retention |
 |---|---|---|
-| `monolith-debug-apk` | `ci.yml` | 14 days |
-| `monolith-release-apk` | `release.yml` | 30 days (plus GitHub Release asset) |
-| `monolith-release-sha256` | `release.yml` | 30 days |
-| `coverage` | `ci.yml` | 14 days |
-
-Artifact names should include the commit SHA and, for releases, the version/tag.
+| `monolith-debug-apk-<sha>` | `ci.yml` / `android-debug` | 14 days |
+| `coverage-<sha>` | `ci.yml` / `flutter` | 14 days |
+| `monolith-release-<tag>` | `release.yml` | 30 days (plus GitHub Release asset) |
 
 ## 6. Failure handling
 
@@ -197,33 +239,48 @@ Artifact names should include the commit SHA and, for releases, the version/tag.
 - Flaky tests are defects; fix or quarantine with a documented issue, never silently retry forever.
 - If the Android build fails in NDK/Cargokit, capture the exact tool versions and the failing command in `HANDOFF.md`.
 - If a secret is missing, the release job must fail with a clear message and must not fall back to an unsigned build.
+- If the emulator job cannot start, capture the runner image, API level and emulator log; try a different API level or a physical device before disabling the job.
 
 ## 7. Local reproduction
 
-Once Phase 1 exists:
 ```bash
-# Rust
-cd rust && cargo fmt --all -- --check && cargo clippy --workspace --all-targets --all-features -- -D warnings && cargo test --workspace --all-features
-
-# Flutter
-cd app && flutter pub get && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test
-
-# Boundary
-./tool/test_integration.sh
-
-# Android debug
-cd app && flutter build apk --debug
+source /workspace/toolchains/env.sh
 
 # Foundation
 python3 tools/validate_original_project.py
+
+# Rust
+cd rust
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-features
+cd ..
+
+# Flutter
+cd app
+flutter pub get
+dart format --output=none --set-exit-if-changed lib test integration_test
+flutter analyze
+MONOLITH_CORE_LIB="$PWD/../rust/target/release/libmonolith_core.so" flutter test
+cd ..
+
+# Boundary
+bash tool/test_integration.sh
+
+# Android
+cd app && flutter build apk --debug
+cd .. && bash tool/verify_apk.sh debug
+cd app && flutter build apk --release
+cd .. && bash tool/verify_apk.sh release
 ```
 
-The Phase 0 sandbox does not have Flutter, Rust or the Android SDK installed. The workflows are the build authority until a local toolchain is provisioned.
+Local release builds without `app/android/key.properties` use debug signing. That is acceptable for build validation only; never distribute a debug-signed release APK.
 
 ## 8. Current status
 
 - `ci.yml` and `release.yml` are committed.
-- The `foundation` job is active and validates the repository today.
-- The Rust, Flutter, integration and Android jobs detect their inputs and activate in Phase 1.
+- `foundation`, `rust`, `flutter`, `bindings`, `integration` and `android-debug` are implemented for the Phase 1A code.
+- `android-runtime` is configured but has not yet been observed locally or in CI.
 - No signing secrets exist in the repository. The release workflow cannot publish until the user creates the keystore and secrets.
-- No APK has been built yet; do not claim a build passed until CI produces one.
+- Debug and release APKs were built and verified locally. The local release APK used debug signing.
+- The first Phase 1A CI run is pending. Do not claim CI passed until it is observed.

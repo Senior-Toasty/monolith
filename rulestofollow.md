@@ -32,7 +32,7 @@ If documents disagree, fix the inconsistency in the same change. Do not leave tw
 - Do not add a screen that is not wired to real state.
 - Do not return fake game data, stub snapshots or hard-coded "demo" gameplay.
 - Do not use a mock Rust core in the app.
-- Test doubles are allowed only at external platform boundaries, and only with a documented reason. They must not replace real gameplay code in tests.
+- Test doubles are allowed only at external platform boundaries, and only with a documented reason. In the Flutter tests they live under `test/support` and inject startup/persistence failures; they must never ship and must not replace the real Rust boundary test.
 - If a feature is not implemented, it does not appear in the UI.
 
 ## 4. No feature removal or invention
@@ -67,6 +67,9 @@ If the user asks for new content, treat it as a new feature with its own scope a
 - Do not port Godot's node tree, `Tween` implementation or scene inheritance one-to-one. Port behaviour.
 - Do not add an ECS, a second game loop, a second physics engine or a second state store without an ADR and measured justification.
 - Do not embed Godot or ship the original engine.
+- Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
+- `shared_preferences` stores presentation settings only. It must not become a run save or gameplay state store.
+- The Phase 1A home/diagnostics/settings shell must not present itself as gameplay. Gameplay appears only when Phase 1B implements it.
 
 ## 6. Determinism and timing
 
@@ -83,7 +86,9 @@ If the user asks for new content, treat it as a new feature with its own scope a
 - Every system interaction has a Rust integration or scripted replay test.
 - Every screen has a Flutter widget test.
 - The Dart–Rust boundary has a real integration test using the host Rust library.
-- Android debug builds are produced in CI.
+- Generated FRB bindings are current; CI fails on drift.
+- Android debug builds are produced in CI, and `tool/verify_apk.sh` checks ABIs, package, label and version.
+- Android native loading is verified on an emulator or a physical device before a phase is accepted.
 - Release builds are signed, verified and smoke-tested.
 - Asset manifests are validated against the original.
 - Performance and memory targets are measured before release.
@@ -124,6 +129,7 @@ Full matrix: `docs/TESTING.md`.
   - `rapier2d` — collision.
   - `flutter_soloud` — audio (validate sync; `audioplayers` is the fallback).
   - `shared_preferences` — settings only.
+  - `material_ui` — official Material 3 widgets for Flutter 3.50.
   - A gamepad package only if controller support is approved.
 - Do not add a game engine (Flame, Unity, Godot) without an ADR and measured need.
 - Do not add state-management frameworks, code generators or UI kits unless the app's complexity justifies them.
@@ -140,7 +146,7 @@ Full matrix: `docs/TESTING.md`.
 - Respect audio focus.
 - Haptics only on the original feedback moments (dash, hit, hurt) and never as a substitute for visual feedback.
 - No unnecessary permissions.
-- Pin min/target SDK, NDK, Java, Flutter and Rust versions in Phase 1.
+- Keep min/target SDK, NDK, Java, Flutter and Rust versions pinned. The Phase 1A pins are in `app/android/build.gradle.kts`, `.flutter-version`, `rust-toolchain.toml` and the CI workflows.
 - Build a universal release APK initially; split ABIs only if size requires it. Debug builds are universal for easy device/emulator installation.
 - Test on low-end, mid-range and high-end devices, and at least one notched/aspect-ratio variant.
 
@@ -154,6 +160,8 @@ Full matrix: `docs/TESTING.md`.
 - Set explicit `permissions`.
 - Do not print secrets; use GitHub secrets and environment variables.
 - Upload debug APKs as artifacts.
+- Verify APK ABIs, package, label and version before upload.
+- Run the Android native-core integration test on pushes or a physical device.
 - Release only from tags that match the app version.
 - Verify the release APK signature before publishing.
 - Publish release assets through GitHub Releases.
@@ -165,7 +173,7 @@ Details: `docs/CI_CD.md`.
 ## 13. Git rules
 
 - Use `main`. Do not create a branch unless the user asks.
-- Phase 0 explicitly permits direct commits to `main`; from Phase 1 onward, use PRs unless the user says otherwise.
+- Phase 0 and Phase 1A explicitly permit direct commits to `main`; from Phase 1B onward, use PRs unless the user says otherwise.
 - Do not force-push `main`.
 - Commit only source, docs, generated manifests and tests.
 - Do not commit build outputs, APKs, keystores, `.dart_tool`, `target`, coverage or editor state.
@@ -207,4 +215,5 @@ Stop and ask the user before:
 - Changing the architecture boundary (moving rules between Dart and Rust).
 - Adding a save system or meta-progression.
 - Committing signing material or changing release secrets.
-- Starting Phase 1 before Phase 0 is reviewed.
+- Starting Phase 1B before Phase 1A is accepted.
+- Presenting the Phase 1A foundation shell as a playable game.

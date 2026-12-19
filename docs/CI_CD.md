@@ -169,9 +169,9 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 - The release tag must be `vMAJOR.MINOR.PATCH` and its version name must match `app/pubspec.yaml` exactly. For example, tag `v0.1.0` requires pubspec `0.1.0`.
 - Release `versionCode` is derived deterministically from the tag:
   `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`.
-  - `v0.1.0` → `1000000`
-  - `v0.1.1` → `1000001`
-  - `v0.2.0` → `1001000`
+  - `v0.1.0` → `1000`
+  - `v0.1.1` → `1001`
+  - `v0.2.0` → `2000`
 - This is monotonic for stable semantic versions and avoids duplicate codes. Each component is range-checked (`MAJOR ≤ 2100`, `MINOR ≤ 999`, `PATCH ≤ 999`).
 - The workflow passes `--build-name` and `--build-number` to Flutter, so the APK metadata matches the tag even though the debug build keeps the pubspec build number.
 - Do not reuse or move a published tag. Bump at least the patch version for every release. Pre-release tags such as `v0.1.0-rc1` are rejected by the current stable-release workflow.

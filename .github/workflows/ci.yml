@@ -312,6 +312,10 @@ jobs:
     needs: android-debug
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      # GitHub-hosted Linux runners do not expose KVM. Force the emulator's
+      # software CPU path instead of failing at launch.
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -361,12 +365,16 @@ jobs:
       - name: Run Android integration test on emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 30
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 2048M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-linux-hw-acceleration: true
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           script: |
             cd app
             flutter pub get

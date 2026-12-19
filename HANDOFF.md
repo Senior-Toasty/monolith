@@ -23,6 +23,7 @@ Status: Complete, pending user review. Phase 1 has not started.
 - Wrote the six required documents plus the detailed audit, testing strategy and CI/CD documentation.
 - Added a static validation tool and initial GitHub Actions CI/release workflows.
 - Did not start any gameplay implementation.
+- Pushed the Phase 0 content commit (`44a4627`) to `main`. CI run [50525304202](https://github.com/Senior-Toasty/monolith/actions/runs/50525304202) passed the foundation job; the code jobs skipped by design because `app/` and `rust/` do not exist yet.
 
 ## 2. What exists now
 

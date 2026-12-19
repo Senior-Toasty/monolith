@@ -2,6 +2,7 @@
 
 Last updated: 2026-12-19
 Current phase: Phase 0 complete, pending review. Phase 1 not started.
+Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 
 ## Phase status
 
@@ -87,6 +88,16 @@ Temporary probe scenes in a `/tmp` copy; the repository copy was not modified.
 | Beam-start effect | Freed by frame 60 — no leak |
 
 The probes also reproduced the `GlobalStats._ready()` player-group error in isolated scenes; the main scene did not show it.
+
+### CI
+
+- GitHub Actions run [50525304202](https://github.com/Senior-Toasty/monolith/actions/runs/50525304202) on commit `44a4627`:
+  - `Foundation / original audit`: **success** (documentation check, original-project validation, signing-material scan).
+  - `Rust format, lint and tests`: success by **skip** (no `rust/Cargo.toml` yet).
+  - `Dart format, analyze and tests`: success by **skip** (no `app/pubspec.yaml` yet).
+  - `Dart-Rust boundary integration`: success by **skip** (no code yet).
+  - `Android debug APK`: success by **skip** (no app yet).
+- The skip is intentional until Phase 1 adds the code. No APK was produced.
 
 ### Builds
 

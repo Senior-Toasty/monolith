@@ -128,7 +128,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 
 ### Triggers
 - `push` of tags matching `v*`
-- `workflow_dispatch` (manual; the ref must be a tag such as `v0.1.0`)
+- `workflow_dispatch` with a required `tag` input naming an existing tag, such as `v0.1.0`
 
 ### Permissions
 - `contents: write` (needed to create the GitHub Release)
@@ -136,9 +136,9 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 ### Jobs
 
 #### `release`
-1. Fail unless `GITHUB_REF_TYPE` is `tag`.
-2. Checkout.
-3. Verify the tag matches `app/pubspec.yaml` (`v0.1.0` ↔ `0.1.0`).
+1. Validate the tag as a stable `vMAJOR.MINOR.PATCH`; compute `versionName` and `versionCode`.
+2. Checkout the tag. For manual dispatch, the required `tag` input selects the revision; for a tag push, `github.ref` is the tag.
+3. Verify the tag exists, points at the checked-out commit, and matches `app/pubspec.yaml` (`v0.1.0` ↔ `0.1.0`).
 4. Set up Java 21, Android SDK/NDK, Rust Android targets, Gradle cache and Flutter.
 5. Preflight Rust:
    - `cargo fmt --all -- --check`
@@ -149,22 +149,39 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
    - `dart format --output=none --set-exit-if-changed lib test integration_test`
    - `flutter analyze`
    - `flutter test`
-8. Require all four signing secrets; fail with a clear message if any is missing.
-9. Decode `ANDROID_KEYSTORE_BASE64` into `$RUNNER_TEMP/monolith-release.jks` with `umask 077`.
-10. Write `app/android/key.properties` with the store path, passwords and alias. Do not print it.
-11. `flutter build apk --release`. `app/android/build.gradle.kts` reads `key.properties` when present and uses the release signing config; otherwise it falls back to debug signing for local builds only.
-12. Verify:
-    - `bash tool/verify_apk.sh release` (ABIs, package, label, version).
+8. Require all four signing secrets; fail with a clear message if any is missing. Do not print values.
+9. Reject a PKCS12 keystore whose key password differs from the store password; PKCS12 uses one password for both.
+10. Decode `ANDROID_KEYSTORE_BASE64` into `$RUNNER_TEMP/monolith-release.jks` with `umask 077`.
+11. Validate the keystore with `keytool` (`PKCS12`, store password, alias, key password) and read the certificate SHA-256 fingerprint. Do not print secrets.
+12. Write `app/android/key.properties` with the store path, passwords, alias and `storeType=PKCS12`, then `chmod 600`. `app/android/build.gradle.kts` reads it when present and uses the release signing config; otherwise it falls back to debug signing for local builds only.
+13. `flutter build apk --release --build-name="$VERSION" --build-number="$VERSION_CODE"`.
+14. Verify:
+    - `bash tool/verify_apk.sh release` (ABIs, package, label, version name and version code).
     - `apksigner verify --verbose --print-certs app-release.apk`.
-    - `sha256sum` into `app-release.apk.sha256`.
-13. Upload the APK and SHA-256 as `monolith-release-<tag>` (30-day retention).
-14. Create a GitHub Release with `softprops/action-gh-release@v2`, attaching the APK and SHA-256, with generated release notes.
-15. Cleanup in an `if: always()` step: delete the keystore and `key.properties`.
+    - Compare the APK signer certificate SHA-256 with the keystore certificate. A debug-signed or wrong-key APK fails.
+    - Stage `Monolith-<tag>-release.apk` and write `Monolith-<tag>-release.apk.sha256`.
+15. Upload the APK and checksum as `monolith-release-<tag>` (30-day retention).
+16. Publish a GitHub Release with `softprops/action-gh-release@v2`, attaching the APK and checksum. The release body contains version name, version code, tag, commit, build time, signing certificate fingerprint and APK SHA-256.
+17. Cleanup in an `if: always()` step: delete the keystore, CSR and `key.properties`.
+
+### Versioning
+- `app/pubspec.yaml` currently declares `version: 0.1.0+1`.
+- The release tag must be `vMAJOR.MINOR.PATCH` and its version name must match `app/pubspec.yaml` exactly. For example, tag `v0.1.0` requires pubspec `0.1.0`.
+- Release `versionCode` is derived deterministically from the tag:
+  `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`.
+  - `v0.1.0` → `1000000`
+  - `v0.1.1` → `1000001`
+  - `v0.2.0` → `1001000`
+- This is monotonic for stable semantic versions and avoids duplicate codes. Each component is range-checked (`MAJOR ≤ 2100`, `MINOR ≤ 999`, `PATCH ≤ 999`).
+- The workflow passes `--build-name` and `--build-number` to Flutter, so the APK metadata matches the tag even though the debug build keeps the pubspec build number.
+- Do not reuse or move a published tag. Bump at least the patch version for every release. Pre-release tags such as `v0.1.0-rc1` are rejected by the current stable-release workflow.
+- Debug builds keep the pubspec version and are never published as release assets.
 
 ### Release rules
 - Never commit a keystore, `key.properties`, password or alias.
 - Never echo secrets. GitHub masks registered secrets, but do not rely on it; do not print them.
 - Release only from a tag that matches `pubspec.yaml`'s version.
+- The keystore must be PKCS12. `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD` must contain the same value, because PKCS12 uses one password for the store and private key.
 - If the keystore is lost, Play Store updates are impossible. Back it up outside the repository.
 - Release notes must state what changed and whether any gameplay deviations were introduced.
 
@@ -174,10 +191,10 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 
 | Secret | Required | Purpose |
 |---|---|---|
-| `ANDROID_KEYSTORE_BASE64` | Release only | Base64-encoded release keystore (`.jks`) |
-| `ANDROID_KEYSTORE_PASSWORD` | Release only | Keystore password |
+| `ANDROID_KEYSTORE_BASE64` | Release only | Base64-encoded PKCS12 release keystore (`.jks`/`.p12`) |
+| `ANDROID_KEYSTORE_PASSWORD` | Release only | PKCS12 store password |
 | `ANDROID_KEY_ALIAS` | Release only | Key alias |
-| `ANDROID_KEY_PASSWORD` | Release only | Key password |
+| `ANDROID_KEY_PASSWORD` | Release only | PKCS12 key password; must equal the store password |
 
 `GITHUB_TOKEN` is provided automatically by Actions; do not create it manually. The release workflow requests `contents: write`; the CI workflow requests `contents: read`.
 
@@ -186,13 +203,14 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 ```bash
 keytool -genkeypair \
   -v \
+  -storetype PKCS12 \
   -keystore monolith-release.jks \
   -alias monolith \
   -keyalg RSA \
   -keysize 4096 \
   -validity 10000 \
-  -storepass '<store-password>' \
-  -keypass '<key-password>' \
+  -storepass '<password>' \
+  -keypass '<same-password>' \
   -dname 'CN=Monolith, OU=Mobile, O=YourOrg, L=City, ST=State, C=US'
 base64 -w0 monolith-release.jks > monolith-release.jks.b64
 ```

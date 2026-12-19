@@ -5,12 +5,17 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to publish, for example v0.1.0"
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -19,6 +24,7 @@ env:
   FLUTTER_VERSION: "3.50.3"
   RUST_VERSION: "1.100.1"
   NDK_VERSION: "28.2.13676358"
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 
 jobs:
   release:
@@ -26,30 +32,65 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Require a tag
+      - name: Validate release tag
         run: |
-          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
-            echo "::error::The release workflow must run on a tag such as v0.1.0."
+          set -eu
+          TAG="${RELEASE_TAG:-}"
+          if ! printf '%s\n' "$TAG" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+            echo "::error::Release tag must be a stable semantic version such as v0.1.0."
             exit 1
           fi
+          VERSION="${TAG#v}"
+          MAJOR="${VERSION%%.*}"
+          REST="${VERSION#*.}"
+          MINOR="${REST%%.*}"
+          PATCH="${REST#*.}"
+          MAJOR=$((10#$MAJOR))
+          MINOR=$((10#$MINOR))
+          PATCH=$((10#$PATCH))
+          if [ "$MAJOR" -gt 2100 ] || [ "$MINOR" -gt 999 ] || [ "$PATCH" -gt 999 ]; then
+            echo "::error::Version components are out of range for the versionCode formula."
+            exit 1
+          fi
+          VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
+          if [ "$VERSION_CODE" -lt 1 ] || [ "$VERSION_CODE" -gt 2100000000 ]; then
+            echo "::error::Computed Android versionCode is invalid."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "Release tag $TAG maps to versionName $VERSION and versionCode $VERSION_CODE."
 
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          fetch-depth: 0
 
-      - name: Verify tag matches pubspec version
+      - name: Verify tag and pubspec version
         run: |
           set -eu
-          VERSION=$(sed -n 's/^version:[[:space:]]*//p' app/pubspec.yaml | head -1 | cut -d+ -f1)
-          TAG="${GITHUB_REF_NAME#v}"
-          if [ -z "$VERSION" ]; then
+          PUB_VERSION=$(sed -n 's/^version:[[:space:]]*//p' app/pubspec.yaml | head -1 | cut -d+ -f1)
+          if [ -z "$PUB_VERSION" ]; then
             echo "::error::Could not read version from app/pubspec.yaml"
             exit 1
           fi
-          if [ "$VERSION" != "$TAG" ]; then
-            echo "::error::Tag v$TAG does not match pubspec version $VERSION"
+          if [ "$PUB_VERSION" != "$VERSION" ]; then
+            echo "::error::Tag $RELEASE_TAG does not match pubspec version $PUB_VERSION"
             exit 1
           fi
-          echo "Version $VERSION matches tag $GITHUB_REF_NAME."
+          if ! TAG_COMMIT=$(git rev-parse "${RELEASE_TAG}^{commit}" 2>/dev/null); then
+            echo "::error::Tag $RELEASE_TAG does not exist in the checked-out repository."
+            exit 1
+          fi
+          HEAD_COMMIT=$(git rev-parse HEAD)
+          if [ "$TAG_COMMIT" != "$HEAD_COMMIT" ]; then
+            echo "::error::Checked-out HEAD ($HEAD_COMMIT) is not the commit for $RELEASE_TAG ($TAG_COMMIT)."
+            exit 1
+          fi
+          echo "RELEASE_COMMIT=$HEAD_COMMIT" >> "$GITHUB_ENV"
+          echo "Tag $RELEASE_TAG matches pubspec version $VERSION at $HEAD_COMMIT."
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -101,7 +142,7 @@ jobs:
           cargo clippy --workspace --all-targets --all-features -- -D warnings
           cargo test --workspace --all-features
 
-      - name: Preflight Dart checks and tests
+      - name: Preflight Dart-Rust boundary
         run: bash tool/test_integration.sh
 
       - name: Preflight Flutter checks
@@ -123,30 +164,69 @@ jobs:
         run: |
           set -eu
           umask 077
+          missing=0
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            value=$(printenv "$name" || true)
-            if [ -z "$value" ]; then
+            if [ -z "$(printenv "$name" || true)" ]; then
               echo "::error::Required secret $name is not configured."
-              exit 1
+              missing=1
             fi
           done
-          test -d app/android
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+          if [ "$ANDROID_KEYSTORE_PASSWORD" != "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::PKCS12 keystores require ANDROID_KEY_PASSWORD to match ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+
+          KEYTOOL="$(command -v keytool)"
+          test -n "$KEYTOOL"
           KEYSTORE="$RUNNER_TEMP/monolith-release.jks"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
-          test -s "$KEYSTORE"
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 did not decode to a non-empty keystore."
+            exit 1
+          fi
+          if ! "$KEYTOOL" -list -keystore "$KEYSTORE" -storetype PKCS12 \
+              -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::The keystore is not a valid PKCS12 keystore, or the store password or alias is wrong."
+            exit 1
+          fi
+          if ! "$KEYTOOL" -certreq -alias "$ANDROID_KEY_ALIAS" -keystore "$KEYSTORE" \
+              -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+              -keypass "$ANDROID_KEY_PASSWORD" -file "$RUNNER_TEMP/monolith-release.csr" >/dev/null 2>&1; then
+            echo "::error::The key password is wrong for the configured alias."
+            exit 1
+          fi
+          rm -f "$RUNNER_TEMP/monolith-release.csr"
+
+          CERT_INFO="$("$KEYTOOL" -list -v -keystore "$KEYSTORE" -storetype PKCS12 \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" 2>/dev/null)"
+          EXPECTED_CERT_SHA256="$(printf '%s\n' "$CERT_INFO" | sed -n 's/^[[:space:]]*SHA256: //p' | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Could not read the signing certificate fingerprint from the keystore."
+            exit 1
+          fi
+          echo "EXPECTED_CERT_SHA256=$EXPECTED_CERT_SHA256" >> "$GITHUB_ENV"
+
           {
             printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
             printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
             printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
             printf 'storeFile=%s\n' "$KEYSTORE"
+            printf 'storeType=PKCS12\n'
           } > app/android/key.properties
+          chmod 600 app/android/key.properties
           echo "Signing configured from GitHub Actions secrets."
 
       - name: Build release APK
         working-directory: app
-        run: flutter build apk --release
+        run: flutter build apk --release --build-name="$VERSION" --build-number="$VERSION_CODE"
 
       - name: Verify APK contents and metadata
+        env:
+          VERSION_CODE: ${{ env.VERSION_CODE }}
         run: bash tool/verify_apk.sh release
 
       - name: Verify APK signature
@@ -155,34 +235,87 @@ jobs:
           APK="app/build/app/outputs/flutter-apk/app-release.apk"
           APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apksigner.txt"
+          grep -Eq 'Verified using (v1|v2|v3) scheme.*: true' "$RUNNER_TEMP/apksigner.txt"
+          APK_CERT_SHA256="$(sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.txt" | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$APK_CERT_SHA256" ]; then
+            echo "::error::Could not read the APK signing certificate fingerprint."
+            exit 1
+          fi
+          if [ "$APK_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::APK is not signed with the configured release certificate."
+            echo "Expected: $EXPECTED_CERT_SHA256"
+            echo "Actual:   $APK_CERT_SHA256"
+            exit 1
+          fi
+          echo "APK signature verified against the configured release certificate."
 
-      - name: Write checksum
+      - name: Stage release assets and write checksum
         run: |
           set -eu
           APK="app/build/app/outputs/flutter-apk/app-release.apk"
-          sha256sum "$APK" | tee "$APK.sha256"
+          ASSET="Monolith-${RELEASE_TAG}-release.apk"
+          mkdir -p release
+          cp "$APK" "release/$ASSET"
+          (
+            cd release
+            sha256sum "$ASSET" > "$ASSET.sha256"
+          )
+          echo "ASSET_NAME=$ASSET" >> "$GITHUB_ENV"
+          echo "APK_SHA256=$(cut -d' ' -f1 "release/$ASSET.sha256")" >> "$GITHUB_ENV"
+          cat "release/$ASSET.sha256"
+
+      - name: Write release notes
+        run: |
+          set -eu
+          cat > release-notes.md <<EOF
+          ## Monolith ${RELEASE_TAG}
+
+          Signed Android release APK for Monolith.
+
+          | Build information | Value |
+          | --- | --- |
+          | Version name | \`${VERSION}\` |
+          | Version code | \`${VERSION_CODE}\` |
+          | Git tag | \`${RELEASE_TAG}\` |
+          | Commit | \`${RELEASE_COMMIT}\` |
+          | Built | \`$(date -u +'%Y-%m-%dT%H:%M:%SZ')\` |
+          | Signing certificate SHA-256 | \`${EXPECTED_CERT_SHA256}\` |
+          | APK SHA-256 | \`${APK_SHA256}\` |
+
+          ### Assets
+
+          - \`${ASSET_NAME}\`
+          - \`${ASSET_NAME}.sha256\`
+
+          This APK was compiled from the tagged source revision, signed with the repository release keystore, and verified with \`apksigner\` before publication. Debug APKs remain separate CI artifacts and are not release assets.
+          EOF
+          cat release-notes.md
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: monolith-release-${{ github.ref_name }}
+          name: monolith-release-${{ env.RELEASE_TAG }}
           path: |
-            app/build/app/outputs/flutter-apk/app-release.apk
-            app/build/app/outputs/flutter-apk/app-release.apk.sha256
+            release/Monolith-${{ env.RELEASE_TAG }}-release.apk
+            release/Monolith-${{ env.RELEASE_TAG }}-release.apk.sha256
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: Monolith ${{ env.RELEASE_TAG }}
+          body_path: release-notes.md
           files: |
-            app/build/app/outputs/flutter-apk/app-release.apk
-            app/build/app/outputs/flutter-apk/app-release.apk.sha256
-          generate_release_notes: true
+            release/Monolith-${{ env.RELEASE_TAG }}-release.apk
+            release/Monolith-${{ env.RELEASE_TAG }}-release.apk.sha256
           fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
 
       - name: Remove signing material
         if: always()
         run: |
-          rm -f "$RUNNER_TEMP/monolith-release.jks" app/android/key.properties
+          rm -f "$RUNNER_TEMP/monolith-release.jks" "$RUNNER_TEMP/monolith-release.csr" app/android/key.properties

@@ -56,8 +56,18 @@ if ! grep -Fq "versionName='$VERSION'" <<<"$BADGING"; then
   exit 1
 fi
 
+if [ -n "${VERSION_CODE:-}" ]; then
+  if ! grep -Fq "versionCode='$VERSION_CODE'" <<<"$BADGING"; then
+    echo "error: APK versionCode does not match the release versionCode ($VERSION_CODE)" >&2
+    exit 1
+  fi
+fi
+
 echo "APK verification passed: $APK"
 echo "  package: com.seniortoasty.monolith"
 echo "  label:   Monolith"
 echo "  version: $VERSION"
+if [ -n "${VERSION_CODE:-}" ]; then
+  echo "  code:    $VERSION_CODE"
+fi
 sha256sum "$APK"

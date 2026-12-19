@@ -10,7 +10,7 @@ Phase 1A content commit: see `git log --oneline` (recorded after the content com
 | Phase | Name | Status |
 |---|---|---|
 | 0 | Audit and foundation | Complete |
-| 1A | Core foundation and Android build | Complete |
+| 1A | Core foundation and Android build | Complete; required CI green; emulator manual |
 | 1B | Player vertical slice | Not started |
 | 2 | Sword, cleansing and core HUD | Not started |
 | 3 | Enemies and hazards | Not started |
@@ -50,7 +50,7 @@ Phase 1A content commit: see `git log --oneline` (recorded after the content com
 - [x] Added the Android native-core integration test.
 - [x] Added `tool/test_integration.sh` and `tool/verify_apk.sh`.
 - [x] Built and verified debug and release APKs locally.
-- [x] Added CI jobs for foundation, Rust, Flutter, binding drift, boundary integration, Android debug APK and Android emulator integration.
+- [x] Added CI jobs for foundation, Rust, Flutter, binding drift, boundary integration and Android debug APK, plus a manual emulator job.
 - [x] Updated the six required documents and the testing/CI docs.
 - [x] Committed Phase 1A to `main`.
 
@@ -146,7 +146,17 @@ Result: **pass**. The release APK contains `libapp.so` and `libmonolith_core.so`
 
 ### CI
 
-The Phase 1A workflows are committed but the first Phase 1A run is pending at the time of this document. Do not claim CI passed until the run is observed. The configured jobs are:
+The first Phase 1A CI run (50534520833) observed on `main` passed the required jobs:
+
+- Foundation / original audit: pass.
+- Rust format, lint and tests: pass.
+- Dart format, analyze and tests: pass.
+- FRB generated bindings are current: pass.
+- Dart-Rust boundary integration: pass.
+- Android debug APK build, verification and artifact upload: pass.
+- Android emulator integration: failed under software CPU emulation (no `/dev/kvm` on the hosted runner; `adb install` hit `Broken pipe`). The job is now manual and advisory.
+
+The configured jobs are:
 
 - Foundation / original audit.
 - Rust format, lint and tests.
@@ -154,19 +164,19 @@ The Phase 1A workflows are committed but the first Phase 1A run is pending at th
 - FRB generated bindings are current.
 - Dart–Rust boundary integration.
 - Android debug APK build, verification and artifact upload.
-- Android emulator integration on pushes and manual runs (not pull requests).
+- Android emulator integration on manual runs only; it is advisory because GitHub-hosted Linux runners have no KVM.
 - Signed release on tags (`v*`).
 
 ### Android runtime
 
-Not yet observed locally: the sandbox has no KVM, so no Android emulator was started. The emulator integration test is configured in CI and must pass there or on a physical device before Phase 1A is considered fully device-verified.
+Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run in CI booted in about 6.6 minutes, but `adb install` failed with `Broken pipe (32)` before the test could start. The emulator job is therefore manual and advisory. A physical-device run is required before Phase 1B is accepted.
 
 ## Known issues / deviations
 
 Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md` §8 and `ARCHITECTURE.md` §16. Phase 1A-specific items:
 
 1. No gameplay exists. The app is a real foundation shell with diagnostics and settings, not a playable game.
-2. Android emulator runtime validation is configured but not yet observed in this sandbox.
+2. Android emulator runtime validation is manual and has not passed; a physical-device run is required before Phase 1B.
 3. Release signing secrets are not configured; the local release APK used debug signing.
 4. The launcher icon is still the Flutter default.
 5. Asset/music/SFX licensing remains unresolved and blocks public release.
@@ -175,7 +185,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 
 ## Next actions
 
-1. Observe the first Phase 1A CI run; fix any workflow or emulator issue.
+1. Keep the required CI checks green; run the manual emulator job on a KVM runner or use a physical device.
 2. Configure the four release signing secrets if a signed release is required.
 3. Review Phase 1A and accept it.
 4. Start Phase 1B only after acceptance: real player movement and dash in a real original room, with the asset pipeline, renderer and input layer.
@@ -190,6 +200,6 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 - Added real Dart, widget, host boundary and Android integration tests.
 - Added `tool/test_integration.sh` and `tool/verify_apk.sh`.
 - Added debug/release APK verification and signed-release workflow.
-- Added CI jobs for Rust, Flutter, bindings, boundary, Android debug and Android emulator.
+- Added CI jobs for Rust, Flutter, bindings, boundary and Android debug, plus a manual emulator job.
 - Updated `AGENTS.md`, `rulestofollow.md`, `HANDOFF.md`, `PROGRESS.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `docs/TESTING.md`, `docs/CI_CD.md` and `README.md`.
 - Pinned Flutter 3.50.3 (`.flutter-version`), Rust 1.100.1 (`rust-toolchain.toml`) and FRB 2.13.0.

@@ -98,7 +98,7 @@ Establish the smallest end-to-end Flutter + Rust + Android foundation that can b
   - Release signing reads `android/key.properties` when present; secrets are never committed.
 - Tooling and CI:
   - `tool/test_integration.sh`, `tool/verify_apk.sh`.
-  - GitHub Actions: foundation, Rust, Flutter, binding drift, boundary integration, Android debug APK, Android emulator integration and signed release.
+  - GitHub Actions: foundation, Rust, Flutter, binding drift, boundary integration, Android debug APK, manual emulator integration and signed release.
   - Pinned Flutter 3.50.3, Rust 1.100.1 and FRB 2.13.0.
 
 ### Dependencies
@@ -115,7 +115,7 @@ Establish the smallest end-to-end Flutter + Rust + Android foundation that can b
 - Boundary: `tool/test_integration.sh` loads the host Rust library and exercises the generated API.
 - Bindings: codegen must be idempotent and CI must reject drift.
 - Android: debug APK builds, contains `libmonolith_core.so` for every packaged ABI, and passes `tool/verify_apk.sh`.
-- Android runtime: emulator integration test loads the native library and starts the app.
+- Android runtime: emulator or physical-device integration test loads the native library and starts the app. The GitHub-hosted emulator job is manual because the runner has no KVM.
 - Release: release APK builds, is signed with configured secrets, verifies with `apksigner`, and is published with a checksum.
 
 ### Acceptance criteria
@@ -128,13 +128,13 @@ Establish the smallest end-to-end Flutter + Rust + Android foundation that can b
 - [x] `tool/test_integration.sh` passes.
 - [x] `flutter build apk --debug` succeeds; APK metadata and native libraries verify.
 - [x] `flutter build apk --release` succeeds locally with debug signing; signature verifies.
-- [ ] Android emulator integration passes in CI (configured, not yet observed).
+- [ ] Android emulator or physical-device integration passes. The hosted software-emulated run booted but failed at `adb install` with `Broken pipe`; the job is manual and advisory.
 - [ ] Signed release with repository secrets (requires the user to configure secrets).
 - [x] `PROGRESS.md` and `HANDOFF.md` updated with commands and results.
 
 ### Risks
 - FRB/NDK/Cargokit integration is the highest-risk part; version drift can break generated bindings or native builds.
-- GitHub-hosted Android emulator availability and KVM support can make the runtime job flaky.
+- GitHub-hosted Linux runners have no KVM. Software emulation is too slow for a reliable install/test gate, so the emulator job is manual; a physical device is required for runtime acceptance.
 - Release signing depends on four repository secrets that the user must configure.
 - The debug APK is large (about 162 MB) because it contains four-ABI debug artifacts; release is about 52.5 MB.
 - No gameplay exists yet; the foundation must not be mistaken for a playable build.

@@ -2,7 +2,7 @@
 
 Date: 2026-12-19
 Phase: 1A — Core foundation and Android build
-Status: Complete locally. Android emulator runtime verification and CI observation are pending. Phase 1B has not started.
+Status: Complete locally; required CI checks pass. Android emulator runtime verification is manual and pending. Phase 1B has not started.
 
 ## 1. What was done
 
@@ -72,8 +72,8 @@ rust-toolchain.toml                   Rust 1.100.1
 - No game page, title screen or pause overlay.
 - No asset atlas/manifest or section JSON.
 - No production signing key or configured GitHub Actions signing secrets.
-- No observed Android emulator run in this sandbox (no KVM).
-- No observed first Phase 1A CI run at the time of this handoff.
+- No passing Android emulator run. The hosted runner has no KVM; software emulation booted but `adb install` failed with `Broken pipe`.
+- The first Phase 1A CI run was observed: all required jobs passed (run 50534520833). The emulator job is now manual and advisory.
 - No custom launcher icon; the Flutter default remains.
 
 Do not describe any of these as working.
@@ -140,7 +140,7 @@ Blocking a public release:
 Before distribution:
 - Configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` in GitHub Actions secrets.
 - Decide the launcher icon and whether distribution is Google Play or sideload.
-- Observe the Android emulator CI job or run the integration test on a physical device.
+- Run the manual emulator job on a KVM runner or run the integration test on a physical device.
 
 Before Phase 1B:
 - Accept Phase 1A.
@@ -200,8 +200,8 @@ bash tool/test_integration.sh
 - [x] Release APK built and verified locally with debug signing.
 - [x] CI and release workflows updated.
 - [x] Six required documents and testing/CI docs updated.
-- [ ] First Phase 1A CI run observed.
-- [ ] Android emulator integration observed.
+- [x] First Phase 1A CI run observed; required jobs pass.
+- [ ] Android emulator integration observed (manual, needs KVM or a physical device).
 - [ ] Release signing secrets configured.
 - [ ] Phase 1A accepted by the user.
 - [ ] Phase 1B started.

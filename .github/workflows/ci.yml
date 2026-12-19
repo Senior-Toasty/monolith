@@ -307,14 +307,16 @@ jobs:
           retention-days: 14
 
   android-runtime:
-    name: Android emulator integration
-    if: github.event_name != 'pull_request'
+    name: Android emulator integration (manual)
+    # GitHub-hosted Linux runners do not expose /dev/kvm. Software emulation
+    # boots but is too slow for a reliable install/test gate. Keep this job
+    # manual and advisory; run it on a KVM runner or use a physical device.
+    if: github.event_name == 'workflow_dispatch'
+    continue-on-error: true
     needs: android-debug
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      # GitHub-hosted Linux runners do not expose KVM. Force the emulator's
-      # software CPU path instead of failing at launch.
       ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout
@@ -372,7 +374,7 @@ jobs:
           cores: 4
           ram-size: 2048M
           disable-animations: true
-          disable-linux-hw-acceleration: true
+          disable-linux-hw-accel: true
           emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           script: cd app && flutter pub get && flutter test integration_test/android_boundary_test.dart

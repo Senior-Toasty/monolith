@@ -75,7 +75,7 @@ cd app && flutter build apk --debug
 cd .. && bash tool/verify_apk.sh debug
 ```
 
-CI runs the same checks, plus binding-drift detection, the Android debug APK artifact and an Android emulator native-core test. Release signing uses four GitHub Actions secrets; see `docs/CI_CD.md`. No signing secrets exist in the repository.
+CI runs the same checks, plus binding-drift detection and the Android debug APK artifact. The Android emulator native-core test is manual and advisory because hosted runners lack KVM. Release signing uses four GitHub Actions secrets; see `docs/CI_CD.md`. No signing secrets exist in the repository.
 
 ## Licensing
 
@@ -85,6 +85,6 @@ The recovered project contains no license or attribution file. The art, music an
 
 - No gameplay exists: no player, sword, enemies, waves, shops, renderer, audio or touch controls.
 - The launcher icon is still the Flutter default.
-- Android emulator runtime validation is configured in CI but has not yet been observed locally.
+- Android emulator runtime validation is manual and has not passed; the hosted software-emulated run booted but failed at `adb install`. A physical device is required before Phase 1B.
 - Release signing secrets are not configured; the local release APK used debug signing.
 - The original game has known defects (coin leak, health-upgrade mismatch, unreachable intro gate, no restart, no ending). These are documented in the audit and require decisions before implementation.

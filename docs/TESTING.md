@@ -301,7 +301,7 @@ Add `tool/validate_assets.py` or a Dart equivalent to CI:
 | Boundary integration | `ci.yml` / `integration` | Yes |
 | Android debug APK and verification | `ci.yml` / `android-debug` | Yes |
 | Android emulator native-core test | `ci.yml` / `android-runtime` | Manual only; advisory |
-| Release build/sign/verify/publish | `release.yml` | Yes for tags |
+| Release build/sign/verify/publish | `release.yml` | Yes for tags and manual dispatch with a tag input |
 | Asset validation | later phase | Required once assets exist |
 | Performance benchmarks | later phase | Required before release |
 
@@ -354,7 +354,17 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 - `tool/test_integration.sh`: 6 real boundary tests passed.
 - `flutter_rust_bridge_codegen generate` twice: byte-identical output.
 - `flutter build apk --debug`: pass; `tool/verify_apk.sh debug`: pass.
-- `flutter build apk --release`: pass; `tool/verify_apk.sh release`: pass; `apksigner` v2 verification: pass (debug key locally).
+- `flutter build apk --release` with a temporary PKCS12 test keystore: pass; `tool/verify_apk.sh release` with versionCode `1000`: pass; `apksigner` v2 verification: pass.
 - Android emulator run: not observed passing. The hosted software-emulated run booted but failed at `adb install`; the job is manual and advisory.
+
+### 13.3 Signed release
+
+- Release workflow run `50541221348` (tag push) and `50542335940` (manual dispatch): success.
+- Release `v0.1.0`: published APK and SHA-256 checksum.
+- Downloaded APK: `sha256sum -c` passes; `apksigner verify` reports APK Signature Scheme v2.
+- Version metadata: `versionName='0.1.0'`, `versionCode='1000'`.
+- APK SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
+- Signing certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Debug CI remains separate: run `50541213815` passed the Android debug APK job and uploaded its artifact.
 
 Do not claim a check passed unless it is listed above with its actual result.

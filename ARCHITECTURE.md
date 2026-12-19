@@ -754,7 +754,7 @@ Risks:
 - FRB/NDK/Cargokit build complexity and CI time.
 - Release signing secrets and key ownership.
 - Android emulator integration is configured in CI but has not yet been observed locally; no KVM is available in the Phase 1A sandbox.
-- Release signing secrets and key ownership remain with the repository owner; the local release build used debug signing only.
+- Release signing secrets and key ownership remain with the repository owner. Signed release `v0.1.0` was published by CI; local builds without `key.properties` still fall back to debug signing and must never be distributed.
 
 Unresolved decisions (see audit §12 for the full list):
 - Fix or preserve original bugs.

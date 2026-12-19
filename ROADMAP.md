@@ -541,6 +541,8 @@ Add settings persistence and accessibility without adding gameplay progression.
 
 ## Phase 8 — Release engineering
 
+Status: **Partially complete.** Signed release `v0.1.0` is published from commit `12b5cb3` with an APK and SHA-256 checksum. Clean-device install/update smoke tests, an AAB/Play path and release QA remain.
+
 ### Scope and objectives
 Produce a signed, verified release APK through GitHub Actions and publish it as a GitHub Release.
 
@@ -548,7 +550,7 @@ Produce a signed, verified release APK through GitHub Actions and publish it as 
 - Release signing configuration in Gradle, reading `key.properties` from CI only.
 - GitHub Actions secrets for keystore, passwords and alias.
 - Release workflow: tests, build, `apksigner verify`, SHA-256, GitHub Release.
-- Versioning from `pubspec.yaml` and git tags.
+- Versioning from git tags, with the version name checked against `pubspec.yaml` and a deterministic `versionCode` derived from the semantic tag.
 - Release checklist and rollback procedure.
 
 ### Dependencies

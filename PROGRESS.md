@@ -1,9 +1,10 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-19
-Current phase: Phase 1A complete. Phase 1B not started.
+Current phase: Phase 1A complete; signed v0.1.0 GitHub Release published. Phase 1B not started.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline` (recorded after the content commit).
+Release tag: `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 
 ## Phase status
 
@@ -18,7 +19,7 @@ Phase 1A content commit: see `git log --oneline` (recorded after the content com
 | 5 | Presentation and audio | Not started |
 | 6 | Android UX and platform | Not started |
 | 7 | Settings, accessibility and persistence | Not started |
-| 8 | Release engineering | Not started |
+| 8 | Release engineering | In progress — signed GitHub Release v0.1.0 published; Play/AAB and release QA pending |
 | 9 | QA and gameplay regression | Not started |
 
 ## Phase 0 checklist
@@ -51,6 +52,8 @@ Phase 1A content commit: see `git log --oneline` (recorded after the content com
 - [x] Added `tool/test_integration.sh` and `tool/verify_apk.sh`.
 - [x] Built and verified debug and release APKs locally.
 - [x] Added CI jobs for foundation, Rust, Flutter, binding drift, boundary integration and Android debug APK, plus a manual emulator job.
+- [x] Repaired the release workflow for tag pushes and manual dispatch, PKCS12 signing, signature verification and GitHub Release publication.
+- [x] Published signed release `v0.1.0` with a named APK and SHA-256 checksum.
 - [x] Updated the six required documents and the testing/CI docs.
 - [x] Committed Phase 1A to `main`.
 
@@ -135,10 +138,11 @@ bash tool/verify_apk.sh release
 apksigner verify --verbose app/build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Result: **pass**. The release APK contains `libapp.so` and `libmonolith_core.so` for the packaged ABIs. It verifies with APK Signature Scheme v2. This local build used the debug signing key because release secrets are not configured; it is **not** a production-signed artifact.
+Result: **pass**. The release APK contains `libapp.so` and `libmonolith_core.so` for the packaged ABIs. It verifies with APK Signature Scheme v2. The local signing configuration was validated with a temporary PKCS12 keystore at versionCode `1000`; the published release below is signed by CI with the repository release keystore, not a debug key.
 
 - Size: about 52.5 MB.
-- SHA-256: `b8e6b0cbe53bae39284641ac91cd568a78d85a471d605586b12b870d157eac29`.
+- Published release SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
+- Published release certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
 
 ### Bindings
 
@@ -146,7 +150,7 @@ Result: **pass**. The release APK contains `libapp.so` and `libmonolith_core.so`
 
 ### CI
 
-The required CI run (50537189855) passed on `main`:
+The required CI run (50541213815) passed on `main`:
 
 - Foundation / original audit: pass.
 - Rust format, lint and tests: pass.
@@ -165,7 +169,22 @@ The configured jobs are:
 - Dart–Rust boundary integration.
 - Android debug APK build, verification and artifact upload.
 - Android emulator integration on manual runs only; it is advisory because GitHub-hosted Linux runners have no KVM.
-- Signed release on tags (`v*`).
+- Signed release on tags (`v*`) and manual dispatch with a tag input.
+
+### Signed GitHub Release
+
+Release `v0.1.0` was built and published from commit `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`:
+
+- Tag-triggered run: **50541221348**, success.
+- Manual-dispatch run: **50542335940**, success; it rebuilt and updated the same release.
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.1.0
+- APK asset: https://github.com/Senior-Toasty/monolith/releases/download/v0.1.0/Monolith-v0.1.0-release.apk
+- Checksum asset: https://github.com/Senior-Toasty/monolith/releases/download/v0.1.0/Monolith-v0.1.0-release.apk.sha256
+- Version name: `0.1.0`; version code: `1000`.
+- APK SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
+- Signing certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- The downloaded release asset passes `sha256sum -c`, `apksigner verify --verbose --print-certs`, and reports APK Signature Scheme v2.
+- The workflow deletes the temporary keystore, CSR and `key.properties` in an `if: always()` step.
 
 ### Android runtime
 
@@ -177,20 +196,29 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 
 1. No gameplay exists. The app is a real foundation shell with diagnostics and settings, not a playable game.
 2. Android emulator runtime validation is manual and has not passed; a physical-device run is required before Phase 1B.
-3. Release signing secrets are not configured; the local release APK used debug signing.
-4. The launcher icon is still the Flutter default.
-5. Asset/music/SFX licensing remains unresolved and blocks public release.
-6. The debug APK is large because it contains four-ABI debug artifacts; use release builds for distribution.
-7. `shared_preferences` stores presentation settings only; there is no run save.
+3. The launcher icon is still the Flutter default.
+4. Asset/music/SFX licensing remains unresolved and blocks a public distribution decision.
+5. The debug APK is large because it contains four-ABI debug artifacts; use release builds for distribution.
+6. `shared_preferences` stores presentation settings only; there is no run save.
+7. The release workflow currently publishes a universal APK, not an Android App Bundle. Play Store work remains.
 
 ## Next actions
 
 1. Keep the required CI checks green; run the manual emulator job on a KVM runner or use a physical device.
-2. Configure the four release signing secrets if a signed release is required.
+2. Back up the release keystore and passwords outside the repository; losing them prevents updates.
 3. Review Phase 1A and accept it.
 4. Start Phase 1B only after acceptance: real player movement and dash in a real original room, with the asset pipeline, renderer and input layer.
+5. For the next release, bump the semantic version and push a new `vX.Y.Z` tag; do not move `v0.1.0`.
 
 ## Changelog
+
+### 2026-12-19 — Release CI repair and v0.1.0
+
+- Fixed manual dispatch: the workflow now requires a `tag` input, checks out that tag and validates it against `pubspec.yaml`.
+- Enforced PKCS12 signing, verified the keystore and key password with `keytool`, and compared the APK signer certificate with the keystore certificate.
+- Added deterministic release version codes from the semantic tag and passed them to Flutter.
+- Published `Monolith-v0.1.0-release.apk` and its SHA-256 checksum as GitHub Release assets.
+- Preserved the debug CI workflow and its APK artifact.
 
 ### 2026-12-19 — Phase 1A
 

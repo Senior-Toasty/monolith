@@ -6,7 +6,7 @@ This repository is a preservation port of the original Godot 3.5 game recovered 
 
 ## Status
 
-**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Phase 1B — player vertical slice — not started.**
+**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Signed release `v0.1.0` — published. Phase 1B — player vertical slice — not started.**
 
 The repository now contains a real Flutter application shell, a real Rust `monolith_core`, generated `flutter_rust_bridge` bindings, real tests, debug/release APK build paths, and GitHub Actions CI/release workflows. There is no gameplay yet: the app is a foundation shell with diagnostics and settings, not a playable game.
 
@@ -75,7 +75,9 @@ cd app && flutter build apk --debug
 cd .. && bash tool/verify_apk.sh debug
 ```
 
-CI runs the same checks, plus binding-drift detection and the Android debug APK artifact. The Android emulator native-core test is manual and advisory because hosted runners lack KVM. Release signing uses four GitHub Actions secrets; see `docs/CI_CD.md`. No signing secrets exist in the repository.
+CI runs the same checks, plus binding-drift detection and the Android debug APK artifact. The Android emulator native-core test is manual and advisory because hosted runners lack KVM. Release signing uses four GitHub Actions secrets; see `docs/CI_CD.md`. The keystore and passwords are not in the repository.
+
+Signed release: [`v0.1.0`](https://github.com/Senior-Toasty/monolith/releases/tag/v0.1.0).
 
 ## Licensing
 
@@ -86,5 +88,5 @@ The recovered project contains no license or attribution file. The art, music an
 - No gameplay exists: no player, sword, enemies, waves, shops, renderer, audio or touch controls.
 - The launcher icon is still the Flutter default.
 - Android emulator runtime validation is manual and has not passed; the hosted software-emulated run booted but failed at `adb install`. A physical device is required before Phase 1B.
-- Release signing secrets are not configured; the local release APK used debug signing.
+- The release workflow publishes a universal APK, not an Android App Bundle; Play Store work remains.
 - The original game has known defects (coin leak, health-upgrade mismatch, unreachable intro gate, no restart, no ending). These are documented in the audit and require decisions before implementation.

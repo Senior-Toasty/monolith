@@ -1,8 +1,8 @@
-# HANDOFF — Monolith Phase 1A
+# HANDOFF — Monolith Phase 1A and signed release
 
 Date: 2026-12-19
 Phase: 1A — Core foundation and Android build
-Status: Complete locally; required CI checks pass. Android emulator runtime verification is manual and pending. Phase 1B has not started.
+Status: Complete; required CI checks pass and signed release `v0.1.0` is published. Android emulator runtime verification is manual and pending. Phase 1B has not started.
 
 ## 1. What was done
 
@@ -35,6 +35,13 @@ Status: Complete locally; required CI checks pass. Android emulator runtime veri
   - `tool/verify_apk.sh` checks ABIs, native libraries, package, label and version.
 - Built and verified debug and release APKs locally.
 - Added CI and release workflows with pinned versions and signing-secret handling.
+- Repaired the release workflow:
+  - Manual dispatch now requires a `tag` input and checks out that tag.
+  - Tag and `pubspec.yaml` versions are checked, and release `versionCode` is derived from the semantic tag.
+  - PKCS12 signing is enforced; the keystore, alias and key password are validated with `keytool`.
+  - The APK signer certificate is compared with the keystore certificate.
+  - The APK and SHA-256 checksum are published as named GitHub Release assets.
+- Published signed release `v0.1.0` from commit `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 - Updated the six required documents and the testing/CI docs.
 
 ## 2. What exists now
@@ -71,9 +78,9 @@ rust-toolchain.toml                   Rust 1.100.1
 - No player, sword, enemies, waves, sections, shops, renderer, audio or touch controls.
 - No game page, title screen or pause overlay.
 - No asset atlas/manifest or section JSON.
-- No production signing key or configured GitHub Actions signing secrets.
 - No passing Android emulator run. The hosted runner has no KVM; software emulation booted but `adb install` failed with `Broken pipe`.
-- The required Phase 1A CI run passed (run 50537189855). The emulator job is now manual and advisory; an earlier diagnostic run booted under software emulation but failed at `adb install`.
+- The required Phase 1A CI run passed (run 50541213815). The emulator job is now manual and advisory; an earlier diagnostic run booted under software emulation but failed at `adb install`.
+- Release signing is configured in GitHub Actions, and signed release `v0.1.0` is published. The keystore and passwords are not in the repository.
 - No custom launcher icon; the Flutter default remains.
 
 Do not describe any of these as working.
@@ -125,8 +132,8 @@ cd .. && bash tool/verify_apk.sh release
 ```
 
 - Debug APK: built, verified; about 162 MB; SHA-256 `a192c8f22f9248cfe3bea021ba7aa956d32babb13068a50ad20d8bc7aa1bfa25`.
-- Release APK: built, verified, APK Signature Scheme v2; about 52.5 MB; SHA-256 `b8e6b0cbe53bae39284641ac91cd568a78d85a471d605586b12b870d157eac29`.
-- The local release APK used the debug signing key because repository secrets are not configured. It is not production-signed.
+- Local release APK: built with a temporary PKCS12 test keystore at versionCode `1000`; APK Signature Scheme v2; about 52.5 MB. This validated the signing configuration but is not the published artifact.
+- Published release APK: signed by CI with the repository release keystore; APK Signature Scheme v2; about 52.5 MB; SHA-256 `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`; certificate SHA-256 `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
 
 ### Bindings
 
@@ -138,8 +145,9 @@ Blocking a public release:
 - Asset/music/SFX licensing. The repository has no license. Bebas Neue is OFL; Pixeled is non-commercial; Retro Gaming is all rights reserved (both unused). Confirm rights for the art, music and SFX.
 
 Before distribution:
-- Configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` in GitHub Actions secrets.
-- Decide the launcher icon and whether distribution is Google Play or sideload.
+- Back up the release keystore and passwords outside the repository; losing them prevents Play Store updates.
+- Decide the launcher icon and whether distribution is Google Play or sideload. The current release asset is a universal APK, not an AAB.
+- Confirm the art, music and SFX rights before a public release.
 - Run the manual emulator job on a KVM runner or run the integration test on a physical device.
 
 Before Phase 1B:
@@ -188,7 +196,19 @@ python3 tools/validate_original_project.py
 bash tool/test_integration.sh
 ```
 
-## 8. Handoff checklist
+## 8. Published release
+
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.1.0
+- APK: https://github.com/Senior-Toasty/monolith/releases/download/v0.1.0/Monolith-v0.1.0-release.apk
+- Checksum: https://github.com/Senior-Toasty/monolith/releases/download/v0.1.0/Monolith-v0.1.0-release.apk.sha256
+- Tag-triggered workflow: run `50541221348`, success.
+- Manual-dispatch workflow: run `50542335940`, success; it rebuilt and updated the same release.
+- Version: `0.1.0`, versionCode `1000`.
+- APK SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
+- Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Downloaded asset checks: `sha256sum -c` passes; `apksigner verify` reports APK Signature Scheme v2.
+
+## 9. Handoff checklist
 
 - [x] Repository docs reviewed.
 - [x] Flutter shell created.
@@ -197,11 +217,12 @@ bash tool/test_integration.sh
 - [x] Real boundary test added and passed.
 - [x] Dart/widget tests added and passed.
 - [x] Debug APK built and verified.
-- [x] Release APK built and verified locally with debug signing.
+- [x] Release APK built and verified locally with a temporary PKCS12 test keystore.
 - [x] CI and release workflows updated.
+- [x] Release signing secrets configured in GitHub Actions.
+- [x] Signed `v0.1.0` release published with APK and SHA-256 checksum.
 - [x] Six required documents and testing/CI docs updated.
 - [x] First Phase 1A CI run observed; required jobs pass.
 - [ ] Android emulator integration observed (manual, needs KVM or a physical device).
-- [ ] Release signing secrets configured.
 - [ ] Phase 1A accepted by the user.
 - [ ] Phase 1B started.

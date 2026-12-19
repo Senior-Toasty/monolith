@@ -20,13 +20,15 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 
 - Phase 0 (audit and foundation) is complete.
 - Phase 1A (core foundation and Android build) is complete.
+- Signed release `v0.1.0` is published: https://github.com/Senior-Toasty/monolith/releases/tag/v0.1.0
 - Phase 1B (player vertical slice) has **not** started.
 - `app/` contains a real Flutter shell: startup gate, home status, diagnostics and settings. It has no gameplay.
 - `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo and an opaque `GameCore`.
 - `flutter_rust_bridge` 2.13.0 bindings are generated and committed.
 - `tool/test_integration.sh` and `tool/verify_apk.sh` exist and are used by CI.
-- Debug and release APKs build locally. The debug APK was verified; the release APK used debug signing locally because repository secrets are not configured.
-- CI is configured for Rust, Dart, widget, real boundary, binding-drift and Android debug APK jobs. The first Phase 1A run passed every required job. The emulator job is manual and advisory because GitHub-hosted Linux runners have no KVM.
+- Debug and release APKs build locally. The debug APK was verified. Release signing was validated locally with a temporary PKCS12 keystore; the published APK is signed by CI with the repository release keystore.
+- CI is configured for Rust, Dart, widget, real boundary, binding-drift and Android debug APK jobs. Required CI run 50541213815 passed every job. The emulator job is manual and advisory because GitHub-hosted Linux runners have no KVM.
+- The release workflow runs on `v*` tags and manual dispatch with a `tag` input. Release run 50541221348 and manual run 50542335940 both passed and published the signed APK plus SHA-256 checksum.
 - No player, sword, enemy, wave, shop, renderer, audio or touch-control gameplay exists yet. Do not describe the foundation as a playable game.
 
 ## 3. Read order
@@ -217,7 +219,7 @@ Do not leave stale claims. If a build was not run, say so.
 - No unused fonts/audio in the app bundle.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
 - `shared_preferences` stores theme, text scale and reduce motion only.
-- Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.1.0+1`; icon is still the Flutter default.
+- Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.1.0+1`; release `v0.1.0` uses versionCode `1000`. The icon is still the Flutter default.
 - Phase 1A exposes sync `core_info`, `echo`, `self_test` and `GameCore::advance`; the gameplay `GameHandle` API is Phase 1B.
 
 Open decisions (see `docs/ORIGINAL_GAME_AUDIT.md` §12 and `ARCHITECTURE.md` §16):

@@ -177,6 +177,18 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 - Do not reuse or move a published tag. Bump at least the patch version for every release. Pre-release tags such as `v0.1.0-rc1` are rejected by the current stable-release workflow.
 - Debug builds keep the pubspec version and are never published as release assets.
 
+### Current published release
+
+`v0.1.0` was published from commit `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`:
+
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.1.0
+- Tag-triggered run: `50541221348` (success).
+- Manual-dispatch run: `50542335940` (success; rebuilt and updated the same release).
+- APK: `Monolith-v0.1.0-release.apk`, version name `0.1.0`, version code `1000`.
+- APK SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
+- Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Downloaded asset passes `sha256sum -c` and `apksigner verify`.
+
 ### Release rules
 - Never commit a keystore, `key.properties`, password or alias.
 - Never echo secrets. GitHub masks registered secrets, but do not rely on it; do not print them.
@@ -301,5 +313,5 @@ Local release builds without `app/android/key.properties` use debug signing. Tha
 - `foundation`, `rust`, `flutter`, `bindings`, `integration` and `android-debug` are implemented for the Phase 1A code.
 - `android-runtime` is configured as manual/advisory. Software emulation booted in CI but `adb install` failed; it is not a required check.
 - No signing secrets exist in the repository. The release workflow cannot publish until the user creates the keystore and secrets.
-- Debug and release APKs were built and verified locally. The local release APK used debug signing.
+- Debug and release APKs were built and verified locally. The local release APK used a temporary PKCS12 test keystore; signed release `v0.1.0` was published by CI.
 - The required Phase 1A CI run (50537189855) passed every required job. The manual emulator job is skipped on push and is advisory.

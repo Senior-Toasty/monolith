@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/settings/app_settings.dart';
 import '../features/diagnostics/diagnostics_page.dart';
+import '../features/game/game_page.dart';
 import '../features/home/home_page.dart';
 import '../features/settings/settings_page.dart';
 import 'app_routes.dart';
@@ -37,6 +38,7 @@ class MonolithApp extends StatelessWidget {
           },
           home: HomePage(bootstrap: bootstrap),
           routes: {
+            AppRoutes.game: (_) => GamePage(core: bootstrap.core),
             AppRoutes.diagnostics: (_) => DiagnosticsPage(core: bootstrap.core),
             AppRoutes.settings: (_) =>
                 SettingsPage(controller: bootstrap.settings),

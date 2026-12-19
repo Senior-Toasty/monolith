@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1383150650;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 679995926;
 
 // Section: executor
 
@@ -100,6 +100,53 @@ fn wire__crate__api__core__GameCore_advance_impl(
         },
     )
 }
+fn wire__crate__api__core__GameCore_game_snapshot_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "GameCore_game_snapshot",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<GameCore>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Ok::<_, ()>(crate::api::core::GameCore::game_snapshot(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__core__GameCore_health_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -141,6 +188,102 @@ fn wire__crate__api__core__GameCore_health_impl(
                 }
                 let api_that_guard = api_that_guard.unwrap();
                 let output_ok = Ok::<_, ()>(crate::api::core::GameCore::health(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__core__GameCore_is_paused_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "GameCore_is_paused",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<GameCore>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Ok::<_, ()>(crate::api::core::GameCore::is_paused(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__core__GameCore_load_room_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "GameCore_load_room",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<GameCore>,
+            >>::sse_decode(&mut deserializer);
+            let api_room = <crate::api::core::RoomDefinition>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>({
+                    crate::api::core::GameCore::load_room(&mut *api_that_guard, api_room);
+                })?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -273,6 +416,55 @@ fn wire__crate__api__core__GameCore_seed_impl(
         },
     )
 }
+fn wire__crate__api__core__GameCore_set_paused_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "GameCore_set_paused",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<GameCore>,
+            >>::sse_decode(&mut deserializer);
+            let api_paused = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>({
+                    crate::api::core::GameCore::set_paused(&mut *api_that_guard, api_paused);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__core__GameCore_snapshot_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -317,6 +509,60 @@ fn wire__crate__api__core__GameCore_snapshot_impl(
                     Ok::<_, ()>(crate::api::core::GameCore::snapshot(&*api_that_guard))?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__core__GameCore_tick_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "GameCore_tick",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<GameCore>,
+            >>::sse_decode(&mut deserializer);
+            let api_input = <crate::api::core::InputFrame>::sse_decode(&mut deserializer);
+            let api_delta_seconds = <f64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, true,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let mut api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::core::GameCore::tick(
+                        &mut *api_that_guard,
+                        api_input,
+                        api_delta_seconds,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -413,6 +659,38 @@ fn wire__crate__api__core__init_app_impl(
         },
     )
 }
+fn wire__crate__api__core__input_frame_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "input_frame_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::core::InputFrame::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__core__self_test_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -497,6 +775,24 @@ impl SseDecode for bool {
     }
 }
 
+impl SseDecode for crate::api::core::CameraSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        let mut var_zoom = <f64>::sse_decode(deserializer);
+        let mut var_shakeX = <f64>::sse_decode(deserializer);
+        let mut var_shakeY = <f64>::sse_decode(deserializer);
+        return crate::api::core::CameraSnapshot {
+            x: var_x,
+            y: var_y,
+            zoom: var_zoom,
+            shake_x: var_shakeX,
+            shake_y: var_shakeY,
+        };
+    }
+}
+
 impl SseDecode for crate::sim::clock::ClockSnapshot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -569,6 +865,31 @@ impl SseDecode for crate::api::core::CoreSnapshot {
     }
 }
 
+impl SseDecode for crate::api::core::DashPickupDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        return crate::api::core::DashPickupDefinition { x: var_x, y: var_y };
+    }
+}
+
+impl SseDecode for crate::api::core::DashPickupSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <u32>::sse_decode(deserializer);
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        let mut var_collected = <bool>::sse_decode(deserializer);
+        return crate::api::core::DashPickupSnapshot {
+            id: var_id,
+            x: var_x,
+            y: var_y,
+            collected: var_collected,
+        };
+    }
+}
+
 impl SseDecode for crate::api::core::EchoReply {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -588,6 +909,81 @@ impl SseDecode for f64 {
     }
 }
 
+impl SseDecode for crate::api::core::GameSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_apiVersion = <u32>::sse_decode(deserializer);
+        let mut var_tick = <u64>::sse_decode(deserializer);
+        let mut var_paused = <bool>::sse_decode(deserializer);
+        let mut var_roomLoaded = <bool>::sse_decode(deserializer);
+        let mut var_player = <crate::api::core::PlayerSnapshot>::sse_decode(deserializer);
+        let mut var_camera = <crate::api::core::CameraSnapshot>::sse_decode(deserializer);
+        let mut var_pickups = <Vec<crate::api::core::DashPickupSnapshot>>::sse_decode(deserializer);
+        return crate::api::core::GameSnapshot {
+            api_version: var_apiVersion,
+            tick: var_tick,
+            paused: var_paused,
+            room_loaded: var_roomLoaded,
+            player: var_player,
+            camera: var_camera,
+            pickups: var_pickups,
+        };
+    }
+}
+
+impl SseDecode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for crate::api::core::InputFrame {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_moveX = <f64>::sse_decode(deserializer);
+        let mut var_moveY = <f64>::sse_decode(deserializer);
+        let mut var_dashPressed = <bool>::sse_decode(deserializer);
+        let mut var_aimX = <f64>::sse_decode(deserializer);
+        let mut var_aimY = <f64>::sse_decode(deserializer);
+        return crate::api::core::InputFrame {
+            move_x: var_moveX,
+            move_y: var_moveY,
+            dash_pressed: var_dashPressed,
+            aim_x: var_aimX,
+            aim_y: var_aimY,
+        };
+    }
+}
+
+impl SseDecode for Vec<crate::api::core::DashPickupDefinition> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::core::DashPickupDefinition>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::core::DashPickupSnapshot> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::core::DashPickupSnapshot>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<u8> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -597,6 +993,93 @@ impl SseDecode for Vec<u8> {
             ans_.push(<u8>::sse_decode(deserializer));
         }
         return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::core::RoomTile> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::core::RoomTile>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for crate::api::core::PlayerAnimation {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::core::PlayerAnimation::Idle,
+            1 => crate::api::core::PlayerAnimation::Walk,
+            2 => crate::api::core::PlayerAnimation::Dash,
+            _ => unreachable!("Invalid variant for PlayerAnimation: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::PlayerSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        let mut var_velocityX = <f64>::sse_decode(deserializer);
+        let mut var_velocityY = <f64>::sse_decode(deserializer);
+        let mut var_facing = <f64>::sse_decode(deserializer);
+        let mut var_animation = <crate::api::core::PlayerAnimation>::sse_decode(deserializer);
+        let mut var_animationTime = <f64>::sse_decode(deserializer);
+        let mut var_dashing = <bool>::sse_decode(deserializer);
+        let mut var_dashCharges = <u32>::sse_decode(deserializer);
+        let mut var_maxDashes = <u32>::sse_decode(deserializer);
+        let mut var_onFloor = <bool>::sse_decode(deserializer);
+        let mut var_falling = <bool>::sse_decode(deserializer);
+        let mut var_falls = <u32>::sse_decode(deserializer);
+        return crate::api::core::PlayerSnapshot {
+            x: var_x,
+            y: var_y,
+            velocity_x: var_velocityX,
+            velocity_y: var_velocityY,
+            facing: var_facing,
+            animation: var_animation,
+            animation_time: var_animationTime,
+            dashing: var_dashing,
+            dash_charges: var_dashCharges,
+            max_dashes: var_maxDashes,
+            on_floor: var_onFloor,
+            falling: var_falling,
+            falls: var_falls,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::RoomDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_spawnX = <f64>::sse_decode(deserializer);
+        let mut var_spawnY = <f64>::sse_decode(deserializer);
+        let mut var_tiles = <Vec<crate::api::core::RoomTile>>::sse_decode(deserializer);
+        let mut var_dashPickups =
+            <Vec<crate::api::core::DashPickupDefinition>>::sse_decode(deserializer);
+        return crate::api::core::RoomDefinition {
+            name: var_name,
+            spawn_x: var_spawnX,
+            spawn_y: var_spawnY,
+            tiles: var_tiles,
+            dash_pickups: var_dashPickups,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::RoomTile {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        return crate::api::core::RoomTile { x: var_x, y: var_y };
     }
 }
 
@@ -669,13 +1152,6 @@ impl SseDecode for usize {
     }
 }
 
-impl SseDecode for i32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
-    }
-}
-
 fn pde_ffi_dispatcher_primary_impl(
     func_id: i32,
     port: flutter_rust_bridge::for_generated::MessagePort,
@@ -685,7 +1161,8 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        9 => wire__crate__api__core__init_app_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__core__init_app_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__core__input_frame_default_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -699,14 +1176,19 @@ fn pde_ffi_dispatcher_sync_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         1 => wire__crate__api__core__GameCore_advance_impl(ptr, rust_vec_len, data_len),
-        2 => wire__crate__api__core__GameCore_health_impl(ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__core__GameCore_new_impl(ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__core__GameCore_reset_impl(ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__core__GameCore_seed_impl(ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__core__GameCore_snapshot_impl(ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__core__core_info_impl(ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__core__echo_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__core__self_test_impl(ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__core__GameCore_game_snapshot_impl(ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__core__GameCore_health_impl(ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__core__GameCore_is_paused_impl(ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__core__GameCore_load_room_impl(ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__core__GameCore_new_impl(ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__core__GameCore_reset_impl(ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__core__GameCore_seed_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__core__GameCore_set_paused_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__core__GameCore_snapshot_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__core__GameCore_tick_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__core__core_info_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__core__echo_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__core__self_test_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -728,6 +1210,30 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<GameCore>> for GameCore {
     }
 }
 
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::CameraSnapshot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.zoom.into_into_dart().into_dart(),
+            self.shake_x.into_into_dart().into_dart(),
+            self.shake_y.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::CameraSnapshot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::CameraSnapshot>
+    for crate::api::core::CameraSnapshot
+{
+    fn into_into_dart(self) -> crate::api::core::CameraSnapshot {
+        self
+    }
+}
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::sim::clock::ClockSnapshot {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -817,6 +1323,50 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::core::CoreSnapshot>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::DashPickupDefinition {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::DashPickupDefinition
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::DashPickupDefinition>
+    for crate::api::core::DashPickupDefinition
+{
+    fn into_into_dart(self) -> crate::api::core::DashPickupDefinition {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::DashPickupSnapshot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.collected.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::DashPickupSnapshot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::DashPickupSnapshot>
+    for crate::api::core::DashPickupSnapshot
+{
+    fn into_into_dart(self) -> crate::api::core::DashPickupSnapshot {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::core::EchoReply {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -831,6 +1381,147 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::core::EchoReply>
     for crate::api::core::EchoReply
 {
     fn into_into_dart(self) -> crate::api::core::EchoReply {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::GameSnapshot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.api_version.into_into_dart().into_dart(),
+            self.tick.into_into_dart().into_dart(),
+            self.paused.into_into_dart().into_dart(),
+            self.room_loaded.into_into_dart().into_dart(),
+            self.player.into_into_dart().into_dart(),
+            self.camera.into_into_dart().into_dart(),
+            self.pickups.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::GameSnapshot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::GameSnapshot>
+    for crate::api::core::GameSnapshot
+{
+    fn into_into_dart(self) -> crate::api::core::GameSnapshot {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::InputFrame {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.move_x.into_into_dart().into_dart(),
+            self.move_y.into_into_dart().into_dart(),
+            self.dash_pressed.into_into_dart().into_dart(),
+            self.aim_x.into_into_dart().into_dart(),
+            self.aim_y.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::core::InputFrame {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::InputFrame>
+    for crate::api::core::InputFrame
+{
+    fn into_into_dart(self) -> crate::api::core::InputFrame {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::PlayerAnimation {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Idle => 0.into_dart(),
+            Self::Walk => 1.into_dart(),
+            Self::Dash => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::PlayerAnimation
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::PlayerAnimation>
+    for crate::api::core::PlayerAnimation
+{
+    fn into_into_dart(self) -> crate::api::core::PlayerAnimation {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::PlayerSnapshot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.velocity_x.into_into_dart().into_dart(),
+            self.velocity_y.into_into_dart().into_dart(),
+            self.facing.into_into_dart().into_dart(),
+            self.animation.into_into_dart().into_dart(),
+            self.animation_time.into_into_dart().into_dart(),
+            self.dashing.into_into_dart().into_dart(),
+            self.dash_charges.into_into_dart().into_dart(),
+            self.max_dashes.into_into_dart().into_dart(),
+            self.on_floor.into_into_dart().into_dart(),
+            self.falling.into_into_dart().into_dart(),
+            self.falls.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::PlayerSnapshot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::PlayerSnapshot>
+    for crate::api::core::PlayerSnapshot
+{
+    fn into_into_dart(self) -> crate::api::core::PlayerSnapshot {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::RoomDefinition {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.spawn_x.into_into_dart().into_dart(),
+            self.spawn_y.into_into_dart().into_dart(),
+            self.tiles.into_into_dart().into_dart(),
+            self.dash_pickups.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::RoomDefinition
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::RoomDefinition>
+    for crate::api::core::RoomDefinition
+{
+    fn into_into_dart(self) -> crate::api::core::RoomDefinition {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::RoomTile {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::core::RoomTile {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::RoomTile> for crate::api::core::RoomTile {
+    fn into_into_dart(self) -> crate::api::core::RoomTile {
         self
     }
 }
@@ -919,6 +1610,17 @@ impl SseEncode for bool {
     }
 }
 
+impl SseEncode for crate::api::core::CameraSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
+        <f64>::sse_encode(self.zoom, serializer);
+        <f64>::sse_encode(self.shake_x, serializer);
+        <f64>::sse_encode(self.shake_y, serializer);
+    }
+}
+
 impl SseEncode for crate::sim::clock::ClockSnapshot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -963,6 +1665,24 @@ impl SseEncode for crate::api::core::CoreSnapshot {
     }
 }
 
+impl SseEncode for crate::api::core::DashPickupDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::DashPickupSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.id, serializer);
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
+        <bool>::sse_encode(self.collected, serializer);
+    }
+}
+
 impl SseEncode for crate::api::core::EchoReply {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -978,6 +1698,57 @@ impl SseEncode for f64 {
     }
 }
 
+impl SseEncode for crate::api::core::GameSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.api_version, serializer);
+        <u64>::sse_encode(self.tick, serializer);
+        <bool>::sse_encode(self.paused, serializer);
+        <bool>::sse_encode(self.room_loaded, serializer);
+        <crate::api::core::PlayerSnapshot>::sse_encode(self.player, serializer);
+        <crate::api::core::CameraSnapshot>::sse_encode(self.camera, serializer);
+        <Vec<crate::api::core::DashPickupSnapshot>>::sse_encode(self.pickups, serializer);
+    }
+}
+
+impl SseEncode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::core::InputFrame {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.move_x, serializer);
+        <f64>::sse_encode(self.move_y, serializer);
+        <bool>::sse_encode(self.dash_pressed, serializer);
+        <f64>::sse_encode(self.aim_x, serializer);
+        <f64>::sse_encode(self.aim_y, serializer);
+    }
+}
+
+impl SseEncode for Vec<crate::api::core::DashPickupDefinition> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::core::DashPickupDefinition>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::core::DashPickupSnapshot> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::core::DashPickupSnapshot>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<u8> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -985,6 +1756,71 @@ impl SseEncode for Vec<u8> {
         for item in self {
             <u8>::sse_encode(item, serializer);
         }
+    }
+}
+
+impl SseEncode for Vec<crate::api::core::RoomTile> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::core::RoomTile>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for crate::api::core::PlayerAnimation {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::core::PlayerAnimation::Idle => 0,
+                crate::api::core::PlayerAnimation::Walk => 1,
+                crate::api::core::PlayerAnimation::Dash => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::core::PlayerSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
+        <f64>::sse_encode(self.velocity_x, serializer);
+        <f64>::sse_encode(self.velocity_y, serializer);
+        <f64>::sse_encode(self.facing, serializer);
+        <crate::api::core::PlayerAnimation>::sse_encode(self.animation, serializer);
+        <f64>::sse_encode(self.animation_time, serializer);
+        <bool>::sse_encode(self.dashing, serializer);
+        <u32>::sse_encode(self.dash_charges, serializer);
+        <u32>::sse_encode(self.max_dashes, serializer);
+        <bool>::sse_encode(self.on_floor, serializer);
+        <bool>::sse_encode(self.falling, serializer);
+        <u32>::sse_encode(self.falls, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::RoomDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <f64>::sse_encode(self.spawn_x, serializer);
+        <f64>::sse_encode(self.spawn_y, serializer);
+        <Vec<crate::api::core::RoomTile>>::sse_encode(self.tiles, serializer);
+        <Vec<crate::api::core::DashPickupDefinition>>::sse_encode(self.dash_pickups, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::RoomTile {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
     }
 }
 
@@ -1043,13 +1879,6 @@ impl SseEncode for usize {
             .cursor
             .write_u64::<NativeEndian>(self as _)
             .unwrap();
-    }
-}
-
-impl SseEncode for i32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
     }
 }
 

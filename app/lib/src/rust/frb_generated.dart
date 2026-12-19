@@ -71,7 +71,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1383150650;
+  int get rustContentHash => 679995926;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -88,7 +88,16 @@ abstract class RustLibApi extends BaseApi {
     required double deltaSeconds,
   });
 
+  GameSnapshot crateApiCoreGameCoreGameSnapshot({required GameCore that});
+
   CoreHealth crateApiCoreGameCoreHealth({required GameCore that});
+
+  bool crateApiCoreGameCoreIsPaused({required GameCore that});
+
+  void crateApiCoreGameCoreLoadRoom({
+    required GameCore that,
+    required RoomDefinition room,
+  });
 
   GameCore crateApiCoreGameCoreNew({required BigInt seed});
 
@@ -99,13 +108,26 @@ abstract class RustLibApi extends BaseApi {
 
   BigInt crateApiCoreGameCoreSeed({required GameCore that});
 
+  void crateApiCoreGameCoreSetPaused({
+    required GameCore that,
+    required bool paused,
+  });
+
   CoreSnapshot crateApiCoreGameCoreSnapshot({required GameCore that});
+
+  GameSnapshot crateApiCoreGameCoreTick({
+    required GameCore that,
+    required InputFrame input,
+    required double deltaSeconds,
+  });
 
   CoreInfo crateApiCoreCoreInfo();
 
   EchoReply crateApiCoreEcho({required String message});
 
   Future<void> crateApiCoreInitApp();
+
+  Future<InputFrame> crateApiCoreInputFrameDefault();
 
   SelfTestReport crateApiCoreSelfTest({required int iterations});
 
@@ -160,7 +182,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  CoreHealth crateApiCoreGameCoreHealth({required GameCore that}) {
+  GameSnapshot crateApiCoreGameCoreGameSnapshot({required GameCore that}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -170,6 +192,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_game_snapshot,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCoreGameCoreGameSnapshotConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCoreGameCoreGameSnapshotConstMeta =>
+      const TaskConstMeta(
+        debugName: "GameCore_game_snapshot",
+        argNames: ["that"],
+      );
+
+  @override
+  CoreHealth crateApiCoreGameCoreHealth({required GameCore that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerGameCore(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_core_health,
@@ -186,13 +237,72 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "GameCore_health", argNames: ["that"]);
 
   @override
+  bool crateApiCoreGameCoreIsPaused({required GameCore that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerGameCore(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCoreGameCoreIsPausedConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCoreGameCoreIsPausedConstMeta =>
+      const TaskConstMeta(debugName: "GameCore_is_paused", argNames: ["that"]);
+
+  @override
+  void crateApiCoreGameCoreLoadRoom({
+    required GameCore that,
+    required RoomDefinition room,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerGameCore(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_room_definition(room, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCoreGameCoreLoadRoomConstMeta,
+        argValues: [that, room],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCoreGameCoreLoadRoomConstMeta =>
+      const TaskConstMeta(
+        debugName: "GameCore_load_room",
+        argNames: ["that", "room"],
+      );
+
+  @override
   GameCore crateApiCoreGameCoreNew({required BigInt seed}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_64(seed, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -223,7 +333,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_u_64(seed, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -251,7 +361,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_u_64,
@@ -268,6 +378,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "GameCore_seed", argNames: ["that"]);
 
   @override
+  void crateApiCoreGameCoreSetPaused({
+    required GameCore that,
+    required bool paused,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerGameCore(
+            that,
+            serializer,
+          );
+          sse_encode_bool(paused, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCoreGameCoreSetPausedConstMeta,
+        argValues: [that, paused],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCoreGameCoreSetPausedConstMeta =>
+      const TaskConstMeta(
+        debugName: "GameCore_set_paused",
+        argNames: ["that", "paused"],
+      );
+
+  @override
   CoreSnapshot crateApiCoreGameCoreSnapshot({required GameCore that}) {
     return handler.executeSync(
       SyncTask(
@@ -277,7 +420,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_core_snapshot,
@@ -294,12 +437,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "GameCore_snapshot", argNames: ["that"]);
 
   @override
+  GameSnapshot crateApiCoreGameCoreTick({
+    required GameCore that,
+    required InputFrame input,
+    required double deltaSeconds,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerGameCore(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_input_frame(input, serializer);
+          sse_encode_f_64(deltaSeconds, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_game_snapshot,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCoreGameCoreTickConstMeta,
+        argValues: [that, input, deltaSeconds],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCoreGameCoreTickConstMeta => const TaskConstMeta(
+    debugName: "GameCore_tick",
+    argNames: ["that", "input", "deltaSeconds"],
+  );
+
+  @override
   CoreInfo crateApiCoreCoreInfo() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_core_info,
@@ -322,7 +499,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(message, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_echo_reply,
@@ -347,7 +524,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 14,
             port: port_,
           );
         },
@@ -366,13 +543,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "init_app", argNames: []);
 
   @override
+  Future<InputFrame> crateApiCoreInputFrameDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_input_frame,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiCoreInputFrameDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCoreInputFrameDefaultConstMeta =>
+      const TaskConstMeta(debugName: "input_frame_default", argNames: []);
+
+  @override
   SelfTestReport crateApiCoreSelfTest({required int iterations}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(iterations, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_self_test_report,
@@ -451,6 +655,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  InputFrame dco_decode_box_autoadd_input_frame(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_input_frame(raw);
+  }
+
+  @protected
+  RoomDefinition dco_decode_box_autoadd_room_definition(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_room_definition(raw);
+  }
+
+  @protected
+  CameraSnapshot dco_decode_camera_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return CameraSnapshot(
+      x: dco_decode_f_64(arr[0]),
+      y: dco_decode_f_64(arr[1]),
+      zoom: dco_decode_f_64(arr[2]),
+      shakeX: dco_decode_f_64(arr[3]),
+      shakeY: dco_decode_f_64(arr[4]),
+    );
+  }
+
+  @protected
   ClockSnapshot dco_decode_clock_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -511,6 +742,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DashPickupDefinition dco_decode_dash_pickup_definition(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return DashPickupDefinition(
+      x: dco_decode_f_64(arr[0]),
+      y: dco_decode_f_64(arr[1]),
+    );
+  }
+
+  @protected
+  DashPickupSnapshot dco_decode_dash_pickup_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DashPickupSnapshot(
+      id: dco_decode_u_32(arr[0]),
+      x: dco_decode_f_64(arr[1]),
+      y: dco_decode_f_64(arr[2]),
+      collected: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
   EchoReply dco_decode_echo_reply(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -529,9 +786,122 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GameSnapshot dco_decode_game_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return GameSnapshot(
+      apiVersion: dco_decode_u_32(arr[0]),
+      tick: dco_decode_u_64(arr[1]),
+      paused: dco_decode_bool(arr[2]),
+      roomLoaded: dco_decode_bool(arr[3]),
+      player: dco_decode_player_snapshot(arr[4]),
+      camera: dco_decode_camera_snapshot(arr[5]),
+      pickups: dco_decode_list_dash_pickup_snapshot(arr[6]),
+    );
+  }
+
+  @protected
+  int dco_decode_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  InputFrame dco_decode_input_frame(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return InputFrame(
+      moveX: dco_decode_f_64(arr[0]),
+      moveY: dco_decode_f_64(arr[1]),
+      dashPressed: dco_decode_bool(arr[2]),
+      aimX: dco_decode_f_64(arr[3]),
+      aimY: dco_decode_f_64(arr[4]),
+    );
+  }
+
+  @protected
+  List<DashPickupDefinition> dco_decode_list_dash_pickup_definition(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_dash_pickup_definition)
+        .toList();
+  }
+
+  @protected
+  List<DashPickupSnapshot> dco_decode_list_dash_pickup_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_dash_pickup_snapshot).toList();
+  }
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<RoomTile> dco_decode_list_room_tile(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_room_tile).toList();
+  }
+
+  @protected
+  PlayerAnimation dco_decode_player_animation(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return PlayerAnimation.values[raw as int];
+  }
+
+  @protected
+  PlayerSnapshot dco_decode_player_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    return PlayerSnapshot(
+      x: dco_decode_f_64(arr[0]),
+      y: dco_decode_f_64(arr[1]),
+      velocityX: dco_decode_f_64(arr[2]),
+      velocityY: dco_decode_f_64(arr[3]),
+      facing: dco_decode_f_64(arr[4]),
+      animation: dco_decode_player_animation(arr[5]),
+      animationTime: dco_decode_f_64(arr[6]),
+      dashing: dco_decode_bool(arr[7]),
+      dashCharges: dco_decode_u_32(arr[8]),
+      maxDashes: dco_decode_u_32(arr[9]),
+      onFloor: dco_decode_bool(arr[10]),
+      falling: dco_decode_bool(arr[11]),
+      falls: dco_decode_u_32(arr[12]),
+    );
+  }
+
+  @protected
+  RoomDefinition dco_decode_room_definition(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return RoomDefinition(
+      name: dco_decode_String(arr[0]),
+      spawnX: dco_decode_f_64(arr[1]),
+      spawnY: dco_decode_f_64(arr[2]),
+      tiles: dco_decode_list_room_tile(arr[3]),
+      dashPickups: dco_decode_list_dash_pickup_definition(arr[4]),
+    );
+  }
+
+  @protected
+  RoomTile dco_decode_room_tile(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return RoomTile(x: dco_decode_f_64(arr[0]), y: dco_decode_f_64(arr[1]));
   }
 
   @protected
@@ -663,6 +1033,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  InputFrame sse_decode_box_autoadd_input_frame(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_input_frame(deserializer));
+  }
+
+  @protected
+  RoomDefinition sse_decode_box_autoadd_room_definition(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_room_definition(deserializer));
+  }
+
+  @protected
+  CameraSnapshot sse_decode_camera_snapshot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_f_64(deserializer);
+    var var_y = sse_decode_f_64(deserializer);
+    var var_zoom = sse_decode_f_64(deserializer);
+    var var_shakeX = sse_decode_f_64(deserializer);
+    var var_shakeY = sse_decode_f_64(deserializer);
+    return CameraSnapshot(
+      x: var_x,
+      y: var_y,
+      zoom: var_zoom,
+      shakeX: var_shakeX,
+      shakeY: var_shakeY,
+    );
+  }
+
+  @protected
   ClockSnapshot sse_decode_clock_snapshot(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_tick = sse_decode_u_64(deserializer);
@@ -731,6 +1132,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DashPickupDefinition sse_decode_dash_pickup_definition(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_f_64(deserializer);
+    var var_y = sse_decode_f_64(deserializer);
+    return DashPickupDefinition(x: var_x, y: var_y);
+  }
+
+  @protected
+  DashPickupSnapshot sse_decode_dash_pickup_snapshot(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_u_32(deserializer);
+    var var_x = sse_decode_f_64(deserializer);
+    var var_y = sse_decode_f_64(deserializer);
+    var var_collected = sse_decode_bool(deserializer);
+    return DashPickupSnapshot(
+      id: var_id,
+      x: var_x,
+      y: var_y,
+      collected: var_collected,
+    );
+  }
+
+  @protected
   EchoReply sse_decode_echo_reply(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_message = sse_decode_String(deserializer);
@@ -745,10 +1173,159 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GameSnapshot sse_decode_game_snapshot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_apiVersion = sse_decode_u_32(deserializer);
+    var var_tick = sse_decode_u_64(deserializer);
+    var var_paused = sse_decode_bool(deserializer);
+    var var_roomLoaded = sse_decode_bool(deserializer);
+    var var_player = sse_decode_player_snapshot(deserializer);
+    var var_camera = sse_decode_camera_snapshot(deserializer);
+    var var_pickups = sse_decode_list_dash_pickup_snapshot(deserializer);
+    return GameSnapshot(
+      apiVersion: var_apiVersion,
+      tick: var_tick,
+      paused: var_paused,
+      roomLoaded: var_roomLoaded,
+      player: var_player,
+      camera: var_camera,
+      pickups: var_pickups,
+    );
+  }
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  InputFrame sse_decode_input_frame(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_moveX = sse_decode_f_64(deserializer);
+    var var_moveY = sse_decode_f_64(deserializer);
+    var var_dashPressed = sse_decode_bool(deserializer);
+    var var_aimX = sse_decode_f_64(deserializer);
+    var var_aimY = sse_decode_f_64(deserializer);
+    return InputFrame(
+      moveX: var_moveX,
+      moveY: var_moveY,
+      dashPressed: var_dashPressed,
+      aimX: var_aimX,
+      aimY: var_aimY,
+    );
+  }
+
+  @protected
+  List<DashPickupDefinition> sse_decode_list_dash_pickup_definition(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DashPickupDefinition>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_dash_pickup_definition(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DashPickupSnapshot> sse_decode_list_dash_pickup_snapshot(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DashPickupSnapshot>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_dash_pickup_snapshot(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<RoomTile> sse_decode_list_room_tile(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <RoomTile>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_room_tile(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  PlayerAnimation sse_decode_player_animation(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return PlayerAnimation.values[inner];
+  }
+
+  @protected
+  PlayerSnapshot sse_decode_player_snapshot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_f_64(deserializer);
+    var var_y = sse_decode_f_64(deserializer);
+    var var_velocityX = sse_decode_f_64(deserializer);
+    var var_velocityY = sse_decode_f_64(deserializer);
+    var var_facing = sse_decode_f_64(deserializer);
+    var var_animation = sse_decode_player_animation(deserializer);
+    var var_animationTime = sse_decode_f_64(deserializer);
+    var var_dashing = sse_decode_bool(deserializer);
+    var var_dashCharges = sse_decode_u_32(deserializer);
+    var var_maxDashes = sse_decode_u_32(deserializer);
+    var var_onFloor = sse_decode_bool(deserializer);
+    var var_falling = sse_decode_bool(deserializer);
+    var var_falls = sse_decode_u_32(deserializer);
+    return PlayerSnapshot(
+      x: var_x,
+      y: var_y,
+      velocityX: var_velocityX,
+      velocityY: var_velocityY,
+      facing: var_facing,
+      animation: var_animation,
+      animationTime: var_animationTime,
+      dashing: var_dashing,
+      dashCharges: var_dashCharges,
+      maxDashes: var_maxDashes,
+      onFloor: var_onFloor,
+      falling: var_falling,
+      falls: var_falls,
+    );
+  }
+
+  @protected
+  RoomDefinition sse_decode_room_definition(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_spawnX = sse_decode_f_64(deserializer);
+    var var_spawnY = sse_decode_f_64(deserializer);
+    var var_tiles = sse_decode_list_room_tile(deserializer);
+    var var_dashPickups = sse_decode_list_dash_pickup_definition(deserializer);
+    return RoomDefinition(
+      name: var_name,
+      spawnX: var_spawnX,
+      spawnY: var_spawnY,
+      tiles: var_tiles,
+      dashPickups: var_dashPickups,
+    );
+  }
+
+  @protected
+  RoomTile sse_decode_room_tile(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_f_64(deserializer);
+    var var_y = sse_decode_f_64(deserializer);
+    return RoomTile(x: var_x, y: var_y);
   }
 
   @protected
@@ -812,12 +1389,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt sse_decode_usize(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getBigUint64();
-  }
-
-  @protected
-  int sse_decode_i_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getInt32();
   }
 
   @protected
@@ -894,6 +1465,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_input_frame(
+    InputFrame self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_input_frame(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_room_definition(
+    RoomDefinition self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_room_definition(self, serializer);
+  }
+
+  @protected
+  void sse_encode_camera_snapshot(
+    CameraSnapshot self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.x, serializer);
+    sse_encode_f_64(self.y, serializer);
+    sse_encode_f_64(self.zoom, serializer);
+    sse_encode_f_64(self.shakeX, serializer);
+    sse_encode_f_64(self.shakeY, serializer);
+  }
+
+  @protected
   void sse_encode_clock_snapshot(ClockSnapshot self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self.tick, serializer);
@@ -934,6 +1536,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_dash_pickup_definition(
+    DashPickupDefinition self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.x, serializer);
+    sse_encode_f_64(self.y, serializer);
+  }
+
+  @protected
+  void sse_encode_dash_pickup_snapshot(
+    DashPickupSnapshot self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.id, serializer);
+    sse_encode_f_64(self.x, serializer);
+    sse_encode_f_64(self.y, serializer);
+    sse_encode_bool(self.collected, serializer);
+  }
+
+  @protected
   void sse_encode_echo_reply(EchoReply self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.message, serializer);
@@ -947,6 +1571,58 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_game_snapshot(GameSnapshot self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.apiVersion, serializer);
+    sse_encode_u_64(self.tick, serializer);
+    sse_encode_bool(self.paused, serializer);
+    sse_encode_bool(self.roomLoaded, serializer);
+    sse_encode_player_snapshot(self.player, serializer);
+    sse_encode_camera_snapshot(self.camera, serializer);
+    sse_encode_list_dash_pickup_snapshot(self.pickups, serializer);
+  }
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_input_frame(InputFrame self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.moveX, serializer);
+    sse_encode_f_64(self.moveY, serializer);
+    sse_encode_bool(self.dashPressed, serializer);
+    sse_encode_f_64(self.aimX, serializer);
+    sse_encode_f_64(self.aimY, serializer);
+  }
+
+  @protected
+  void sse_encode_list_dash_pickup_definition(
+    List<DashPickupDefinition> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_dash_pickup_definition(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_dash_pickup_snapshot(
+    List<DashPickupSnapshot> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_dash_pickup_snapshot(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -954,6 +1630,68 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_room_tile(
+    List<RoomTile> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_room_tile(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_player_animation(
+    PlayerAnimation self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_player_snapshot(
+    PlayerSnapshot self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.x, serializer);
+    sse_encode_f_64(self.y, serializer);
+    sse_encode_f_64(self.velocityX, serializer);
+    sse_encode_f_64(self.velocityY, serializer);
+    sse_encode_f_64(self.facing, serializer);
+    sse_encode_player_animation(self.animation, serializer);
+    sse_encode_f_64(self.animationTime, serializer);
+    sse_encode_bool(self.dashing, serializer);
+    sse_encode_u_32(self.dashCharges, serializer);
+    sse_encode_u_32(self.maxDashes, serializer);
+    sse_encode_bool(self.onFloor, serializer);
+    sse_encode_bool(self.falling, serializer);
+    sse_encode_u_32(self.falls, serializer);
+  }
+
+  @protected
+  void sse_encode_room_definition(
+    RoomDefinition self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_f_64(self.spawnX, serializer);
+    sse_encode_f_64(self.spawnY, serializer);
+    sse_encode_list_room_tile(self.tiles, serializer);
+    sse_encode_list_dash_pickup_definition(self.dashPickups, serializer);
+  }
+
+  @protected
+  void sse_encode_room_tile(RoomTile self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.x, serializer);
+    sse_encode_f_64(self.y, serializer);
   }
 
   @protected
@@ -1007,12 +1745,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putBigUint64(self);
   }
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
-  }
 }
 
 @sealed
@@ -1037,14 +1769,39 @@ class GameCoreImpl extends RustOpaque implements GameCore {
   TickReport advance({required double deltaSeconds}) => RustLib.instance.api
       .crateApiCoreGameCoreAdvance(that: this, deltaSeconds: deltaSeconds);
 
+  GameSnapshot gameSnapshot() =>
+      RustLib.instance.api.crateApiCoreGameCoreGameSnapshot(that: this);
+
   CoreHealth health() =>
       RustLib.instance.api.crateApiCoreGameCoreHealth(that: this);
+
+  bool isPaused() =>
+      RustLib.instance.api.crateApiCoreGameCoreIsPaused(that: this);
+
+  /// Replaces the active room and resets the player, camera and pickups.
+  ///
+  /// Dart loads the original room JSON once and passes the same definition to
+  /// Rust. Rust owns floor and pickup state; Dart only renders it.
+  void loadRoom({required RoomDefinition room}) =>
+      RustLib.instance.api.crateApiCoreGameCoreLoadRoom(that: this, room: room);
 
   void reset({required BigInt seed}) =>
       RustLib.instance.api.crateApiCoreGameCoreReset(that: this, seed: seed);
 
   BigInt seed() => RustLib.instance.api.crateApiCoreGameCoreSeed(that: this);
 
+  void setPaused({required bool paused}) => RustLib.instance.api
+      .crateApiCoreGameCoreSetPaused(that: this, paused: paused);
+
   CoreSnapshot snapshot() =>
       RustLib.instance.api.crateApiCoreGameCoreSnapshot(that: this);
+
+  GameSnapshot tick({
+    required InputFrame input,
+    required double deltaSeconds,
+  }) => RustLib.instance.api.crateApiCoreGameCoreTick(
+    that: this,
+    input: input,
+    deltaSeconds: deltaSeconds,
+  );
 }

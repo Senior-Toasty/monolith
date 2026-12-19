@@ -9,7 +9,7 @@ import '../sim/clock.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `checksum`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 CoreInfo coreInfo() => RustLib.instance.api.crateApiCoreCoreInfo();
 
@@ -23,7 +23,17 @@ SelfTestReport selfTest({required int iterations}) =>
 abstract class GameCore implements RustOpaqueInterface {
   TickReport advance({required double deltaSeconds});
 
+  GameSnapshot gameSnapshot();
+
   CoreHealth health();
+
+  bool isPaused();
+
+  /// Replaces the active room and resets the player, camera and pickups.
+  ///
+  /// Dart loads the original room JSON once and passes the same definition to
+  /// Rust. Rust owns floor and pickup state; Dart only renders it.
+  void loadRoom({required RoomDefinition room});
 
   factory GameCore({required BigInt seed}) =>
       RustLib.instance.api.crateApiCoreGameCoreNew(seed: seed);
@@ -32,7 +42,46 @@ abstract class GameCore implements RustOpaqueInterface {
 
   BigInt seed();
 
+  void setPaused({required bool paused});
+
   CoreSnapshot snapshot();
+
+  GameSnapshot tick({required InputFrame input, required double deltaSeconds});
+}
+
+class CameraSnapshot {
+  final double x;
+  final double y;
+  final double zoom;
+  final double shakeX;
+  final double shakeY;
+
+  const CameraSnapshot({
+    required this.x,
+    required this.y,
+    required this.zoom,
+    required this.shakeX,
+    required this.shakeY,
+  });
+
+  @override
+  int get hashCode =>
+      x.hashCode ^
+      y.hashCode ^
+      zoom.hashCode ^
+      shakeX.hashCode ^
+      shakeY.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CameraSnapshot &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          zoom == other.zoom &&
+          shakeX == other.shakeX &&
+          shakeY == other.shakeY;
 }
 
 class CoreHealth {
@@ -137,6 +186,52 @@ class CoreSnapshot {
           clock == other.clock;
 }
 
+class DashPickupDefinition {
+  final double x;
+  final double y;
+
+  const DashPickupDefinition({required this.x, required this.y});
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DashPickupDefinition &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y;
+}
+
+class DashPickupSnapshot {
+  final int id;
+  final double x;
+  final double y;
+  final bool collected;
+
+  const DashPickupSnapshot({
+    required this.id,
+    required this.x,
+    required this.y,
+    required this.collected,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ x.hashCode ^ y.hashCode ^ collected.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DashPickupSnapshot &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          x == other.x &&
+          y == other.y &&
+          collected == other.collected;
+}
+
 class EchoReply {
   final String message;
   final int byteLen;
@@ -153,6 +248,209 @@ class EchoReply {
           runtimeType == other.runtimeType &&
           message == other.message &&
           byteLen == other.byteLen;
+}
+
+class GameSnapshot {
+  final int apiVersion;
+  final BigInt tick;
+  final bool paused;
+  final bool roomLoaded;
+  final PlayerSnapshot player;
+  final CameraSnapshot camera;
+  final List<DashPickupSnapshot> pickups;
+
+  const GameSnapshot({
+    required this.apiVersion,
+    required this.tick,
+    required this.paused,
+    required this.roomLoaded,
+    required this.player,
+    required this.camera,
+    required this.pickups,
+  });
+
+  @override
+  int get hashCode =>
+      apiVersion.hashCode ^
+      tick.hashCode ^
+      paused.hashCode ^
+      roomLoaded.hashCode ^
+      player.hashCode ^
+      camera.hashCode ^
+      pickups.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GameSnapshot &&
+          runtimeType == other.runtimeType &&
+          apiVersion == other.apiVersion &&
+          tick == other.tick &&
+          paused == other.paused &&
+          roomLoaded == other.roomLoaded &&
+          player == other.player &&
+          camera == other.camera &&
+          pickups == other.pickups;
+}
+
+class InputFrame {
+  final double moveX;
+  final double moveY;
+  final bool dashPressed;
+  final double aimX;
+  final double aimY;
+
+  const InputFrame({
+    required this.moveX,
+    required this.moveY,
+    required this.dashPressed,
+    required this.aimX,
+    required this.aimY,
+  });
+
+  static Future<InputFrame> default_() =>
+      RustLib.instance.api.crateApiCoreInputFrameDefault();
+
+  @override
+  int get hashCode =>
+      moveX.hashCode ^
+      moveY.hashCode ^
+      dashPressed.hashCode ^
+      aimX.hashCode ^
+      aimY.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is InputFrame &&
+          runtimeType == other.runtimeType &&
+          moveX == other.moveX &&
+          moveY == other.moveY &&
+          dashPressed == other.dashPressed &&
+          aimX == other.aimX &&
+          aimY == other.aimY;
+}
+
+enum PlayerAnimation { idle, walk, dash }
+
+class PlayerSnapshot {
+  final double x;
+  final double y;
+  final double velocityX;
+  final double velocityY;
+  final double facing;
+  final PlayerAnimation animation;
+  final double animationTime;
+  final bool dashing;
+  final int dashCharges;
+  final int maxDashes;
+  final bool onFloor;
+  final bool falling;
+  final int falls;
+
+  const PlayerSnapshot({
+    required this.x,
+    required this.y,
+    required this.velocityX,
+    required this.velocityY,
+    required this.facing,
+    required this.animation,
+    required this.animationTime,
+    required this.dashing,
+    required this.dashCharges,
+    required this.maxDashes,
+    required this.onFloor,
+    required this.falling,
+    required this.falls,
+  });
+
+  @override
+  int get hashCode =>
+      x.hashCode ^
+      y.hashCode ^
+      velocityX.hashCode ^
+      velocityY.hashCode ^
+      facing.hashCode ^
+      animation.hashCode ^
+      animationTime.hashCode ^
+      dashing.hashCode ^
+      dashCharges.hashCode ^
+      maxDashes.hashCode ^
+      onFloor.hashCode ^
+      falling.hashCode ^
+      falls.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlayerSnapshot &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          velocityX == other.velocityX &&
+          velocityY == other.velocityY &&
+          facing == other.facing &&
+          animation == other.animation &&
+          animationTime == other.animationTime &&
+          dashing == other.dashing &&
+          dashCharges == other.dashCharges &&
+          maxDashes == other.maxDashes &&
+          onFloor == other.onFloor &&
+          falling == other.falling &&
+          falls == other.falls;
+}
+
+class RoomDefinition {
+  final String name;
+  final double spawnX;
+  final double spawnY;
+  final List<RoomTile> tiles;
+  final List<DashPickupDefinition> dashPickups;
+
+  const RoomDefinition({
+    required this.name,
+    required this.spawnX,
+    required this.spawnY,
+    required this.tiles,
+    required this.dashPickups,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      spawnX.hashCode ^
+      spawnY.hashCode ^
+      tiles.hashCode ^
+      dashPickups.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RoomDefinition &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          spawnX == other.spawnX &&
+          spawnY == other.spawnY &&
+          tiles == other.tiles &&
+          dashPickups == other.dashPickups;
+}
+
+class RoomTile {
+  final double x;
+  final double y;
+
+  const RoomTile({required this.x, required this.y});
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RoomTile &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y;
 }
 
 class SelfTestReport {

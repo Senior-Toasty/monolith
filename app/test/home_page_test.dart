@@ -14,7 +14,8 @@ void main() {
     expect(find.text('monolith_core'), findsOneWidget);
     expect(find.text('60 Hz'), findsOneWidget);
     expect(find.text('online'), findsOneWidget);
-    expect(find.text('Phase 1 scope'), findsOneWidget);
+    expect(find.text('Playable slice'), findsOneWidget);
+    expect(find.text('Play'), findsOneWidget);
 
     await tester.ensureVisible(find.text('System diagnostics'));
     await tester.pumpAndSettle();

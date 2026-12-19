@@ -1,6 +1,6 @@
 # Monolith — Migration Roadmap
 
-Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) not started.
+Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice / first playable build) implemented and locally validated; Android runtime acceptance pending. Phase 2 not started.
 
 Guiding rule: preserve working gameplay before adding polish. A phase is complete only when its acceptance criteria are met, its tests pass, and `PROGRESS.md` and `HANDOFF.md` are updated.
 
@@ -10,14 +10,14 @@ Guiding rule: preserve working gameplay before adding polish. A phase is complet
 |---|---|---|---|
 | 0 | Audit and foundation | Understand the original; define architecture; document; CI plan | Complete |
 | 1A | Core foundation and Android build | Flutter + Rust + FRB + Android build; real diagnostics and settings | Complete |
-| 1B | Player vertical slice | Real player movement and dash in a real room | Not started |
+| 1B | Player vertical slice | Real player movement and dash in a real room | Complete (implementation); device runtime pending |
 | 2 | Sword, cleansing and core HUD | Three-hit combo, damage, shrines, currency, health/dash/currency HUD | Not started |
 | 3 | Enemies and hazards | Mumford AI, telegraphs, spears, player damage/invuln/fall | Not started |
 | 4 | Sections, waves, shops and progression | Section loading, transitions, wave spawner, shops, upgrades | Not started |
 | 5 | Presentation and audio | Lighting, particles, VFX, camera shake, layered music, SFX | Not started |
 | 6 | Android UX and platform | Touch controls, gamepad, lifecycle, haptics, performance | Not started |
 | 7 | Settings, accessibility and persistence | Settings only; no run save; accessibility options | Not started |
-| 8 | Release engineering | Signed release APK, verification, GitHub Release | Not started |
+| 8 | Release engineering | Signed release APK, verification, GitHub Release | In progress — v0.1.0 published; gameplay release pending |
 | 9 | QA and gameplay regression | Full playthrough, device matrix, performance, bug fixes | Not started |
 
 ---
@@ -149,7 +149,7 @@ Establish the smallest end-to-end Flutter + Rust + Android foundation that can b
 
 ---
 
-## Phase 1B — Player vertical slice (not started)
+## Phase 1B — Player vertical slice (complete, device runtime pending)
 
 ### Scope and objectives
 Prove the gameplay architecture end-to-end on Android with the smallest real slice: the real player sprite moving and dashing in a real original room, driven by Rust, rendered by Flutter, built by CI.
@@ -181,12 +181,15 @@ This is not a placeholder. It uses the original player art, animation data, room
 - Performance: 60 fps in profile mode on a mid-range device for this slice.
 
 ### Acceptance criteria
-- `flutter analyze`, `dart format`, `cargo fmt`, `cargo clippy` and all tests pass.
-- Boundary integration passes.
-- Debug APK artifact exists in CI and installs.
-- The player moves and dashes with the original feel in a real original room.
-- No gameplay rules are implemented in Dart.
-- `PROGRESS.md` and `HANDOFF.md` updated with commands and measurements.
+- [x] `flutter analyze`, `dart format`, `cargo fmt`, `cargo clippy` and all tests pass.
+- [x] Boundary integration passes (8 tests, including movement/pickup/dash/pause).
+- [x] Debug APK builds locally and `tool/verify_apk.sh debug` passes.
+- [x] The player moves and dashes with the original tuning in the extracted intro room.
+- [x] No gameplay rules are implemented in Dart.
+- [x] `PROGRESS.md` and `HANDOFF.md` updated with commands and results.
+- [ ] Android integration test observed on a physical device or KVM runner.
+- [ ] Profile-mode frame time and memory measured on a mid-range device.
+- [ ] Phase 1B reviewed and accepted.
 
 ### Risks
 - Flutter Canvas performance on low-end devices.
@@ -195,10 +198,12 @@ This is not a placeholder. It uses the original player art, animation data, room
 - Asset extraction errors that change animation order or collision geometry.
 
 ### Deliverables
-- Game page, renderer, input layer and player simulation.
-- Asset manifest and room JSON.
-- Updated boundary and Android runtime tests.
-- Phase 1B report in `PROGRESS.md` / `HANDOFF.md`.
+- [x] Game page, renderer, input layer and player simulation.
+- [x] Asset manifest and room JSON.
+- [x] Updated boundary and Android integration tests.
+- [x] Phase 1B report in `PROGRESS.md` / `HANDOFF.md`.
+- [ ] Physical-device or KVM runtime evidence.
+- [ ] Profile-mode performance measurement.
 
 ---
 

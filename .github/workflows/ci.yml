@@ -59,6 +59,12 @@ jobs:
       - name: Validate recovered Godot project
         run: python3 tools/validate_original_project.py
 
+      - name: Regenerate Phase 1B assets from the original scenes
+        run: python3 tools/extract_phase1b_assets.py
+
+      - name: Fail on extracted-asset drift
+        run: git diff --exit-code -- app/assets/game
+
       - name: Reject committed signing material
         run: |
           set -eu

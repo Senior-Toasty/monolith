@@ -66,6 +66,24 @@ class RustGameCoreService implements GameCoreService {
   }
 
   @override
+  GameSnapshot gameSnapshot() => _core.gameSnapshot();
+
+  @override
+  GameSnapshot tick({required InputFrame input, required double deltaSeconds}) {
+    return _core.tick(input: input, deltaSeconds: deltaSeconds);
+  }
+
+  @override
+  void loadRoom({required RoomDefinition room}) {
+    _core.loadRoom(room: room);
+  }
+
+  @override
+  void setPaused({required bool paused}) {
+    _core.setPaused(paused: paused);
+  }
+
+  @override
   SelfTestReport runSelfTest({required int iterations}) {
     return rust_api.selfTest(iterations: iterations);
   }

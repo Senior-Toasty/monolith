@@ -13,6 +13,14 @@ abstract interface class GameCoreService {
 
   TickReport advance(double deltaSeconds);
 
+  GameSnapshot gameSnapshot();
+
+  GameSnapshot tick({required InputFrame input, required double deltaSeconds});
+
+  void loadRoom({required RoomDefinition room});
+
+  void setPaused({required bool paused});
+
   SelfTestReport runSelfTest({required int iterations});
 
   EchoReply echo(String message);

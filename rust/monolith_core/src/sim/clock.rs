@@ -58,6 +58,21 @@ impl FixedStepClock {
     }
 
     pub fn advance(&mut self, delta_seconds: f64) -> Result<TickReport, CoreError> {
+        self.advance_with(delta_seconds, |_| {})
+    }
+
+    /// Advances the clock and invokes `on_step` once per whole simulation step.
+    ///
+    /// Gameplay uses this instead of `advance` so every entity sees exactly one
+    /// fixed step, never a display-frame delta.
+    pub fn advance_with<F>(
+        &mut self,
+        delta_seconds: f64,
+        mut on_step: F,
+    ) -> Result<TickReport, CoreError>
+    where
+        F: FnMut(f64),
+    {
         if !delta_seconds.is_finite() || delta_seconds < 0.0 {
             return Err(CoreError::InvalidDelta);
         }
@@ -78,6 +93,7 @@ impl FixedStepClock {
             }
             self.tick += 1;
             steps += 1;
+            on_step(self.step_seconds);
         }
 
         if self.accumulator_seconds + ACCUMULATOR_EPSILON >= self.step_seconds {

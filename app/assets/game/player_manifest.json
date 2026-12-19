@@ -1,0 +1,82 @@
+{
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "animations": {
+    "awaken": {
+      "fps": 14.0,
+      "loop": false,
+      "frames": [
+        "assets/game/player/awaken/main_player_idle_1.png",
+        "assets/game/player/awaken/main_player_idle_2.png",
+        "assets/game/player/awaken/main_player_idle_3.png",
+        "assets/game/player/awaken/main_player_idle_4.png",
+        "assets/game/player/awaken/main_player_idle_5.png"
+      ]
+    },
+    "dash": {
+      "fps": 20.0,
+      "loop": false,
+      "frames": [
+        "assets/game/player/dash/main_player_dash_1.png",
+        "assets/game/player/dash/main_player_dash_2.png",
+        "assets/game/player/dash/main_player_dash_3.png",
+        "assets/game/player/dash/main_player_dash_4.png",
+        "assets/game/player/dash/main_player_dash_5.png",
+        "assets/game/player/dash/main_player_dash_6.png",
+        "assets/game/player/dash/main_player_dash_7.png",
+        "assets/game/player/dash/main_player_dash_8.png",
+        "assets/game/player/dash/main_player_dash_9.png",
+        "assets/game/player/dash/main_player_dash_10.png"
+      ]
+    },
+    "fallen": {
+      "fps": 14.0,
+      "loop": false,
+      "frames": [
+        "assets/game/player/fallen/main_player_idle_1.png",
+        "assets/game/player/fallen/main_player_idle_2.png",
+        "assets/game/player/fallen/main_player_idle_3.png",
+        "assets/game/player/fallen/main_player_idle_4.png",
+        "assets/game/player/fallen/main_player_idle_5.png"
+      ]
+    },
+    "idle": {
+      "fps": 14.0,
+      "loop": true,
+      "frames": [
+        "assets/game/player/idle/main_player_idle_1.png",
+        "assets/game/player/idle/main_player_idle_2.png",
+        "assets/game/player/idle/main_player_idle_3.png",
+        "assets/game/player/idle/main_player_idle_4.png",
+        "assets/game/player/idle/main_player_idle_5.png",
+        "assets/game/player/idle/main_player_idle_6.png",
+        "assets/game/player/idle/main_player_idle_7.png",
+        "assets/game/player/idle/main_player_idle_8.png",
+        "assets/game/player/idle/main_player_idle_9.png",
+        "assets/game/player/idle/main_player_idle_10.png",
+        "assets/game/player/idle/main_player_idle_11.png",
+        "assets/game/player/idle/main_player_idle_12.png",
+        "assets/game/player/idle/main_player_idle_13.png",
+        "assets/game/player/idle/main_player_idle_14.png",
+        "assets/game/player/idle/main_player_idle_15.png",
+        "assets/game/player/idle/main_player_idle_16.png"
+      ]
+    },
+    "walk": {
+      "fps": 14.0,
+      "loop": true,
+      "frames": [
+        "assets/game/player/walk/main_player_walk_1.png",
+        "assets/game/player/walk/main_player_walk_2.png",
+        "assets/game/player/walk/main_player_walk_3.png",
+        "assets/game/player/walk/main_player_walk_4.png",
+        "assets/game/player/walk/main_player_walk_5.png",
+        "assets/game/player/walk/main_player_walk_6.png",
+        "assets/game/player/walk/main_player_walk_7.png",
+        "assets/game/player/walk/main_player_walk_8.png",
+        "assets/game/player/walk/main_player_walk_9.png",
+        "assets/game/player/walk/main_player_walk_10.png"
+      ]
+    }
+  }
+}

@@ -69,7 +69,7 @@ If the user asks for new content, treat it as a new feature with its own scope a
 - Do not embed Godot or ship the original engine.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
 - `shared_preferences` stores presentation settings only. It must not become a run save or gameplay state store.
-- The Phase 1A home/diagnostics/settings shell must not present itself as gameplay. Gameplay appears only when Phase 1B implements it.
+- The home screen may present the Phase 1B intro-chamber slice as playable, but must not present it as complete combat or a complete game.
 
 ## 6. Determinism and timing
 
@@ -79,6 +79,8 @@ If the user asks for new content, treat it as a new feature with its own scope a
 - Use a seeded RNG for gameplay. Cosmetic randomness is Dart-only and must not affect outcomes.
 - Tests use fixed seeds and scripted inputs.
 - If a value was frame-rate dependent in the original (cleanse progress, camera lean), normalise it to the 60 Hz equivalent and document the deviation.
+- Gameplay constants live in Rust. Dart sends `InputFrame` intents and renders the returned `GameSnapshot`; it must not recompute movement, dash, pickup or floor rules.
+- The current floor test is analytic and includes a 6 px margin for the original capsule; it is a deliberate approximation, not a new physics system.
 
 ## 7. Testing gates
 
@@ -126,7 +128,7 @@ Full matrix: `docs/TESTING.md`.
 - Add a dependency only when it provides a genuine advantage that would be costly to implement and maintain.
 - Approved direction:
   - `flutter_rust_bridge` v2 — bridge.
-  - `rapier2d` — collision.
+  - `rapier2d` — collision, approved but not yet used; Phase 1B uses analytic floor tests.
   - `flutter_soloud` — audio (validate sync; `audioplayers` is the fallback).
   - `shared_preferences` — settings only.
   - `material_ui` — official Material 3 widgets for Flutter 3.50.
@@ -205,7 +207,17 @@ A change is done only when:
 - [ ] Documentation is updated.
 - [ ] The commit is on the correct branch with a clear message.
 
-## 16. Stop and ask
+## 16. Current gameplay implementation rules (Phase 1B)
+
+- The playable slice is the original intro chamber with the player, dash pickups and camera.
+- Rust owns movement, dash, pickup collection, floor/fall and pause state.
+- Dart owns the game loop call, input mapping, rendering, HUD and pause overlay.
+- Use the original player frame order from `player_manifest.json`; never sort frames by filename.
+- Do not add combat, enemies, audio or a second room to this slice without a new roadmap phase and tests.
+- The asset extraction script must remain reproducible and must not write into `original-godot/`.
+- If the room JSON changes, update the extraction script and the asset validation test together.
+
+## 17. Stop and ask
 
 Stop and ask the user before:
 - Changing the canonical ZIP or deleting original files.
@@ -215,5 +227,5 @@ Stop and ask the user before:
 - Changing the architecture boundary (moving rules between Dart and Rust).
 - Adding a save system or meta-progression.
 - Committing signing material or changing release secrets.
-- Starting Phase 1B before Phase 1A is accepted.
-- Presenting the Phase 1A foundation shell as a playable game.
+- Expanding beyond the documented Phase 1B slice before it is reviewed.
+- Presenting the Phase 1B intro-chamber slice as complete combat or a complete game.

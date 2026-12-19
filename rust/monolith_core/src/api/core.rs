@@ -1,5 +1,7 @@
 use crate::error::CoreError;
+use crate::sim::camera::CameraState;
 use crate::sim::clock::{ClockSnapshot, FixedStepClock, TickReport, DEFAULT_STEP_HZ};
+use crate::sim::player::{PickupState, Player};
 
 pub const API_VERSION: u32 = 1;
 pub const CORE_NAME: &str = "monolith_core";
@@ -36,6 +38,88 @@ pub struct CoreSnapshot {
 pub struct EchoReply {
     pub message: String,
     pub byte_len: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayerAnimation {
+    Idle,
+    Walk,
+    Dash,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct InputFrame {
+    pub move_x: f64,
+    pub move_y: f64,
+    pub dash_pressed: bool,
+    pub aim_x: f64,
+    pub aim_y: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct RoomTile {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct DashPickupDefinition {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct RoomDefinition {
+    pub name: String,
+    pub spawn_x: f64,
+    pub spawn_y: f64,
+    pub tiles: Vec<RoomTile>,
+    pub dash_pickups: Vec<DashPickupDefinition>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct PlayerSnapshot {
+    pub x: f64,
+    pub y: f64,
+    pub velocity_x: f64,
+    pub velocity_y: f64,
+    pub facing: f64,
+    pub animation: PlayerAnimation,
+    pub animation_time: f64,
+    pub dashing: bool,
+    pub dash_charges: u32,
+    pub max_dashes: u32,
+    pub on_floor: bool,
+    pub falling: bool,
+    pub falls: u32,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct CameraSnapshot {
+    pub x: f64,
+    pub y: f64,
+    pub zoom: f64,
+    pub shake_x: f64,
+    pub shake_y: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct DashPickupSnapshot {
+    pub id: u32,
+    pub x: f64,
+    pub y: f64,
+    pub collected: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct GameSnapshot {
+    pub api_version: u32,
+    pub tick: u64,
+    pub paused: bool,
+    pub room_loaded: bool,
+    pub player: PlayerSnapshot,
+    pub camera: CameraSnapshot,
+    pub pickups: Vec<DashPickupSnapshot>,
 }
 
 #[derive(Debug, Clone)]
@@ -107,13 +191,19 @@ pub fn self_test(iterations: u32) -> anyhow::Result<SelfTestReport> {
 
 /// Opaque simulation handle owned by Rust and driven by Dart.
 ///
-/// Phase 1 intentionally contains only the fixed-step clock and deterministic
-/// seed. Gameplay entities will be added in later phases; this object is the
-/// real foundation they will live in.
+/// Holds the fixed-step clock, player, camera, room and dash pickups. Dart
+/// sends input intents and renders the returned snapshot; it never advances
+/// gameplay rules itself.
 #[flutter_rust_bridge::frb(opaque)]
 pub struct GameCore {
     seed: u64,
     clock: FixedStepClock,
+    player: Player,
+    camera: CameraState,
+    room: RoomDefinition,
+    pickups: Vec<PickupState>,
+    paused: bool,
+    room_loaded: bool,
 }
 
 impl GameCore {
@@ -122,7 +212,89 @@ impl GameCore {
         Ok(Self {
             seed,
             clock: FixedStepClock::new(DEFAULT_STEP_HZ)?,
+            player: Player::new(0.0, 0.0),
+            camera: CameraState::new(0.0, 0.0),
+            room: RoomDefinition::empty(),
+            pickups: Vec::new(),
+            paused: false,
+            room_loaded: false,
         })
+    }
+
+    /// Replaces the active room and resets the player, camera and pickups.
+    ///
+    /// Dart loads the original room JSON once and passes the same definition to
+    /// Rust. Rust owns floor and pickup state; Dart only renders it.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn load_room(&mut self, room: RoomDefinition) {
+        self.player.reset(room.spawn_x, room.spawn_y);
+        self.camera = CameraState::new(room.spawn_x, room.spawn_y);
+        self.pickups = room
+            .dash_pickups
+            .iter()
+            .enumerate()
+            .map(|(index, pickup)| PickupState::new(index as u32, pickup.x, pickup.y))
+            .collect();
+        self.room = room;
+        self.clock.reset();
+        self.paused = false;
+        self.room_loaded = true;
+    }
+
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn tick(&mut self, input: InputFrame, delta_seconds: f64) -> anyhow::Result<GameSnapshot> {
+        if !self.paused {
+            let room_loaded = self.room_loaded;
+            {
+                let Self {
+                    clock,
+                    player,
+                    camera,
+                    room,
+                    pickups,
+                    ..
+                } = self;
+                clock.advance_with(delta_seconds, |step| {
+                    if room_loaded {
+                        player.step(input, step, |x, y| room.contains_floor(x, y), pickups);
+                    }
+                    camera.follow(
+                        player.position.x,
+                        player.position.y,
+                        player.velocity.x,
+                        player.velocity.y,
+                    );
+                })?;
+            }
+        }
+        Ok(self.game_snapshot())
+    }
+
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn game_snapshot(&self) -> GameSnapshot {
+        GameSnapshot {
+            api_version: API_VERSION,
+            tick: self.clock.tick(),
+            paused: self.paused,
+            room_loaded: self.room_loaded,
+            player: self.player.snapshot(),
+            camera: self.camera.snapshot(),
+            pickups: self
+                .pickups
+                .iter()
+                .map(|pickup| pickup.snapshot())
+                .collect(),
+        }
+    }
+
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn set_paused(&mut self, paused: bool) {
+        self.paused = paused;
+    }
+
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn is_paused(&self) -> bool {
+        self.paused
     }
 
     #[flutter_rust_bridge::frb(sync)]
@@ -156,6 +328,22 @@ impl GameCore {
     pub fn reset(&mut self, seed: u64) {
         self.seed = seed;
         self.clock.reset();
+        if self.room_loaded {
+            self.player.reset(self.room.spawn_x, self.room.spawn_y);
+            self.camera = CameraState::new(self.room.spawn_x, self.room.spawn_y);
+            self.pickups = self
+                .room
+                .dash_pickups
+                .iter()
+                .enumerate()
+                .map(|(index, pickup)| PickupState::new(index as u32, pickup.x, pickup.y))
+                .collect();
+        } else {
+            self.player.reset(0.0, 0.0);
+            self.camera = CameraState::new(0.0, 0.0);
+            self.pickups.clear();
+        }
+        self.paused = false;
     }
 
     #[flutter_rust_bridge::frb(sync)]
@@ -268,6 +456,105 @@ mod tests {
             error.downcast_ref::<CoreError>(),
             Some(&CoreError::InvalidDelta)
         );
+    }
+
+    fn test_room() -> RoomDefinition {
+        RoomDefinition {
+            name: "test".to_owned(),
+            spawn_x: 0.0,
+            spawn_y: 0.0,
+            tiles: (-2..=6)
+                .map(|index| RoomTile {
+                    x: f64::from(index) * 32.0,
+                    y: 0.0,
+                })
+                .collect(),
+            dash_pickups: vec![DashPickupDefinition { x: 0.0, y: 0.0 }],
+        }
+    }
+
+    fn move_right() -> InputFrame {
+        InputFrame {
+            move_x: 1.0,
+            move_y: 0.0,
+            dash_pressed: false,
+            aim_x: 0.0,
+            aim_y: 0.0,
+        }
+    }
+
+    #[test]
+    fn game_tick_moves_the_player_and_camera_on_fixed_steps() {
+        let mut core = GameCore::new(1).expect("valid core");
+        core.load_room(test_room());
+
+        let mut snapshot = core.game_snapshot();
+        assert!(snapshot.room_loaded);
+        assert_eq!(snapshot.player.x, 0.0);
+        assert_eq!(snapshot.pickups.len(), 1);
+
+        for _ in 0..60 {
+            snapshot = core.tick(move_right(), 1.0 / 60.0).expect("valid tick");
+        }
+
+        assert!(snapshot.player.x > 50.0);
+        assert!(snapshot.camera.x > snapshot.player.x);
+        assert_eq!(snapshot.tick, 60);
+        assert!(!snapshot.player.falling);
+    }
+
+    #[test]
+    fn game_tick_collects_a_pickup_and_allows_a_dash() {
+        let mut core = GameCore::new(1).expect("valid core");
+        core.load_room(test_room());
+
+        let collected = core.tick(move_right(), 1.0 / 60.0).expect("valid tick");
+        assert!(collected.pickups[0].collected);
+        assert_eq!(collected.player.max_dashes, 1);
+        assert_eq!(collected.player.dash_charges, 1);
+
+        let mut dash = move_right();
+        dash.dash_pressed = true;
+        let snapshot = core.tick(dash, 1.0 / 60.0).expect("valid tick");
+        assert_eq!(snapshot.player.dash_charges, 0);
+        assert!(snapshot.player.dashing);
+        assert_eq!(snapshot.player.animation, PlayerAnimation::Dash);
+    }
+
+    #[test]
+    fn pause_freezes_the_simulation_until_resumed() {
+        let mut core = GameCore::new(1).expect("valid core");
+        core.load_room(test_room());
+        core.set_paused(true);
+
+        let paused = core.tick(move_right(), 1.0 / 60.0).expect("valid tick");
+        assert!(paused.paused);
+        assert_eq!(paused.tick, 0);
+        assert_eq!(paused.player.x, 0.0);
+        assert!(core.is_paused());
+
+        core.set_paused(false);
+        let resumed = core.tick(move_right(), 1.0 / 60.0).expect("valid tick");
+        assert!(!resumed.paused);
+        assert_eq!(resumed.tick, 1);
+        assert!(resumed.player.x > 0.0);
+    }
+
+    #[test]
+    fn reset_returns_the_player_to_the_room_spawn() {
+        let mut core = GameCore::new(1).expect("valid core");
+        core.load_room(test_room());
+        for _ in 0..30 {
+            core.tick(move_right(), 1.0 / 60.0).expect("valid tick");
+        }
+        assert!(core.game_snapshot().player.x > 0.0);
+
+        core.reset(5);
+        let snapshot = core.game_snapshot();
+        assert_eq!(snapshot.player.x, 0.0);
+        assert_eq!(snapshot.player.y, 0.0);
+        assert_eq!(snapshot.tick, 0);
+        assert!(!snapshot.pickups[0].collected);
     }
 
     #[test]

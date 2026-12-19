@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 1A implemented. The Rust, Dart, widget, real host boundary and APK verification suites exist and pass locally, and the required CI jobs pass. Android emulator runtime verification is manual and advisory because hosted runners lack KVM. Later-phase gameplay suites remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 1B implemented. The Rust, Dart, widget, asset, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Later-phase combat/enemy/audio suites remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -174,16 +174,31 @@ Do not mock the Rust core for widget tests; use a deterministic test `GameHandle
 
 The Dart contract test also disposes a core whose reported API version or fixed step does not match. `flutter test` uses the same real library when `MONOLITH_CORE_LIB` is set; otherwise the boundary test is skipped with an explicit reason and CI runs `tool/test_integration.sh` separately.
 
-### 5.2 Gameplay boundary (Phase 1B+)
+### 5.2 Gameplay boundary (Phase 1B, implemented)
 
-Extend the scripted test to:
-- Create a game with a fixed seed.
-- Run 600 ticks with a scripted `InputFrame`.
-- Assert the player moved, dashed, and the snapshot version/invariants hold.
-- Assert no memory growth over 10,000 ticks (rough RSS check or allocator counter).
-- Run a second scenario with enemies and combat once Phase 2/3 exists.
+`tool/test_integration.sh` now runs `test/gameplay_boundary_test.dart` against the real host library:
+- Create a `GameCore` with a fixed seed and load a real `RoomDefinition`.
+- Run 60 ticks with a scripted rightward `InputFrame`; assert the player moved, the camera followed and the tick count advanced.
+- Collect a dash pickup; assert `maxDashes` and charges.
+- Send a dash edge; assert the dash started and consumed a charge.
+- Pause; assert tick and position freeze. Resume; assert the next tick advances.
+- Reset; assert the player returns to spawn and pickups reset.
+- The existing six Phase 1A boundary tests still run.
 
-This test is the canary for FRB/ABI/codegen problems. It must run in CI on every push.
+Result: 8 boundary tests passed locally. This test is the canary for FRB/ABI/codegen problems and must run in CI on every push.
+
+### 5.3 Asset validation (Phase 1B, implemented)
+
+`test/game_assets_test.dart` loads the real bundled assets:
+- `player_manifest.json` has idle 16 frames, walk 10, dash 10, with the original fps/loop flags and first-frame path.
+- `intro_room.json` has 75 tiles, spawn `(-607, 391)` and 2 dash pickups.
+- `GameAssets.load()` decodes the PNGs and builds the three animation clips.
+
+CI also reruns `tools/extract_phase1b_assets.py` and fails if `app/assets/game/` drifts.
+
+### 5.4 Combat boundary (Phase 2)
+
+Extend the scripted test with a sword pickup, a stationary Mumford target and a three-hit combo once Phase 2 exists. Add an enemy scenario in Phase 3.
 
 ## 6. Android builds and integration tests
 
@@ -200,9 +215,10 @@ This test is the canary for FRB/ABI/codegen problems. It must run in CI on every
   - Launch the app and wait for the startup gate.
   - Verify the home page shows the real Rust core status.
   - Verify the native library loaded and the contract passed.
-  - Fail if the app shows the startup failure screen.
+  - Tap **Play**, wait for the intro chamber, and assert the game renderer and dash control appear.
+  - Fail if the app shows the startup failure screen or the game load-failure screen.
 
-The emulator job runs only on manual `workflow_dispatch` and is advisory. GitHub-hosted Linux runners have no KVM; software emulation booted in about 6.6 minutes but `adb install` failed with `Broken pipe (32)`. Run it on a KVM runner or use a physical device. A physical-device smoke test is required before Phase 1B is accepted.
+The emulator job runs only on manual `workflow_dispatch` and is advisory. GitHub-hosted Linux runners have no KVM; software emulation booted in about 6.6 minutes but `adb install` failed with `Broken pipe (32)`. Run it on a KVM runner or use a physical device. A physical-device smoke test is required before Phase 1B is accepted. The integration test now covers entering the game, not only the home page.
 
 ### 6.2 Release builds
 

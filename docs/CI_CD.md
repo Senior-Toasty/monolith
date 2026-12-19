@@ -1,12 +1,12 @@
 # Monolith — CI/CD
 
-Status: Phase 1A implemented. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative.
+Status: Phase 1B implemented locally. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. The Phase 1B commit has not yet produced a new CI run at the time of writing; the last fully verified run is the Phase 1A/release run described below.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
 - `.github/workflows/release.yml` — signed release APK, signature verification, checksum and GitHub Release.
 
-The required Phase 1A CI run (50537189855) passed every required job. The manual emulator job is skipped on push and is advisory.
+The required Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. The manual emulator job is skipped on push and is advisory. Phase 1B adds asset validation and gameplay boundary tests; verify them in the next push run.
 
 ## 1. CI workflow (`ci.yml`)
 
@@ -50,7 +50,8 @@ Runs on every push/PR.
    - `project.godot` main scene/autoload/global class paths.
    - Every `res://` reference in scenes, resources and scripts.
    - Required documentation.
-6. Fail if signing material is tracked (`key.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pem`, `*.key`).
+6. Rerun `python3 tools/extract_phase1b_assets.py` and fail on `git diff --exit-code -- app/assets/game` drift.
+7. Fail if signing material is tracked (`key.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pem`, `*.key`).
 
 #### `rust`
 Runs after `foundation`.
@@ -91,7 +92,7 @@ Runs after `rust` and `flutter`.
 3. Run `bash tool/test_integration.sh`:
    - Builds the host Rust library.
    - Sets `MONOLITH_CORE_LIB`.
-   - Runs `test/rust_boundary_test.dart` against the real generated API.
+   - Runs `test/rust_boundary_test.dart` and `test/gameplay_boundary_test.dart` against the real generated API.
 4. Fails if the library cannot be loaded, the contract mismatches or a boundary test fails.
 
 #### `android-debug`
@@ -314,4 +315,4 @@ Local release builds without `app/android/key.properties` use debug signing. Tha
 - `android-runtime` is configured as manual/advisory. Software emulation booted in CI but `adb install` failed; it is not a required check.
 - No signing secrets exist in the repository. The release workflow cannot publish until the user creates the keystore and secrets.
 - Debug and release APKs were built and verified locally. The local release APK used a temporary PKCS12 test keystore; signed release `v0.1.0` was published by CI.
-- The required Phase 1A CI run (50537189855) passed every required job. The manual emulator job is skipped on push and is advisory.
+- The required Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. The manual emulator job is skipped on push and is advisory. Phase 1B adds asset validation and gameplay boundary tests; verify them in the next push run.

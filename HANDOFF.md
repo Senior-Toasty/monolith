@@ -1,89 +1,83 @@
-# HANDOFF — Monolith Phase 1A and signed release
+# HANDOFF — Monolith Phase 1B and signed release
 
 Date: 2026-12-19
-Phase: 1A — Core foundation and Android build
-Status: Complete; required CI checks pass and signed release `v0.1.0` is published. Android emulator runtime verification is manual and pending. Phase 1B has not started.
+Phase: 1B — Player vertical slice / first playable build
+Status: Implemented and locally validated; debug APK built and verified. Android runtime acceptance still needs a physical device or KVM runner. Signed release `v0.1.0` remains the published baseline and does not contain Phase 1B gameplay.
 
-## 1. What was done
+## 1. What was done in this handoff
 
-- Reviewed the repository documentation, Phase 0 audit, architecture, roadmap, testing and CI design.
-- Installed and pinned the toolchain:
-  - Flutter 3.50.3 / Dart 3.14.3.
-  - Rust / Cargo 1.100.1.
-  - Java 21.
-  - Android SDK build-tools 36.0.0, platforms 34/35/36.
-  - Android NDK 28.2.13676358.
-  - `flutter_rust_bridge` / codegen 2.13.0.
-- Created the Flutter application in `app/` with:
-  - Startup gate, native-load failure screen, retry and copy-details.
-  - Responsive home page with real Rust core status.
-  - Diagnostics page with a real 600-tick self-test, boundary echo and fixed-step probe.
-  - Settings page with theme, text scale and reduce motion, persisted through `shared_preferences`.
-- Created the Rust workspace in `rust/` with `monolith_core`:
-  - Fixed 60 Hz clock with clamped frame deltas, tick accounting and snapshots.
-  - Stable `CoreError` codes and actionable messages.
-  - Opaque `GameCore` with `advance`, `health`, `snapshot` and `reset`.
-  - Free functions `core_info`, `echo` and `self_test`.
-  - 19 unit tests.
-- Integrated FRB 2.13.0, committed generated bindings and added a Dart-side API contract.
+- Read all project documents and re-inspected the original Godot project.
+- Reconstructed the intro room and player animation data directly from the original scenes:
+  - `tools/extract_phase1b_assets.py` copies bytes unchanged from `original-godot/`.
+  - It writes `app/assets/game/player_manifest.json` and `app/assets/game/intro_room.json`.
+  - It produced 46 player frames, 75 floor tiles and 2 dash pickups.
+- Implemented the Rust gameplay simulation:
+  - Player position, velocity, facing and animation state.
+  - Original speed 85 px/s, acceleration/friction 850 px/s², vertical input halving.
+  - Dash speed 318.75 px/s, decay 552.5 px/s², 0.5 s duration, 2 s recharge.
+  - Dash pickups increase maximum charges and refill them.
+  - Analytic diamond-floor test with a 6 px margin matching the original floor capsule; fall/respawn at the last safe position.
+  - Camera follow with 0.4 zoom and velocity lean; shake fields exist but no gameplay source yet.
+  - Pause state and deterministic fixed-step ticking.
+- Implemented the FRB boundary:
+  - `GameCore.loadRoom`, `tick(InputFrame, deltaSeconds)`, `gameSnapshot`, `setPaused`, `isPaused`.
+  - `GameSnapshot` carries player, camera, pickups and flow state.
+- Implemented the Flutter game page:
+  - Real game loop driven by `Ticker`, clamped delta, Rust `tick`.
+  - Custom Canvas renderer: background, isometric tiles, pickups, player frames, facing, pixel filtering.
+  - Touch joystick, dash button, keyboard WASD/arrows, Space dash, Esc pause.
+  - Pause overlay, lifecycle pause, load/error/retry states, landscape orientation.
 - Added real tests:
-  - Dart settings, contract, bootstrap and widget tests.
-  - Host Rust boundary test (`test/rust_boundary_test.dart`).
-  - Android native-core integration test (`integration_test/android_boundary_test.dart`).
-- Added tooling:
-  - `tool/test_integration.sh` builds the host Rust library and runs the real boundary test.
-  - `tool/verify_apk.sh` checks ABIs, native libraries, package, label and version.
-- Built and verified debug and release APKs locally.
-- Added CI and release workflows with pinned versions and signing-secret handling.
-- Repaired the release workflow:
-  - Manual dispatch now requires a `tag` input and checks out that tag.
-  - Tag and `pubspec.yaml` versions are checked, and release `versionCode` is derived from the semantic tag.
-  - PKCS12 signing is enforced; the keystore, alias and key password are validated with `keytool`.
-  - The APK signer certificate is compared with the keystore certificate.
-  - The APK and SHA-256 checksum are published as named GitHub Release assets.
-- Published signed release `v0.1.0` from commit `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
-- Updated the six required documents and the testing/CI docs.
+  - Rust: 31 tests, including movement, dash, recharge, pickup, floor/fall, pause, reset and tick behaviour.
+  - Dart: input mapping, asset manifest/room validation, game page pause/error, existing settings/contract/widget tests.
+  - Boundary: existing six tests plus two gameplay tests against the real host library.
+  - Android integration test now navigates into the game and asserts the renderer loads.
+- Updated `tool/test_integration.sh` to run both boundary test files.
+- Built and verified a debug APK containing the game assets and Rust library.
 
 ## 2. What exists now
 
 ```
-app/                                  Flutter application shell
+app/                                  Flutter application
+  assets/game/                        original player/tile/background assets + manifests
   lib/main.dart                       startup gate and global error handling
   lib/src/app/                        theme, routes, MaterialApp, bootstrap
   lib/src/core/settings/              settings model, persistence, controller
-  lib/src/features/home/              real core status and navigation
+  lib/src/features/home/              real core status, Play entry point
   lib/src/features/diagnostics/       self-test, echo, fixed-step probe
   lib/src/features/settings/          theme, text scale, reduce motion
-  lib/src/game/                       GameCoreService boundary and contract
+  lib/src/features/game/              game page, HUD, pause overlay, load failure
+  lib/src/game/                       boundary, assets, input, renderer, controls
   lib/src/rust/                       FRB-generated bindings (do not edit)
   test/                               Dart unit, widget and real boundary tests
-  integration_test/                   Android native-core integration test
+  integration_test/                   Android native-core and game integration test
 rust/
-  Cargo.toml                          workspace
-  monolith_core/src/api/core.rs       CoreInfo, GameCore, self_test, echo
-  monolith_core/src/error.rs          stable CoreError codes
-  monolith_core/src/sim/clock.rs      fixed-step clock and snapshots
+  monolith_core/src/api/core.rs       public API, snapshots and gameplay tests
+  monolith_core/src/sim/player.rs     player movement, dash, pickups, fall
+  monolith_core/src/sim/room.rs       diamond floor test
+  monolith_core/src/sim/camera.rs     follow, zoom and lean
+  monolith_core/src/sim/clock.rs      fixed-step clock and per-step callback
   monolith_core/src/frb_generated.rs  generated bridge (do not edit)
+tools/
+  extract_phase1b_assets.py           reproducible original-asset extraction
+  validate_original_project.py        original ZIP/reference validation
 tool/
-  test_integration.sh                 host Rust library + Dart boundary test
+  test_integration.sh                 host Rust library + Dart boundary tests
   verify_apk.sh                       APK ABI, package, label and version checks
 .github/workflows/ci.yml              CI
 .github/workflows/release.yml         signed release
-.flutter-version                      Flutter 3.50.3
-rust-toolchain.toml                   Rust 1.100.1
 ```
 
-## 3. What does not exist
+## 3. What does not exist yet
 
-- No player, sword, enemies, waves, sections, shops, renderer, audio or touch controls.
-- No game page, title screen or pause overlay.
-- No asset atlas/manifest or section JSON.
-- No passing Android emulator run. The hosted runner has no KVM; software emulation booted but `adb install` failed with `Broken pipe`.
-- The required Phase 1A CI run passed (run 50541213815). The emulator job is now manual and advisory; an earlier diagnostic run booted under software emulation but failed at `adb install`.
-- Release signing is configured in GitHub Actions, and signed release `v0.1.0` is published. The keystore and passwords are not in the repository.
-- No custom launcher icon; the Flutter default remains.
-
-Do not describe any of these as working.
+- No sword, combat, damage, cleansing, enemies, waves, shops, currency or health HUD.
+- No audio playback or music stems.
+- No title screen beyond the home page; no game-over or restart flow.
+- No section transitions, second room, save data or meta-progression.
+- No camera-shake source; the snapshot fields are reserved.
+- No performance measurement in profile mode on a physical device.
+- No passing Android runtime test in this sandbox. The sandbox has no KVM; a physical device or KVM runner is still required.
+- The published `v0.1.0` APK predates the playable slice; do not describe it as containing gameplay.
 
 ## 4. Validation performed
 
@@ -98,7 +92,7 @@ cargo test --workspace --all-features
 
 - `cargo fmt`: pass.
 - `cargo clippy`: pass.
-- `cargo test`: 19 passed, 0 failed.
+- `cargo test`: **31 passed, 0 failed**.
 
 ### Dart and Flutter
 
@@ -112,73 +106,72 @@ MONOLITH_CORE_LIB=/workspace/project/monolith/rust/target/release/libmonolith_co
 
 - `dart format`: pass.
 - `flutter analyze`: no issues.
-- `flutter test`: 40 passed, 0 failed, including the real host Rust boundary.
+- `flutter test`: **53 passed, 0 failed**, including the real host Rust boundary tests.
 
 ### Boundary
 
-```bash
-bash tool/test_integration.sh
-```
+`tool/test_integration.sh` builds the host library and runs `rust_boundary_test.dart` and `gameplay_boundary_test.dart`. The gameplay test moves the player, collects a pickup, dashes, pauses, resumes and resets. Result: **8 passed**.
 
-- 6 boundary tests passed against the real host Rust library.
-
-### Android
+### Android debug build
 
 ```bash
-cd app && flutter build apk --debug
-cd .. && bash tool/verify_apk.sh debug
-cd app && flutter build apk --release
-cd .. && bash tool/verify_apk.sh release
+cd app
+flutter build apk --debug
+cd ..
+bash tool/verify_apk.sh debug
 ```
 
-- Debug APK: built, verified; about 162 MB; SHA-256 `a192c8f22f9248cfe3bea021ba7aa956d32babb13068a50ad20d8bc7aa1bfa25`.
-- Local release APK: built with a temporary PKCS12 test keystore at versionCode `1000`; APK Signature Scheme v2; about 52.5 MB. This validated the signing configuration but is not the published artifact.
-- Published release APK: signed by CI with the repository release keystore; APK Signature Scheme v2; about 52.5 MB; SHA-256 `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`; certificate SHA-256 `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+Result: **pass**.
+- APK: `app/build/app/outputs/flutter-apk/app-debug.apk`.
+- Package `com.seniortoasty.monolith`, label `Monolith`, version `0.1.0`.
+- SHA-256: `d6e60ef4a9702b09d751a057ee44d65aaa8b3b938221d96f73ad6c0d1beae49b`.
+- Size: about 188 MB (debug, four ABIs).
+- Contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, and the `assets/game/` files.
 
-### Bindings
+### Release build
 
-`flutter_rust_bridge_codegen generate` produced byte-identical files on a second run. CI regenerates and fails on drift.
+```bash
+cd app
+flutter build apk --release
+cd ..
+bash tool/verify_apk.sh release
+$ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose app/build/app/outputs/flutter-apk/app-release.apk
+```
+
+Result: **pass**. The APK is about 51 MB, contains the Rust library and game assets, and verifies with APK Signature Scheme v2. It is signed with the local Android debug key because no release keystore is present in this sandbox; CI release signing was not run for this commit.
+
+### Original project validation
+
+`python3 tools/validate_original_project.py` passed. The extraction script only reads `original-godot/` and writes into `app/assets/game/`; rerunning it produced no content changes.
 
 ## 5. Open questions / blockers
 
 Blocking a public release:
 - Asset/music/SFX licensing. The repository has no license. Bebas Neue is OFL; Pixeled is non-commercial; Retro Gaming is all rights reserved (both unused). Confirm rights for the art, music and SFX.
+- Confirm whether the original defects listed in `docs/ORIGINAL_GAME_AUDIT.md` §8 should be preserved or fixed.
 
-Before distribution:
-- Back up the release keystore and passwords outside the repository; losing them prevents Play Store updates.
-- Decide the launcher icon and whether distribution is Google Play or sideload. The current release asset is a universal APK, not an AAB.
-- Confirm the art, music and SFX rights before a public release.
-- Run the manual emulator job on a KVM runner or run the integration test on a physical device.
+Before Phase 2:
+- Run the Android integration test on a physical device or KVM runner.
+- Measure profile-mode performance and memory on a mid-range device.
+- Decide whether to keep the analytic floor test or introduce Rapier2D when combat collision arrives.
+- Decide the exact Phase 2 scope and acceptance criteria; do not start combat by accident.
 
-Before Phase 1B:
-- Accept Phase 1A.
-- Decide touch aim policy, controller priority and whether to fix or preserve the original defects listed in `docs/ORIGINAL_GAME_AUDIT.md` §8.
-- Confirm the asset extraction approach preserves frame order and does not modify source assets.
+## 6. Exact objectives for Phase 2
 
-## 6. Exact objectives for Phase 1B
+Phase 2 is the combat foundation, not a continuation of the movement slice. Do not begin until Phase 1B is reviewed.
 
-Phase 1B is the player vertical slice. It starts only after Phase 1A acceptance.
-
-1. Create the game page and pause overlay in the Flutter shell.
-2. Implement the Rust player simulation: position, velocity, facing, dash state, movement acceleration/friction and halved vertical input.
-3. Implement the Rust camera state: follow, zoom and shake offset.
-4. Add the real `GameHandle.tick(InputFrame) -> RenderSnapshot` boundary, replacing the Phase 1A diagnostic-only surface as the gameplay entry point.
-5. Build the asset pipeline:
-   - Extract player animations from `main_player.tscn` preserving frame order.
-   - Extract one real room into JSON.
-   - Copy original tile and player art without modifying sources.
-6. Implement the custom Canvas renderer: isometric transform, Y-sort, sprite animation and pixel filtering.
-7. Implement input:
-   - Touch joystick and dash button.
-   - Keyboard/mouse for development.
-   - One `InputFrame` for both.
-8. Extend `tool/test_integration.sh` to run 600 scripted ticks and assert movement and dash.
-9. Add Android smoke coverage: launch, move, dash, pause and resume on an emulator and a physical device.
-10. Measure profile-mode performance and update `PROGRESS.md` / `HANDOFF.md` with actual numbers.
+1. Extract and preserve the ground sword, sword idle/combo animations and relevant SFX.
+2. Implement the Rust sword state machine: pickup, follow, bob/lean, three-hit combo timings, lunge, slash hitbox and damage.
+3. Add a stationary Mumford hurtbox using the real original scene data; keep AI out of scope.
+4. Implement cleansing shrines: prompt, sword flight/plunge, progress, completion and coin spawn.
+5. Implement health/damage/invulnerability/status state in Rust, with tests for each rule.
+6. Add the HUD for health, dash charges and currency; no fake values.
+7. Add camera shake and hit feedback as presentation driven by Rust events/snapshots.
+8. Extend boundary tests to a scripted combat scenario and the Android test to pick up the sword and hit the target.
+9. Keep all Phase 1B tests green; update `PROGRESS.md`, `HANDOFF.md`, `ROADMAP.md` and `ARCHITECTURE.md`.
 
 ## 7. Environment notes
 
-Phase 1A sandbox:
 - Flutter 3.50.3 at `/workspace/toolchains/flutter`.
 - Rust 1.100.1 at `~/.cargo`.
 - FRB codegen at `/workspace/toolchains/frb/flutter_rust_bridge_codegen`.
@@ -193,7 +186,9 @@ Useful commands:
 source /workspace/toolchains/env.sh
 cd /workspace/project/monolith
 python3 tools/validate_original_project.py
+python3 tools/extract_phase1b_assets.py
 bash tool/test_integration.sh
+cd app && flutter build apk --debug
 ```
 
 ## 8. Published release
@@ -210,19 +205,15 @@ bash tool/test_integration.sh
 
 ## 9. Handoff checklist
 
-- [x] Repository docs reviewed.
-- [x] Flutter shell created.
-- [x] Rust core created.
-- [x] FRB integrated and bindings committed.
-- [x] Real boundary test added and passed.
-- [x] Dart/widget tests added and passed.
-- [x] Debug APK built and verified.
-- [x] Release APK built and verified locally with a temporary PKCS12 test keystore.
-- [x] CI and release workflows updated.
-- [x] Release signing secrets configured in GitHub Actions.
-- [x] Signed `v0.1.0` release published with APK and SHA-256 checksum.
-- [x] Six required documents and testing/CI docs updated.
-- [x] First Phase 1A CI run observed; required jobs pass.
-- [ ] Android emulator integration observed (manual, needs KVM or a physical device).
-- [ ] Phase 1A accepted by the user.
-- [ ] Phase 1B started.
+- [x] Repository docs and original project re-read.
+- [x] Original intro room and player animations extracted without modifying `original-godot/`.
+- [x] Rust player/camera/room simulation implemented and tested.
+- [x] FRB gameplay boundary generated and committed.
+- [x] Flutter game page, renderer, input, pause and load states implemented.
+- [x] Dart unit/widget/asset tests added.
+- [x] Real gameplay boundary test added and passed.
+- [x] Debug APK built and verified with game assets.
+- [x] Documentation updated.
+- [ ] Android runtime test observed on a physical device or KVM runner.
+- [ ] Phase 1B reviewed and accepted.
+- [ ] Phase 2 started.

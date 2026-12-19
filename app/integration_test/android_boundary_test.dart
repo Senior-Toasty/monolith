@@ -3,6 +3,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:monolith/src/app/bootstrap/app_bootstrap.dart';
 import 'package:monolith/src/app/bootstrap/startup_gate.dart';
 import 'package:monolith/src/core/settings/settings_store.dart';
+import 'package:monolith/src/game/game_view.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -33,5 +34,15 @@ void main() {
 
     expect(find.text('System diagnostics'), findsOneWidget);
     expect(find.text('Rust core'), findsWidgets);
+
+    await tester.ensureVisible(find.text('Play'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Play'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+
+    expect(find.byType(GameView), findsOneWidget);
+    expect(find.text('DASH'), findsOneWidget);
+    expect(find.text('MONOLITH'), findsOneWidget);
   });
 }

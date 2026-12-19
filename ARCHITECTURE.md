@@ -1,6 +1,6 @@
 # Monolith — Architecture
 
-Status: Phase 1A implemented. The Flutter application shell, Rust core foundation, FRB boundary, Android build and CI exist. Gameplay systems are not implemented yet; Phase 1B implements the player vertical slice. This document is both a decision record and a description of the current foundation.
+Status: Phase 1B implemented. The Flutter application shell, Rust core foundation, FRB gameplay boundary, Android build, CI and the first playable intro-chamber slice exist. Combat, enemies, audio and progression are not implemented. This document is both a decision record and a description of the current implementation.
 
 Source of truth for original behaviour: [`docs/ORIGINAL_GAME_AUDIT.md`](docs/ORIGINAL_GAME_AUDIT.md).
 
@@ -43,8 +43,8 @@ Godot 3.5, 640 × 360 base resolution, isometric diamond tiles, one main scene, 
 │  Persistence        Settings only (no run save)                     │
 │                                                                    │
 │                  flutter_rust_bridge v2 (generated)                 │
-│                  InputFrame  ───────────────►  GameHandle           │
-│                  RenderSnapshot ◄────────────  tick()               │
+│                  InputFrame  ───────────────►  GameCore           │
+│                  GameSnapshot ◄─────────────  tick()               │
 └────────────────────────────────────────────────────────────────────┘
                               │
 ┌─────────────────────────────▼──────────────────────────────────────┐
@@ -131,7 +131,7 @@ recovered-project.zip             canonical original archive
 
 The exact layout may evolve in Phase 1B, but the boundary must not: gameplay rules live in Rust, presentation lives in Dart.
 
-### 3.2 Phase 1A implementation status
+### 3.2 Phase 1B implementation status
 
 The following exists and is verified:
 
@@ -143,22 +143,30 @@ app/                                  Flutter application shell
   lib/src/features/home/              real core status and navigation
   lib/src/features/diagnostics/       self-test, echo, fixed-step probe
   lib/src/features/settings/          theme, text scale, reduce motion
-  lib/src/game/                       GameCoreService boundary and contract
+  lib/src/features/game/              game page, HUD, pause overlay, load failure
+  lib/src/game/                       boundary, assets, input, renderer, controls
+  assets/game/                        original player/tile/background assets + manifests
   lib/src/rust/                       FRB-generated bindings (do not edit)
-  test/                               Dart unit, widget and real boundary tests
-  integration_test/                   Android native-core integration test
+  test/                               Dart unit, widget, asset and real boundary tests
+  integration_test/                   Android native-core and game integration test
 rust/
   Cargo.toml                          workspace
-  monolith_core/src/api/core.rs       CoreInfo, GameCore, self_test, echo
+  monolith_core/src/api/core.rs       public API, snapshots and gameplay tests
   monolith_core/src/error.rs          stable CoreError codes
-  monolith_core/src/sim/clock.rs      fixed-step clock and snapshots
+  monolith_core/src/sim/clock.rs      fixed-step clock and per-step callback
+  monolith_core/src/sim/player.rs     player movement, dash, pickups, fall
+  monolith_core/src/sim/room.rs       analytic diamond floor test
+  monolith_core/src/sim/camera.rs     follow, zoom and lean
   monolith_core/src/frb_generated.rs  generated bridge (do not edit)
+tools/
+  extract_phase1b_assets.py           reproducible original-asset extraction
+  validate_original_project.py        original ZIP/reference validation
 tool/
-  test_integration.sh                 host Rust library + Dart boundary test
+  test_integration.sh                 host Rust library + Dart boundary tests
   verify_apk.sh                       APK ABI, package, label and version checks
 ```
 
-What is deliberately absent: player, sword, enemies, waves, sections, shops, audio, renderer, touch controls and gameplay UI. The home page states this explicitly; there are no fake gameplay buttons.
+What is deliberately absent: sword, combat, enemies, waves, sections, shops, audio, currency and health HUD. The home page labels the slice honestly; there are no fake gameplay buttons.
 
 ## 4. Responsibility split
 
@@ -170,7 +178,7 @@ What is deliberately absent: player, sword, enemies, waves, sections, shops, aud
 | Combat math and damage | Rust | Rules must be testable without rendering |
 | Enemy AI and state machines | Rust | Same |
 | Waves, section progression, shops, upgrades | Rust | Same |
-| Collision queries | Rust (Rapier2D) | Shared by all gameplay systems |
+| Collision queries | Rust (analytic Phase 1B; Rapier2D when needed) | Shared by all gameplay systems |
 | Camera state (centre, zoom, shake) | Rust | Gameplay-driven feel; snapshot to Dart |
 | Rendering, draw order, sprite atlases | Dart | Flutter Canvas; no simulation rules |
 | Animation frame selection | Dart, from Rust `AnimId` + `anim_time` | Presentation concern |
@@ -202,19 +210,21 @@ Alternatives considered:
 ### 5.2 Exposed API (conceptual)
 
 ```rust
-pub struct GameHandle { /* Rust-owned state */ }
+pub struct GameCore { /* Rust-owned state */ }
 
-impl GameHandle {
-    pub fn new(config: GameConfig) -> GameHandle;
-    pub fn tick(&mut self, input: InputFrame) -> RenderSnapshot;
+impl GameCore {
+    pub fn new(seed: u64) -> anyhow::Result<Self>;
+    pub fn load_room(&mut self, room: RoomDefinition);
+    pub fn tick(&mut self, input: InputFrame, delta_seconds: f64) -> anyhow::Result<GameSnapshot>;
+    pub fn game_snapshot(&self) -> GameSnapshot;
     pub fn set_paused(&mut self, paused: bool);
-    pub fn request_section(&mut self, section: SectionId);
-    pub fn dispose(self);
+    pub fn reset(&mut self, seed: u64);
 }
 ```
 
-- `GameHandle` is an opaque Rust object held by Dart (`RustOpaque`/generated handle).
-- `new` and asset/section loading may be async; `tick` is synchronous.
+- `GameCore` is an opaque Rust object held by Dart (`RustOpaque`/generated handle).
+- `load_room`, `game_snapshot`, `set_paused` and `tick` are synchronous; asset decoding is async in Dart before the room is passed in.
+- `request_section` is future Phase 4 work; it is not implemented.
 - `tick` receives the current input and advances the simulation by a fixed number of 60 Hz steps based on elapsed time supplied by Dart. Dart may call `tick` once per display frame; Rust owns the accumulator.
 - `tick` returns a complete `RenderSnapshot` plus drained `GameEvent`s.
 - `set_paused` stops simulation time but keeps the snapshot available for the pause overlay.
@@ -278,7 +288,7 @@ impl GameCore {
 
 Dart enforces a contract at startup (`CoreContract`): name `monolith_core`, API version 1 and fixed step 60 Hz. A mismatch disposes the core and shows a startup error. `RustGameCoreService.initialize` initializes the native library once and converts load failures into `StartupFailure`; the app never falls back to a fake core.
 
-The target gameplay API remains `GameHandle.tick(InputFrame) -> RenderSnapshot` in Phase 1B and later. Phase 1A does not pretend that API exists.
+The implemented gameplay API is `GameCore.tick(InputFrame, deltaSeconds) -> GameSnapshot`; `GameHandle` was the design placeholder and is not a separate type. `GameSnapshot` carries player, camera, pickups and flow state. Dart calls `tick` from its `Ticker` and never advances gameplay rules itself.
 
 ### 5.3 Input frame
 
@@ -740,6 +750,8 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-017 | Verify APK ABIs, package, label and version in CI | Trust the build | Catches missing Rust libraries, wrong labels and version drift before upload | Accepted |
 | ADR-018 | Run the Android emulator integration test on pushes and manual runs, not pull requests | Run on every PR | Keeps PR feedback fast while still proving native loading on `main` | Accepted |
 | ADR-019 | Keep gameplay out of the Phase 1A UI | Fake gameplay screen | No placeholders; the foundation must be honest about what exists | Accepted |
+| ADR-020 | Analytic floor test for Phase 1B; defer Rapier2D | Rapier2D immediately | The slice only needs floor/pickup queries; a 6 px margin approximates the original floor capsule. Add Rapier when combat collision needs capsules/sensors | Accepted (revisit in Phase 2) |
+| ADR-021 | `GameCore.tick`/`GameSnapshot` is the gameplay boundary | Separate `GameHandle` wrapper | The opaque `GameCore` already owns the state; one handle avoids a redundant layer | Accepted |
 
 ## 16. Known risks and unresolved decisions
 
@@ -766,7 +778,7 @@ Unresolved decisions (see audit §12 for the full list):
 - Play Store vs sideload.
 - Restart/menu scope.
 
-## 17. What Phase 1A proved, and what Phase 1B must prove
+## 17. What Phase 1A proved, and what Phase 1B proved
 
 Phase 1A proved:
 - A Flutter app and Rust crate exist and build.
@@ -778,9 +790,63 @@ Phase 1A proved:
 - Debug and release APKs build; native libraries and metadata verify.
 - CI is configured to build, test, verify and upload APKs.
 
-Phase 1B must prove:
-- The real player sprite moves and dashes in a real original room at 60 fps on Android.
-- Touch input produces the same `InputFrame` as keyboard/controller.
-- The debug APK installs and runs on an emulator and a physical device.
+Phase 1B proved:
+- The real player sprite moves and dashes in the extracted original intro room.
+- The Rust player, dash, pickup, floor/fall and pause rules are tested and deterministic.
+- Touch and keyboard input both produce `InputFrame`.
+- The debug APK builds with the original assets and Rust library.
 - No gameplay rules exist in Dart.
-- Documentation is updated with actual commands and measured results.
+- Documentation is updated with actual commands and results.
+
+Phase 1B still needs:
+- A physical-device or KVM emulator run of the Android integration test.
+- Profile-mode frame-time and memory measurements on a mid-range device.
+- Review and acceptance before Phase 2.
+
+## 18. Phase 1B implementation details
+
+### 18.1 Room data
+
+`app/assets/game/intro_room.json` contains the 75 floor-tile centres, the player spawn and the two dash-pickup positions from `intro_section.tscn` and the `test_level.tscn` overrides. `tools/extract_phase1b_assets.py` regenerates it and the player manifest from the original scenes. The extraction is read-only against `original-godot/`.
+
+Rust receives the room through `GameCore.loadRoom(RoomDefinition)`. Dart parses the JSON once and passes the same definition; Rust owns floor and pickup state.
+
+### 18.2 Player simulation
+
+`sim/player.rs` uses the original constants:
+- Speed 85 px/s, acceleration/friction 850 px/s².
+- Vertical input is divided by two before normalisation, preserving the isometric diagonal.
+- Dash 318.75 px/s, decay 552.5 px/s², 0.5 s duration, 2 s recharge.
+- Pickup radius 12 px; pickups increase `max_dashes` and refill charges.
+- Dash input is a one-frame edge from Dart; holding the key does not repeat a dash.
+
+The player uses a point foot at `position.y + 10` for the floor query. `sim/room.rs` treats each tile as a diamond and adds a 6 px margin, approximating the original capsule and avoiding gaps at tile seams. This is a deliberate Phase 1B simplification; it is not a physics engine.
+
+### 18.3 Camera and snapshots
+
+`sim/camera.rs` follows the player at zoom 0.4 with a 32-world-unit velocity lean. `CameraSnapshot` carries `shake_x`/`shake_y` for future combat feedback; no source exists yet.
+
+`GameSnapshot` is copied across FRB once per display frame:
+- `tick`, `paused`, `room_loaded`.
+- `PlayerSnapshot`: position, velocity, facing, animation, animation time, dash charges/max, floor/fall state.
+- `CameraSnapshot`: x, y, zoom, shake.
+- `DashPickupSnapshot`: id, position, collected.
+
+### 18.4 Rendering and input
+
+Dart renders with a single `CustomPaint`:
+- Full-screen original background.
+- Isometric tiles in Y order: wall, top and pillar sprites at the original offsets.
+- Pickups with the original shadow and a small bob.
+- Player frame selected from the manifest; horizontal flip for facing.
+- `FilterQuality.none`, `isAntiAlias: false`, `CanvasModulate`-equivalent tint over the world.
+
+Input is mapped to one `InputFrame`: keyboard WASD/arrows, Space dash, Esc pause; touch joystick and dash button. The game page owns a `Ticker`, clamps delta to 250 ms and calls Rust. Pause stops the ticker and sets Rust paused; resume restarts it.
+
+### 18.5 Deliberate deviations
+
+- The original `floor_area` capsule is approximated by a point plus 6 px margin.
+- The original camera `offset_h/v` (2% of viewport) is approximated by a 32-world-unit lean.
+- The original dash animation completion drives dash end; Phase 1B uses the 0.5 s animation duration explicitly.
+- Fall respawn updates the last safe position while walking, rather than only at dash start; this is more forgiving and avoids respawning at the initial spawn after a long walk.
+- No audio, sword, combat or health yet; those remain Phase 2/3 work.

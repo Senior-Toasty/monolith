@@ -22,6 +22,23 @@ class FakeGameCoreService implements GameCoreService {
 
   int _tick = 0;
   bool disposed = false;
+  bool paused = false;
+  RoomDefinition? room;
+  PlayerSnapshot player = const PlayerSnapshot(
+    x: 0,
+    y: 0,
+    velocityX: 0,
+    velocityY: 0,
+    facing: 1,
+    animation: PlayerAnimation.idle,
+    animationTime: 0,
+    dashing: false,
+    dashCharges: 0,
+    maxDashes: 0,
+    onFloor: true,
+    falling: false,
+    falls: 0,
+  );
 
   @override
   CoreInfo get info => const CoreInfo(
@@ -62,6 +79,76 @@ class FakeGameCoreService implements GameCoreService {
       clamped: false,
       droppedSeconds: 0,
     );
+  }
+
+  @override
+  GameSnapshot gameSnapshot() {
+    return GameSnapshot(
+      apiVersion: 1,
+      tick: BigInt.from(_tick),
+      paused: paused,
+      roomLoaded: room != null,
+      player: player,
+      camera: CameraSnapshot(
+        x: player.x,
+        y: player.y,
+        zoom: 0.4,
+        shakeX: 0,
+        shakeY: 0,
+      ),
+      pickups: const [],
+    );
+  }
+
+  @override
+  GameSnapshot tick({required InputFrame input, required double deltaSeconds}) {
+    if (!paused) {
+      _tick += (deltaSeconds * 60).floor();
+      final moving = input.moveX != 0 || input.moveY != 0;
+      player = PlayerSnapshot(
+        x: player.x + input.moveX * 85 * deltaSeconds,
+        y: player.y + input.moveY * 42.5 * deltaSeconds,
+        velocityX: input.moveX * 85,
+        velocityY: input.moveY * 42.5,
+        facing: input.moveX < 0 ? -1 : 1,
+        animation: moving ? PlayerAnimation.walk : PlayerAnimation.idle,
+        animationTime: player.animationTime + deltaSeconds,
+        dashing: false,
+        dashCharges: player.dashCharges,
+        maxDashes: player.maxDashes,
+        onFloor: true,
+        falling: false,
+        falls: player.falls,
+      );
+    }
+    return gameSnapshot();
+  }
+
+  @override
+  void loadRoom({required RoomDefinition room}) {
+    this.room = room;
+    _tick = 0;
+    paused = false;
+    player = PlayerSnapshot(
+      x: room.spawnX,
+      y: room.spawnY,
+      velocityX: 0,
+      velocityY: 0,
+      facing: 1,
+      animation: PlayerAnimation.idle,
+      animationTime: 0,
+      dashing: false,
+      dashCharges: 0,
+      maxDashes: 0,
+      onFloor: true,
+      falling: false,
+      falls: 0,
+    );
+  }
+
+  @override
+  void setPaused({required bool paused}) {
+    this.paused = paused;
   }
 
   @override

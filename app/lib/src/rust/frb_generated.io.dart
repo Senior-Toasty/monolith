@@ -61,6 +61,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  InputFrame dco_decode_box_autoadd_input_frame(dynamic raw);
+
+  @protected
+  RoomDefinition dco_decode_box_autoadd_room_definition(dynamic raw);
+
+  @protected
+  CameraSnapshot dco_decode_camera_snapshot(dynamic raw);
+
+  @protected
   ClockSnapshot dco_decode_clock_snapshot(dynamic raw);
 
   @protected
@@ -73,13 +82,51 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreSnapshot dco_decode_core_snapshot(dynamic raw);
 
   @protected
+  DashPickupDefinition dco_decode_dash_pickup_definition(dynamic raw);
+
+  @protected
+  DashPickupSnapshot dco_decode_dash_pickup_snapshot(dynamic raw);
+
+  @protected
   EchoReply dco_decode_echo_reply(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  GameSnapshot dco_decode_game_snapshot(dynamic raw);
+
+  @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
+  InputFrame dco_decode_input_frame(dynamic raw);
+
+  @protected
+  List<DashPickupDefinition> dco_decode_list_dash_pickup_definition(
+    dynamic raw,
+  );
+
+  @protected
+  List<DashPickupSnapshot> dco_decode_list_dash_pickup_snapshot(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<RoomTile> dco_decode_list_room_tile(dynamic raw);
+
+  @protected
+  PlayerAnimation dco_decode_player_animation(dynamic raw);
+
+  @protected
+  PlayerSnapshot dco_decode_player_snapshot(dynamic raw);
+
+  @protected
+  RoomDefinition dco_decode_room_definition(dynamic raw);
+
+  @protected
+  RoomTile dco_decode_room_tile(dynamic raw);
 
   @protected
   SelfTestReport dco_decode_self_test_report(dynamic raw);
@@ -136,6 +183,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  InputFrame sse_decode_box_autoadd_input_frame(SseDeserializer deserializer);
+
+  @protected
+  RoomDefinition sse_decode_box_autoadd_room_definition(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CameraSnapshot sse_decode_camera_snapshot(SseDeserializer deserializer);
+
+  @protected
   ClockSnapshot sse_decode_clock_snapshot(SseDeserializer deserializer);
 
   @protected
@@ -148,13 +206,57 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreSnapshot sse_decode_core_snapshot(SseDeserializer deserializer);
 
   @protected
+  DashPickupDefinition sse_decode_dash_pickup_definition(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DashPickupSnapshot sse_decode_dash_pickup_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   EchoReply sse_decode_echo_reply(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  GameSnapshot sse_decode_game_snapshot(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  InputFrame sse_decode_input_frame(SseDeserializer deserializer);
+
+  @protected
+  List<DashPickupDefinition> sse_decode_list_dash_pickup_definition(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DashPickupSnapshot> sse_decode_list_dash_pickup_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<RoomTile> sse_decode_list_room_tile(SseDeserializer deserializer);
+
+  @protected
+  PlayerAnimation sse_decode_player_animation(SseDeserializer deserializer);
+
+  @protected
+  PlayerSnapshot sse_decode_player_snapshot(SseDeserializer deserializer);
+
+  @protected
+  RoomDefinition sse_decode_room_definition(SseDeserializer deserializer);
+
+  @protected
+  RoomTile sse_decode_room_tile(SseDeserializer deserializer);
 
   @protected
   SelfTestReport sse_decode_self_test_report(SseDeserializer deserializer);
@@ -176,9 +278,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
-
-  @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
@@ -221,6 +320,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_input_frame(
+    InputFrame self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_room_definition(
+    RoomDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_camera_snapshot(
+    CameraSnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_clock_snapshot(ClockSnapshot self, SseSerializer serializer);
 
   @protected
@@ -233,16 +350,73 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_core_snapshot(CoreSnapshot self, SseSerializer serializer);
 
   @protected
+  void sse_encode_dash_pickup_definition(
+    DashPickupDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_dash_pickup_snapshot(
+    DashPickupSnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_echo_reply(EchoReply self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_game_snapshot(GameSnapshot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_input_frame(InputFrame self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_dash_pickup_definition(
+    List<DashPickupDefinition> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_dash_pickup_snapshot(
+    List<DashPickupSnapshot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_room_tile(List<RoomTile> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_player_animation(
+    PlayerAnimation self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_player_snapshot(
+    PlayerSnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_room_definition(
+    RoomDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_room_tile(RoomTile self, SseSerializer serializer);
 
   @protected
   void sse_encode_self_test_report(
@@ -267,9 +441,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
 }
 
 // Section: wire_class

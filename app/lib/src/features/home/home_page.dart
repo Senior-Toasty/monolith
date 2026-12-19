@@ -74,13 +74,13 @@ class HomePage extends StatelessWidget {
                       CoreStatusCard(info: bootstrap.coreInfo, health: health),
                       const SizedBox(height: 16),
                       SectionCard(
-                        title: 'Foundation',
-                        subtitle: 'Phase 1 scope',
+                        title: 'Playable slice',
+                        subtitle: 'Phase 1B',
                         child: Text(
-                          'This build establishes the Android application shell, '
-                          'the Rust simulation core, and the Dart-Rust boundary. '
-                          'Gameplay systems are intentionally not implemented '
-                          'yet; the original Godot project remains the reference.',
+                          'The intro chamber is now playable with the original '
+                          'player art and movement tuning. Collect the two dash '
+                          'pickups, move with the joystick or WASD, and dash with '
+                          'the button or Space. Combat is not implemented yet.',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -96,6 +96,12 @@ class HomePage extends StatelessWidget {
                         runSpacing: 12,
                         children: [
                           FilledButton.icon(
+                            onPressed: () =>
+                                Navigator.pushNamed(context, AppRoutes.game),
+                            icon: const Icon(Icons.play_arrow),
+                            label: const Text('Play'),
+                          ),
+                          OutlinedButton.icon(
                             onPressed: () => Navigator.pushNamed(
                               context,
                               AppRoutes.diagnostics,

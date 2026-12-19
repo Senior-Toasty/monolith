@@ -24,3 +24,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/game/
+    - assets/game/player/
+    - assets/game/player/idle/
+    - assets/game/player/walk/
+    - assets/game/player/dash/
+    - assets/game/tiles/

@@ -21,15 +21,15 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 - Phase 0 (audit and foundation) is complete.
 - Phase 1A (core foundation and Android build) is complete.
 - Signed release `v0.1.0` is published: https://github.com/Senior-Toasty/monolith/releases/tag/v0.1.0
-- Phase 1B (player vertical slice) has **not** started.
-- `app/` contains a real Flutter shell: startup gate, home status, diagnostics and settings. It has no gameplay.
-- `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo and an opaque `GameCore`.
+- Phase 1B (player vertical slice) is implemented: the intro chamber is playable with the original player art, movement tuning, dash pickups, pause and touch/keyboard input.
+- `app/` contains the Flutter shell plus the game page, custom Canvas renderer, input layer and real asset pipeline.
+- `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo, opaque `GameCore` and the player/camera/room gameplay simulation.
 - `flutter_rust_bridge` 2.13.0 bindings are generated and committed.
 - `tool/test_integration.sh` and `tool/verify_apk.sh` exist and are used by CI.
 - Debug and release APKs build locally. The debug APK was verified. Release signing was validated locally with a temporary PKCS12 keystore; the published APK is signed by CI with the repository release keystore.
 - CI is configured for Rust, Dart, widget, real boundary, binding-drift and Android debug APK jobs. Required CI run 50541213815 passed every job. The emulator job is manual and advisory because GitHub-hosted Linux runners have no KVM.
 - The release workflow runs on `v*` tags and manual dispatch with a `tag` input. Release run 50541221348 and manual run 50542335940 both passed and published the signed APK plus SHA-256 checksum.
-- No player, sword, enemy, wave, shop, renderer, audio or touch-control gameplay exists yet. Do not describe the foundation as a playable game.
+- The playable slice has movement, dash, dash pickups, camera follow, pause and a real original room. It has no sword, combat, enemies, waves, shops, audio or run persistence yet. Do not describe it as complete combat or a complete game.
 
 ## 3. Read order
 
@@ -74,17 +74,17 @@ The full list is in `rulestofollow.md`. The short version:
 - Do not ship unused fonts or unlicensed assets.
 - Do not commit signing keys, passwords, tokens or keystores.
 - Do not claim a build/test passed unless it actually ran.
-- Do not start Phase 1B gameplay until Phase 1A is reviewed and accepted.
+- Phase 1B is implemented; do not add Phase 2 combat or content without a documented plan.
 - Use the `main` branch unless the user explicitly asks for another branch.
 - Update `PROGRESS.md` and `HANDOFF.md` when work changes.
-- Do not present the Phase 1A diagnostics/settings shell as gameplay.
+- Do not present the first playable slice as complete combat or a complete game.
 
 ## 6. Target architecture at a glance
 
 - Flutter app shell: menus, settings, HUD, pause, game over, shop UI.
 - Dart input layer: touch, keyboard/mouse, gamepad → `InputFrame`.
 - Rust core: fixed 60 Hz simulation, player, sword, cleansing, Mumford, waves, sections, shops, collision, RNG, snapshots, events.
-- `flutter_rust_bridge` v2: generated bindings; `GameHandle.tick(InputFrame) -> RenderSnapshot`.
+- `flutter_rust_bridge` v2: generated bindings; `GameCore.tick(InputFrame, deltaSeconds) -> GameSnapshot`.
 - Custom Flutter Canvas renderer: isometric camera, Y-sort, sprite atlases, lighting blend modes, particles in Dart.
 - Audio: SoLoud behind `AudioService`, seven stems + used SFX.
 - Persistence: settings only. No run save.
@@ -97,24 +97,32 @@ Key boundary rule: if a change can alter gameplay outcomes, it belongs in Rust a
 
 Current:
 ```
-app/                              Flutter application shell
+app/                              Flutter application and playable intro chamber
+  assets/game/                    original player/tile/background assets + manifests
   lib/src/app/                    theme, routes, bootstrap, startup gate
   lib/src/core/settings/          settings model, persistence, controller
-  lib/src/features/home/          real core status and navigation
+  lib/src/features/home/          real core status, Play entry point
   lib/src/features/diagnostics/   self-test, echo, fixed-step probe
   lib/src/features/settings/      theme, text scale, reduce motion
-  lib/src/game/                   GameCoreService boundary and contract
+  lib/src/features/game/          game page, HUD, pause overlay, load failure
+  lib/src/game/                   boundary, assets, input, renderer, controls
   lib/src/rust/                   FRB-generated bindings (do not edit)
-  test/                           Dart unit, widget and real boundary tests
-  integration_test/               Android native-core integration test
+  test/                           Dart unit, widget, asset and real boundary tests
+  integration_test/               Android native-core and game integration test
 rust/
   Cargo.toml                      workspace
-  monolith_core/src/api/core.rs   CoreInfo, GameCore, self_test, echo
+  monolith_core/src/api/core.rs   public API, snapshots and gameplay tests
   monolith_core/src/error.rs      stable CoreError codes
-  monolith_core/src/sim/clock.rs  fixed-step clock and snapshots
+  monolith_core/src/sim/clock.rs  fixed-step clock and per-step callback
+  monolith_core/src/sim/player.rs player movement, dash, pickups, fall
+  monolith_core/src/sim/room.rs   analytic diamond floor test
+  monolith_core/src/sim/camera.rs follow, zoom and lean
   monolith_core/src/frb_generated.rs  generated bridge (do not edit)
+tools/
+  extract_phase1b_assets.py       reproducible original-asset extraction
+  validate_original_project.py    original ZIP/reference validation
 tool/
-  test_integration.sh             host Rust library + Dart boundary test
+  test_integration.sh             host Rust library + Dart boundary tests
   verify_apk.sh                   APK ABI, package, label and version checks
 docs/                             audit, testing, CI/CD
 original-godot/                   read-only recovered original
@@ -122,7 +130,7 @@ recovered-project.zip             canonical original archive
 .github/workflows/                CI and release
 ```
 
-Phase 1B will add the game page, renderer, input, player simulation and asset pipeline. The boundary must not change: gameplay rules live in Rust, presentation lives in Dart.
+Phase 1B added the game page, renderer, input, player simulation and asset pipeline. The boundary must not change: gameplay rules live in Rust, presentation lives in Dart.
 
 ## 8. Commands
 
@@ -209,7 +217,7 @@ Do not leave stale claims. If a build was not run, say so.
 - Rust owns simulation; Dart owns presentation.
 - Fixed 60 Hz step with render interpolation.
 - FRB 2.13.0; typed snapshots first, binary only if measured.
-- Rapier2D for collision in Phase 1B+.
+- No physics engine yet. Phase 1B uses analytic floor and pickup tests in Rust; add Rapier2D only when collision needs it.
 - Plain structs, no ECS initially.
 - Custom Flutter Canvas renderer, not Flame (revisit with evidence).
 - SoLoud for audio (validate stem sync) in a later phase.
@@ -220,7 +228,9 @@ Do not leave stale claims. If a build was not run, say so.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
 - `shared_preferences` stores theme, text scale and reduce motion only.
 - Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.1.0+1`; release `v0.1.0` uses versionCode `1000`. The icon is still the Flutter default.
-- Phase 1A exposes sync `core_info`, `echo`, `self_test` and `GameCore::advance`; the gameplay `GameHandle` API is Phase 1B.
+- The gameplay boundary is `GameCore.load_room`, `tick`, `game_snapshot`, `set_paused` and `is_paused`; `advance` remains the diagnostics clock probe.
+- `GameCore.tick` returns `GameSnapshot` (player, camera, pickups, flow state). Dart never advances gameplay rules itself.
+- Phase 1B assets are copied byte-for-byte from `original-godot/` by `tools/extract_phase1b_assets.py`; the original remains untouched.
 
 Open decisions (see `docs/ORIGINAL_GAME_AUDIT.md` §12 and `ARCHITECTURE.md` §16):
 - Asset/music/SFX licensing.
@@ -278,7 +288,7 @@ Do not modify the repository copy for experiments. Copy it to `/tmp` first.
 - Never commit or print secrets.
 - Release signing uses GitHub Actions secrets only. See `docs/CI_CD.md`.
 - Do not add analytics, ads, tracking, network permissions or unnecessary Android permissions.
-- Do not execute repository-provided scripts that change package registries or system config. Repository scripts are `tools/validate_original_project.py`, `tool/test_integration.sh` and `tool/verify_apk.sh`; inspect them before running.
+- Do not execute repository-provided scripts that change package registries or system config. Repository scripts are `tools/validate_original_project.py`, `tools/extract_phase1b_assets.py`, `tool/test_integration.sh` and `tool/verify_apk.sh`; inspect them before running.
 
 ## 17. Definition of done for a change
 
@@ -291,3 +301,21 @@ Do not modify the repository copy for experiments. Copy it to `/tmp` first.
 - Documentation is updated.
 - No secrets, build outputs or original files are modified.
 - The change is committed on the correct branch with a clear message.
+
+## 18. Phase 1B implementation notes
+
+Implemented:
+- Rust `sim/player.rs`: original speed (85 px/s), acceleration/friction (850 px/s²), vertical input halving, dash speed (318.75 px/s), dash decay (552.5 px/s²), 0.5 s dash, 2 s recharge, pickup radius, floor-fall respawn.
+- Rust `sim/room.rs`: diamond floor test with a 6 px margin matching the original floor capsule; floor tiles and dash pickups come from `assets/game/intro_room.json`.
+- Rust `sim/camera.rs`: 0.4 zoom and velocity lean.
+- Dart `GameAssets`: loads the original player frame order and intro room from JSON, decodes PNGs, uses `FilterQuality.none`.
+- Dart `GameView`: custom Canvas renderer, isometric tile draw order, original background, pickups, player animation and facing.
+- Dart `GamePage`: game loop, pause/resume, keyboard (WASD/arrows, Space, Esc), touch joystick and dash button, lifecycle pause.
+- Asset extraction: `tools/extract_phase1b_assets.py` produced 46 player frames, 75 floor tiles and 2 dash pickups without editing `original-godot/`.
+
+Known Phase 1B limitations:
+- No audio, sword, combat, enemies, waves, shops or HUD health/currency yet.
+- Camera shake is carried in the snapshot but has no gameplay source yet.
+- The room is a static extract; section transitions are not implemented.
+- Android runtime verification still requires a physical device or KVM runner.
+- The floor test is analytic, not a full physics engine; revisit when sword/enemy collision arrives.

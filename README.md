@@ -6,9 +6,9 @@ This repository is a preservation port of the original Godot 3.5 game recovered 
 
 ## Status
 
-**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Signed release `v0.1.0` — published. Phase 1B — player vertical slice — not started.**
+**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Phase 1B — player vertical slice / first playable build — implemented and locally validated. Signed release `v0.1.0` — published (it predates gameplay).**
 
-The repository now contains a real Flutter application shell, a real Rust `monolith_core`, generated `flutter_rust_bridge` bindings, real tests, debug/release APK build paths, and GitHub Actions CI/release workflows. There is no gameplay yet: the app is a foundation shell with diagnostics and settings, not a playable game.
+The repository now contains a real Flutter application, a real Rust `monolith_core`, generated `flutter_rust_bridge` bindings, a playable intro-chamber slice, real tests, debug/release APK build paths, and GitHub Actions CI/release workflows. The slice has original player movement, dash, dash pickups, camera follow, pause, touch and keyboard controls. Combat, enemies, audio and progression are not implemented yet.
 
 ## Documentation
 
@@ -29,7 +29,7 @@ Read in this order:
 ```
 recovered-project.zip   canonical original Godot project (read-only)
 original-godot/         extracted, byte-for-byte reference copy (read-only)
-app/                    Flutter application shell
+app/                    Flutter application and playable intro chamber
 rust/                   Rust workspace with monolith_core
 tool/                   boundary integration and APK verification scripts
 docs/                   audit, testing, CI/CD
@@ -85,8 +85,9 @@ The recovered project contains no license or attribution file. The art, music an
 
 ## Current limitations
 
-- No gameplay exists: no player, sword, enemies, waves, shops, renderer, audio or touch controls.
+- The playable slice has movement, dash, pickups, camera and pause only. It has no sword, combat, enemies, waves, shops, audio or health/currency HUD.
+- Android runtime validation is manual and has not passed; the hosted software-emulated run booted but failed at `adb install`. A physical device or KVM runner is required before Phase 1B acceptance.
 - The launcher icon is still the Flutter default.
-- Android emulator runtime validation is manual and has not passed; the hosted software-emulated run booted but failed at `adb install`. A physical device is required before Phase 1B.
+- The published `v0.1.0` APK predates the playable slice; a new release tag is required to distribute gameplay.
 - The release workflow publishes a universal APK, not an Android App Bundle; Play Store work remains.
 - The original game has known defects (coin leak, health-upgrade mismatch, unreachable intro gate, no restart, no ending). These are documented in the audit and require decisions before implementation.

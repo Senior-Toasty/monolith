@@ -127,3 +127,116 @@ class _DashButtonState extends State<DashButton> {
     );
   }
 }
+
+class AttackButton extends StatefulWidget {
+  const AttackButton({
+    super.key,
+    required this.onPressed,
+    required this.onReleased,
+  });
+
+  final VoidCallback onPressed;
+  final VoidCallback onReleased;
+
+  @override
+  State<AttackButton> createState() => _AttackButtonState();
+}
+
+class _AttackButtonState extends State<AttackButton> {
+  bool _pressed = false;
+
+  void _down() {
+    setState(() => _pressed = true);
+    widget.onPressed();
+  }
+
+  void _up() {
+    setState(() => _pressed = false);
+    widget.onReleased();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Attack',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _down(),
+        onTapUp: (_) => _up(),
+        onTapCancel: _up,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 80),
+          width: 118,
+          height: 118,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: _pressed ? 0.34 : 0.16),
+            border: Border.all(
+              color: const Color(0xFFFFD166).withValues(alpha: 0.85),
+              width: 2,
+            ),
+          ),
+          child: const Center(
+            child: Text(
+              'ATTACK',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.4,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ActionButton extends StatelessWidget {
+  const ActionButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.width = 104,
+    this.height = 48,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => onPressed(),
+        child: Container(
+          width: width,
+          height: height,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: const Color(0xFF9BE7D4).withValues(alpha: 0.8),
+              width: 2,
+            ),
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

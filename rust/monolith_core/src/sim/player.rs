@@ -1,4 +1,5 @@
 use crate::api::core::{DashPickupSnapshot, InputFrame, PlayerAnimation, PlayerSnapshot};
+use crate::sim::math::Vec2;
 
 const PLAYER_SPEED: f64 = 85.0;
 const PLAYER_ACCELERATION: f64 = PLAYER_SPEED * 10.0;
@@ -10,67 +11,9 @@ const DASH_RECHARGE_SECONDS: f64 = 2.0;
 const DASH_PICKUP_RADIUS: f64 = 12.0;
 const FALL_RESPAWN_SECONDS: f64 = 0.2;
 const FOOT_OFFSET_Y: f64 = 10.0;
-
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub(crate) struct Vec2 {
-    pub x: f64,
-    pub y: f64,
-}
-
-impl Vec2 {
-    const ZERO: Self = Self { x: 0.0, y: 0.0 };
-
-    fn new(x: f64, y: f64) -> Self {
-        Self { x, y }
-    }
-
-    fn length(self) -> f64 {
-        self.x.hypot(self.y)
-    }
-
-    fn normalized(self) -> Self {
-        let length = self.length();
-        if length <= f64::EPSILON {
-            Self::ZERO
-        } else {
-            Self::new(self.x / length, self.y / length)
-        }
-    }
-
-    fn move_toward(self, target: Self, max_delta: f64) -> Self {
-        let delta = target - self;
-        let distance = delta.length();
-        if distance <= max_delta || distance <= f64::EPSILON {
-            target
-        } else {
-            self + delta * (max_delta / distance)
-        }
-    }
-}
-
-impl std::ops::Add for Vec2 {
-    type Output = Self;
-
-    fn add(self, rhs: Self) -> Self::Output {
-        Self::new(self.x + rhs.x, self.y + rhs.y)
-    }
-}
-
-impl std::ops::Sub for Vec2 {
-    type Output = Self;
-
-    fn sub(self, rhs: Self) -> Self::Output {
-        Self::new(self.x - rhs.x, self.y - rhs.y)
-    }
-}
-
-impl std::ops::Mul<f64> for Vec2 {
-    type Output = Self;
-
-    fn mul(self, rhs: f64) -> Self::Output {
-        Self::new(self.x * rhs, self.y * rhs)
-    }
-}
+const MAX_HEALTH: i32 = 3;
+const INVULNERABLE_SECONDS: f64 = 2.0;
+const SWING_DECAY: f64 = 500.0;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct PickupState {
@@ -118,6 +61,15 @@ pub(crate) struct Player {
     pub on_floor: bool,
     pub falling: bool,
     pub falls: u32,
+    pub health: i32,
+    pub max_health: i32,
+    pub invulnerable_seconds: f64,
+    pub dead: bool,
+    pub can_cleanse: bool,
+    pub cleanse_target: Option<u32>,
+    pub swinging: bool,
+    pub swing_direction: Vec2,
+    pub swing_speed: f64,
     animation: PlayerAnimation,
     animation_time: f64,
     dash_time: f64,
@@ -140,6 +92,15 @@ impl Player {
             on_floor: true,
             falling: false,
             falls: 0,
+            health: MAX_HEALTH,
+            max_health: MAX_HEALTH,
+            invulnerable_seconds: 0.0,
+            dead: false,
+            can_cleanse: false,
+            cleanse_target: None,
+            swinging: false,
+            swing_direction: Vec2::ZERO,
+            swing_speed: 0.0,
             animation: PlayerAnimation::Idle,
             animation_time: 0.0,
             dash_time: 0.0,
@@ -162,6 +123,32 @@ impl Player {
         self.animation_time
     }
 
+    pub fn tick_status(&mut self, dt: f64) {
+        self.invulnerable_seconds = (self.invulnerable_seconds - dt).max(0.0);
+    }
+
+    pub fn take_damage(&mut self, amount: i32) -> bool {
+        if self.dead || self.invulnerable_seconds > 0.0 || self.dashing {
+            return false;
+        }
+        self.health = (self.health - amount.max(0)).max(0);
+        self.invulnerable_seconds = INVULNERABLE_SECONDS;
+        if self.health == 0 {
+            self.dead = true;
+            self.velocity = Vec2::ZERO;
+            self.dashing = false;
+            self.swinging = false;
+            self.set_animation(PlayerAnimation::Idle);
+        }
+        true
+    }
+
+    pub fn start_swing(&mut self, direction: Vec2, speed: f64) {
+        self.swinging = true;
+        self.swing_direction = direction.normalized();
+        self.swing_speed = speed;
+    }
+
     pub fn step(
         &mut self,
         input: InputFrame,
@@ -169,6 +156,14 @@ impl Player {
         contains_floor: impl Fn(f64, f64) -> bool,
         pickups: &mut [PickupState],
     ) {
+        self.tick_status(dt);
+
+        if self.dead {
+            self.velocity = Vec2::ZERO;
+            self.set_animation(PlayerAnimation::Idle);
+            return;
+        }
+
         self.recharge(dt);
 
         if self.falling {
@@ -181,6 +176,20 @@ impl Player {
                 self.falls = self.falls.saturating_add(1);
                 self.set_animation(PlayerAnimation::Idle);
             }
+            return;
+        }
+
+        if self.swinging {
+            self.velocity = self
+                .velocity
+                .move_toward(self.swing_direction * self.swing_speed, 100.0);
+            self.position = self.position + self.velocity * dt;
+            self.swing_speed = (self.swing_speed - SWING_DECAY * dt).max(0.0);
+            self.on_floor = contains_floor(self.position.x, self.position.y + FOOT_OFFSET_Y);
+            if self.on_floor {
+                self.last_safe = self.position;
+            }
+            self.set_animation(PlayerAnimation::Idle);
             return;
         }
 
@@ -313,6 +322,12 @@ impl Player {
             on_floor: self.on_floor,
             falling: self.falling,
             falls: self.falls,
+            health: self.health,
+            max_health: self.max_health,
+            invulnerable: self.invulnerable_seconds > 0.0,
+            dead: self.dead,
+            can_cleanse: self.can_cleanse,
+            swinging: self.swinging,
         }
     }
 }
@@ -332,6 +347,10 @@ mod tests {
             dash_pressed: false,
             aim_x: 0.0,
             aim_y: 0.0,
+            attack_pressed: false,
+            attack_held: false,
+            cleanse_pressed: false,
+            return_sword_pressed: false,
         }
     }
 
@@ -440,5 +459,48 @@ mod tests {
         assert!(!player.falling);
         assert_eq!(player.falls, 1);
         assert_eq!(player.position, Vec2::ZERO);
+    }
+
+    #[test]
+    fn health_starts_at_three_and_invulnerability_blocks_repeated_hits() {
+        let mut player = Player::new(0.0, 0.0);
+        assert_eq!(player.health, 3);
+
+        assert!(player.take_damage(1));
+        assert_eq!(player.health, 2);
+        assert!(!player.take_damage(1));
+        assert_eq!(player.health, 2);
+
+        for _ in 0..121 {
+            player.tick_status(1.0 / 60.0);
+        }
+        assert!(player.take_damage(1));
+        assert_eq!(player.health, 1);
+    }
+
+    #[test]
+    fn death_stops_the_player_and_reports_it_in_the_snapshot() {
+        let mut player = Player::new(0.0, 0.0);
+        player.take_damage(3);
+        assert!(player.dead);
+        assert_eq!(player.health, 0);
+
+        player.step(input(1.0, 0.0), 1.0 / 60.0, flat_room, &mut []);
+        assert_eq!(player.velocity, Vec2::ZERO);
+        assert!(player.snapshot().dead);
+    }
+
+    #[test]
+    fn dash_blocks_damage_and_swing_uses_the_original_lunge_decay() {
+        let mut player = Player::new(0.0, 0.0);
+        player.dashing = true;
+        assert!(!player.take_damage(1));
+        player.dashing = false;
+
+        player.start_swing(Vec2::new(1.0, 0.0), 50.0);
+        player.step(input(0.0, 0.0), 1.0 / 60.0, flat_room, &mut []);
+        assert!(player.swinging);
+        assert!(player.velocity.x > 0.0);
+        assert!(player.swing_speed < 50.0);
     }
 }

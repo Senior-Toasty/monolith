@@ -8,16 +8,6 @@ pub(crate) const FLOOR_MARGIN_X: f64 = 6.0;
 pub(crate) const FLOOR_MARGIN_Y: f64 = 6.0;
 
 impl RoomDefinition {
-    pub fn empty() -> Self {
-        Self {
-            name: String::new(),
-            spawn_x: 0.0,
-            spawn_y: 0.0,
-            tiles: Vec::new(),
-            dash_pickups: Vec::new(),
-        }
-    }
-
     pub fn contains_floor(&self, x: f64, y: f64) -> bool {
         self.tiles.iter().any(|tile| {
             let dx = (x - tile.x).abs() / (TILE_HALF_WIDTH + FLOOR_MARGIN_X);
@@ -40,6 +30,18 @@ mod tests {
             spawn_y: 0.0,
             tiles: vec![RoomTile { x: 0.0, y: 0.0 }],
             dash_pickups: Vec::new(),
+            sword: crate::api::core::SwordDefinition {
+                x: 0.0,
+                y: 0.0,
+                pickup_radius: 5.0,
+            },
+            shrines: Vec::new(),
+            shrine_interaction: crate::api::core::ShrineInteraction {
+                offset_x: 0.0,
+                offset_y: 15.0,
+                radius: 27.0,
+            },
+            enemies: Vec::new(),
         };
 
         assert!(room.contains_floor(0.0, 0.0));

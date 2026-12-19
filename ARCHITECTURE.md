@@ -1,6 +1,6 @@
 # Monolith — Architecture
 
-Status: Phase 1B implemented. The Flutter application shell, Rust core foundation, FRB gameplay boundary, Android build, CI and the first playable intro-chamber slice exist. Combat, enemies, audio and progression are not implemented. This document is both a decision record and a description of the current implementation.
+Status: Phase 2 implemented. The Flutter application shell, Rust core foundation, FRB gameplay boundary, Android build, CI, the playable intro chamber, sword pickup, three-hit combo, a stationary Mumford target, cleansing shrines, coins, health/damage and the health/dash/currency HUD exist. Mumford AI, hazards, waves, sections, shops, audio and progression are not implemented. This document is both a decision record and a description of the current implementation.
 
 Source of truth for original behaviour: [`docs/ORIGINAL_GAME_AUDIT.md`](docs/ORIGINAL_GAME_AUDIT.md).
 
@@ -131,7 +131,7 @@ recovered-project.zip             canonical original archive
 
 The exact layout may evolve in Phase 1B, but the boundary must not: gameplay rules live in Rust, presentation lives in Dart.
 
-### 3.2 Phase 1B implementation status
+### 3.2 Current implementation layout
 
 The following exists and is verified:
 
@@ -154,19 +154,43 @@ rust/
   monolith_core/src/api/core.rs       public API, snapshots and gameplay tests
   monolith_core/src/error.rs          stable CoreError codes
   monolith_core/src/sim/clock.rs      fixed-step clock and per-step callback
-  monolith_core/src/sim/player.rs     player movement, dash, pickups, fall
+  monolith_core/src/sim/player.rs     player movement, dash, pickups, fall, health
   monolith_core/src/sim/room.rs       analytic diamond floor test
   monolith_core/src/sim/camera.rs     follow, zoom and lean
+  monolith_core/src/sim/sword.rs      sword pickup, combo, slash, cleanse
+  monolith_core/src/sim/shrine.rs     shrine interaction, progress, reward
+  monolith_core/src/sim/enemy.rs      stationary Mumford hurtbox and death
+  monolith_core/src/sim/coin.rs       coin attraction, pickup and fade
+  monolith_core/src/sim/collision.rs  slash polygon/circle overlap
+  monolith_core/src/sim/math.rs       Vec2 math
   monolith_core/src/frb_generated.rs  generated bridge (do not edit)
 tools/
-  extract_phase1b_assets.py           reproducible original-asset extraction
+  extract_game_assets.py              reproducible original-asset extraction
   validate_original_project.py        original ZIP/reference validation
 tool/
   test_integration.sh                 host Rust library + Dart boundary tests
   verify_apk.sh                       APK ABI, package, label and version checks
 ```
 
-What is deliberately absent: sword, combat, enemies, waves, sections, shops, audio, currency and health HUD. The home page labels the slice honestly; there are no fake gameplay buttons.
+### 3.3 Phase 2 implementation status
+
+Phase 2 extends the slice with the first complete combat loop:
+
+```
+rust/monolith_core/src/sim/sword.rs     pickup, idle follow, combo, slash, cleanse
+rust/monolith_core/src/sim/shrine.rs    interaction, flight/plunge, progress, reward
+rust/monolith_core/src/sim/enemy.rs     stationary Mumford hurtbox, damage, death fade
+rust/monolith_core/src/sim/coin.rs      attraction, pickup, currency, fade
+rust/monolith_core/src/sim/collision.rs real slash polygons and circle overlap
+rust/monolith_core/src/sim/math.rs      Vec2 math shared by simulation systems
+app/lib/src/game/game_assets.dart       combat manifest, sword/slash/enemy/shrine/HUD assets
+app/lib/src/game/game_view.dart         sword, slash, Mumford, shrine, coin, cleanse-effect rendering
+app/lib/src/features/game/game_page.dart HUD, attack/cleanse/return controls, game-over overlay
+```
+
+The original sword tuning is preserved: 32 px sprite, idle follow/bob/lean, three attack variants with 0.2 s, 0.2 s and 0.4 s recovery, lunge decay, slash spawn offsets and rotations, 1 damage per hit, Mumford's 5 health, shrine interaction offset `(0, 15)` and radius 27, cleanse 2000 units at 91 units/s, and one coin reward. The stationary target is the real Mumford hurtbox from `mumford.tscn`; its AI is intentionally out of scope until Phase 3.
+
+What is deliberately absent: Mumford AI and attacks, spear hazards, waves, sections, shops, audio playback, progression and run saves. There are no fake gameplay buttons: the attack button appears only after the sword is owned, the cleanse button only when a shrine is in range, and the return button only while cleansing.
 
 ## 4. Responsibility split
 
@@ -178,10 +202,10 @@ What is deliberately absent: sword, combat, enemies, waves, sections, shops, aud
 | Combat math and damage | Rust | Rules must be testable without rendering |
 | Enemy AI and state machines | Rust | Same |
 | Waves, section progression, shops, upgrades | Rust | Same |
-| Collision queries | Rust (analytic Phase 1B; Rapier2D when needed) | Shared by all gameplay systems |
+| Collision queries | Rust (analytic Phase 2; Rapier2D when needed) | Shared by all gameplay systems |
 | Camera state (centre, zoom, shake) | Rust | Gameplay-driven feel; snapshot to Dart |
 | Rendering, draw order, sprite atlases | Dart | Flutter Canvas; no simulation rules |
-| Animation frame selection | Dart, from Rust `AnimId` + `anim_time` | Presentation concern |
+| Animation frame selection | Dart, from Rust animation enum + `animation_time` | Presentation concern |
 | Particles and cosmetic effects | Dart | Thousands of particles must not cross the FFI boundary |
 | Audio playback, stem mixing | Dart | Platform audio; Rust emits audio/mood events |
 | Haptics | Dart | Platform service |
@@ -292,29 +316,23 @@ The implemented gameplay API is `GameCore.tick(InputFrame, deltaSeconds) -> Game
 
 ### 5.3 Input frame
 
+The implemented `InputFrame` is a typed FRB struct:
+
 ```text
 InputFrame {
-  dt_seconds: f32          // clamped by Dart, e.g. 0..0.05
-  move_x: f32              // -1..1 raw axis
-  move_y: f32              // -1..1 raw axis; Rust applies the original /2
-  aim_x: f32               // -1..1 normalised aim direction
-  aim_y: f32               // -1..1 normalised aim direction
-  held: u32                // attack held, etc.
-  pressed: u32             // edge-triggered bits since last tick
-  released: u32            // edge-triggered bits since last tick
+  move_x: f64
+  move_y: f64              // raw axis; Rust applies the original /2
+  dash_pressed: bool
+  aim_x: f64               // last nonzero movement direction, normalised
+  aim_y: f64
+  attack_pressed: bool     // edge, consumed once
+  attack_held: bool        // held; drives the original auto-combo queue
+  cleanse_pressed: bool    // edge
+  return_sword_pressed: bool // edge
 }
 ```
 
-Button bits (shared enum, not raw numbers in Dart):
-- `ATTACK`
-- `DASH`
-- `CLEANSE`
-- `RETURN_SWORD`
-- `PAUSE`
-- `INTERACT` (reserved for shop/UI; gameplay does not need it)
-- `DEBUG_SPAWN` (development builds only; never player-facing)
-
-Dart latches `pressed`/`released` between ticks so a tap is never lost when a display frame contains zero or multiple fixed steps. Rust consumes edges once.
+The earlier bitfield sketch was not implemented because typed booleans are clearer across FRB and have no measurable cost at this scale. Dart latches edge-triggered actions between ticks so a tap is not lost when a display frame contains zero or multiple fixed steps. Rust consumes edges once. Aim uses the last nonzero movement direction on touch; mouse/controller aim remains future work.
 
 Aim:
 - Mouse: Dart converts pointer position to world coordinates using the camera from the last snapshot, then computes a normalised direction from the player.
@@ -323,47 +341,27 @@ Aim:
 
 ### 5.4 Render snapshot
 
-The snapshot is a complete, self-contained view of the simulation for one render frame. It contains no asset paths and no Flutter types.
+The snapshot is a complete, self-contained view of the simulation for one render frame. It contains no asset paths and no Flutter types. The implemented `GameSnapshot` is:
 
 ```text
-RenderSnapshot {
-  version: u32
+GameSnapshot {
+  api_version: u32
   tick: u64
-  sim_time: f32
-  interpolation_alpha: f32
-
-  player: PlayerView
-  sword: SwordView
-  enemies: Vec<EnemyView>
-  projectiles: Vec<ProjectileView>
-  pickups: Vec<PickupView>
-  interactables: Vec<InteractableView>   // shrines, shops, next-level buttons
-  camera: CameraView
-  hud: HudView
-  flow: FlowView
-  events: Vec<GameEvent>
+  paused: bool
+  room_loaded: bool
+  player: PlayerSnapshot
+  camera: CameraSnapshot
+  pickups: Vec<DashPickupSnapshot>
+  sword: SwordSnapshot
+  slashes: Vec<SlashSnapshot>
+  enemies: Vec<EnemySnapshot>
+  shrines: Vec<ShrineSnapshot>
+  coins: Vec<CoinSnapshot>
+  hud: HudSnapshot
 }
 ```
 
-View structs carry stable IDs, positions, velocities where needed, facing, `AnimId`, `anim_time`, health, state enums and flags. `AnimId` is a shared enum (e.g., `PlayerIdle`, `PlayerWalk`, `PlayerDash`, `MumfordAttack`, `Slash0`, `Slash1`, `Slash2`, `Cleanse`, `SpearFall`). Rust never knows frame counts or file names.
-
-`GameEvent` examples:
-- `SwordSwing { combo }`
-- `SwordHit { position, strength }`
-- `PlayerHurt { amount }`
-- `PlayerFall`
-- `PlayerDeath`
-- `EnemyHit { id, position }`
-- `EnemyDeath { position }`
-- `SpearLand { position }`
-- `CleanseProgress { id, ratio }`
-- `CleanseComplete { position }`
-- `Purchase { kind }`
-- `SectionTransition { from, to }`
-- `ShopOpened` / `ShopClosed`
-- `GameOver`
-
-Dart maps events to SFX, haptics, VFX and UI. Events are drained per tick; Rust does not replay them.
+View structs carry stable IDs, positions, facing, animation enum + time, health, state enums and flags. Rust never knows frame counts or file names; Dart selects frames from the animation clips. The separate `GameEvent` stream sketched in Phase 0 is not implemented yet. Phase 2 presentation feedback (camera shake, hit flash, cleanse effect) is derived from snapshot state instead, which avoids an extra boundary channel. Audio/haptics events are Phase 5 work.
 
 ### 5.5 State transfer format and performance
 
@@ -401,37 +399,40 @@ If the measured tick budget is exceeded, move the Rust simulation to a dedicated
 
 ### 6.1 Entities and data layout
 
-Start with plain structs and vectors, not a full ECS:
+Start with plain structs and vectors, not a full ECS. The current implementation is:
 
 - `Player`
 - `Sword`
-- `Vec<Enemy>`
-- `Vec<Projectile>`
-- `Vec<Pickup>`
-- `Vec<Interactable>` (shrine, shop, next-level button)
-- `Vec<EffectEvent>` (transient, drained into snapshot events)
-- `Section` (tiles, spawn positions, transition data, mood/audio config)
-- `RunState` (health, currency, prices, upgrades, dashes, section id, dead/paused flags)
+- `Vec<Mumford>` (currently stationary targets)
+- `Vec<Shrine>`
+- `Vec<Coin>`
+- `Vec<Slash>`
+- `Vec<PickupState>` (dash pickups)
+- `RoomDefinition` (tiles, spawn, sword, shrines, interaction radius, enemies)
+- `GameCore` (health, currency, cleanse power, hit-stop, pause, room-loaded flags)
+
+`Vec<Projectile>`, shops, sections and run upgrades remain future work. Why not ECS: the entity count is small (≤25 enemies, ≤75 projectiles), the systems are tightly coupled to a single game, and an ECS would add complexity without a measurable benefit. Revisit only if profiling or content growth demands it.
 
 Why not ECS: the entity count is small (≤25 enemies, ≤75 projectiles), the systems are tightly coupled to a single game, and an ECS would add complexity without a measurable benefit. Revisit only if profiling or content growth demands it.
 
 ### 6.2 Collision
 
-Use `rapier2d` with `f32` for collision and the kinematic character controller.
+Phase 2 uses analytic collision, not Rapier2D:
 
-- Player and enemies are kinematic capsules.
-- Tile floors are static convex polygons (diamonds from the original `test_tile.tscn`).
-- Walls and dynamic tile edges are static/kinematic colliders.
-- Sword slashes and spear damage are sensors queried against the appropriate groups.
-- Collision groups mirror the original layers: player, walls, player hurt, object hurt, tile wall, floor check, cleansing.
-- The player's small body vs larger hurtbox is preserved as two shapes.
+- Floor membership is an exact diamond test with the original 6 px margin and the player foot offset of 10 px.
+- Sword slashes use the original polygon vertices, scaled and rotated by the attack variant, and are tested against the Mumford hurt circle.
+- Player and enemy bodies are circles for overlap tests; the player's small body and larger hurtbox remain separate values.
+- Coin attraction uses a distance threshold and a constant 120 px/s home speed.
+- No physics engine dependency was added.
 
-Why Rapier2D: robust capsule/polygon queries, sensors, and a character controller; avoids writing and debugging a custom swept-collision solver. The original Godot `move_and_slide` behaviour will not be bit-identical; tune to preserve feel.
+Why analytic: the Phase 2 shapes are a diamond floor, three slash polygons and circles. An analytic test is smaller, deterministic, dependency-free and directly testable against the original scene numbers. The original Godot `Area2D` overlap semantics are approximated by the same polygon/circle geometry.
+
+Rapier2D remains a candidate for Phase 3, when moving enemies, spears and swept collisions may justify a solver. If it is introduced, the tuning and the boundary snapshot must not change.
 
 Alternatives:
-- Custom AABB/diamond collision: simpler for this game, but the isometric diamond floors, ledge walls and sensors make a real solver worthwhile.
-- `parry2d` only: good shapes/queries, but we would still write the character controller and sensor bookkeeping.
-- No physics crate, pure manual math: rejected as unnecessary risk.
+- Rapier2D now: robust, but adds a large dependency and tuning surface before it is needed.
+- `parry2d` only: good shapes/queries, but we would still write the controller and sensor bookkeeping.
+- No physics crate, pure manual math: chosen for Phase 2.
 
 ### 6.3 Fixed timestep and original frame-rate dependencies
 
@@ -758,8 +759,8 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 Risks:
 - Asset/music/SFX licensing is unconfirmed. Public release is blocked until resolved.
 - Original frame-rate-dependent logic and isometric collision are easy to get subtly wrong.
-- Godot `move_and_slide` vs Rapier character controller will not be bit-identical; tune by feel.
-- Dynamic tile-edge collision may need simplification; validate side-by-side.
+- The analytic diamond floor and slash polygons approximate Godot `Area2D`/capsule semantics; validate side-by-side and keep the original geometry as the source of truth.
+- Moving enemies and spears may justify Rapier2D in Phase 3; do not add it without measured need.
 - Flutter lighting/blend modes may not match Godot's `Light2D` exactly.
 - Seven-stem audio sync on Android needs validation.
 - Touch control design changes the feel; needs playtesting.
@@ -778,7 +779,7 @@ Unresolved decisions (see audit §12 for the full list):
 - Play Store vs sideload.
 - Restart/menu scope.
 
-## 17. What Phase 1A proved, and what Phase 1B proved
+## 17. What Phase 1A, Phase 1B and Phase 2 proved
 
 Phase 1A proved:
 - A Flutter app and Rust crate exist and build.
@@ -798,16 +799,24 @@ Phase 1B proved:
 - No gameplay rules exist in Dart.
 - Documentation is updated with actual commands and results.
 
-Phase 1B still needs:
+Phase 2 proved:
+- The real sword can be picked up and driven through all three combo variants in Rust.
+- Slash polygons damage the real Mumford hurtbox, with hit flash and camera shake.
+- Shrine cleansing completes at the normalized rate and produces one collectable coin.
+- Health, invulnerability, hit-stop, death and game over work through the real boundary.
+- The Flutter renderer draws the sword, slashes, Mumford, shrines, coins and cleanse effect.
+- The HUD, contextual controls and game-over restart use real snapshots only.
+
+Phase 2 still needs:
 - A physical-device or KVM emulator run of the Android integration test.
 - Profile-mode frame-time and memory measurements on a mid-range device.
-- Review and acceptance before Phase 2.
+- Review and acceptance before Phase 3.
 
-## 18. Phase 1B implementation details
+## 18. Phase 1B and Phase 2 implementation details
 
 ### 18.1 Room data
 
-`app/assets/game/intro_room.json` contains the 75 floor-tile centres, the player spawn and the two dash-pickup positions from `intro_section.tscn` and the `test_level.tscn` overrides. `tools/extract_phase1b_assets.py` regenerates it and the player manifest from the original scenes. The extraction is read-only against `original-godot/`.
+`app/assets/game/intro_room.json` contains the 75 floor-tile centres, the player spawn, the two dash-pickup positions, the ground sword, three shrines, the shrine interaction radius and the stationary Mumford target from `intro_section.tscn`, `test_level.tscn` and the original entity scenes. `tools/extract_game_assets.py` regenerates it, the player manifest and `combat_manifest.json` from the original scenes. The extraction is read-only against `original-godot/`.
 
 Rust receives the room through `GameCore.loadRoom(RoomDefinition)`. Dart parses the JSON once and passes the same definition; Rust owns floor and pickup state.
 
@@ -824,13 +833,14 @@ The player uses a point foot at `position.y + 10` for the floor query. `sim/room
 
 ### 18.3 Camera and snapshots
 
-`sim/camera.rs` follows the player at zoom 0.4 with a 32-world-unit velocity lean. `CameraSnapshot` carries `shake_x`/`shake_y` for future combat feedback; no source exists yet.
+`sim/camera.rs` follows the player at zoom 0.4 with a 32-world-unit velocity lean. `CameraSnapshot` carries `shake_x`/`shake_y` and strength; slash hits and player damage add shake in Rust.
 
 `GameSnapshot` is copied across FRB once per display frame:
 - `tick`, `paused`, `room_loaded`.
-- `PlayerSnapshot`: position, velocity, facing, animation, animation time, dash charges/max, floor/fall state.
+- `PlayerSnapshot`: position, velocity, facing, animation, animation time, dash charges/max, floor/fall, health, invulnerability, cleanse prompt and swing state.
 - `CameraSnapshot`: x, y, zoom, shake.
 - `DashPickupSnapshot`: id, position, collected.
+- `SwordSnapshot`, `SlashSnapshot`, `EnemySnapshot`, `ShrineSnapshot`, `CoinSnapshot` and `HudSnapshot` for the Phase 2 combat loop.
 
 ### 18.4 Rendering and input
 
@@ -841,12 +851,15 @@ Dart renders with a single `CustomPaint`:
 - Player frame selected from the manifest; horizontal flip for facing.
 - `FilterQuality.none`, `isAntiAlias: false`, `CanvasModulate`-equivalent tint over the world.
 
-Input is mapped to one `InputFrame`: keyboard WASD/arrows, Space dash, Esc pause; touch joystick and dash button. The game page owns a `Ticker`, clamps delta to 250 ms and calls Rust. Pause stops the ticker and sets Rust paused; resume restarts it.
+Input is mapped to one `InputFrame`: keyboard WASD/arrows, Space dash, J attack, F cleanse, R return, Esc pause; touch joystick, dash, attack, cleanse and return buttons. The game page owns a `Ticker`, clamps delta to 250 ms and calls Rust. Pause stops the ticker and sets Rust paused; resume restarts it. Game over stops the ticker and offers a real reset.
 
 ### 18.5 Deliberate deviations
 
 - The original `floor_area` capsule is approximated by a point plus 6 px margin.
 - The original camera `offset_h/v` (2% of viewport) is approximated by a 32-world-unit lean.
+- The original coin leak is fixed: the coin fades and is freed without waiting for a missing audio stream.
+- Cleanse progress is normalized to 91 units/s at 60 Hz instead of depending on render frame rate.
+- The stationary Mumford keeps the original hurt circle and health but has no AI until Phase 3.
 - The original dash animation completion drives dash end; Phase 1B uses the 0.5 s animation duration explicitly.
 - Fall respawn updates the last safe position while walking, rather than only at dash start; this is more forgiving and avoids respawning at the initial spawn after a long walk.
 - No audio, sword, combat or health yet; those remain Phase 2/3 work.

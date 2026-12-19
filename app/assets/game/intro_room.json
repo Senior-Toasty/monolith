@@ -317,5 +317,43 @@
       "x": -535.0,
       "y": 328.0
     }
+  ],
+  "sword": {
+    "x": -222.0,
+    "y": 44.0,
+    "pickupRadius": 5.00001
+  },
+  "shrines": [
+    {
+      "x": -64.0,
+      "y": -6.0
+    },
+    {
+      "x": -476.0,
+      "y": 620.0
+    },
+    {
+      "x": -688.0,
+      "y": 355.0
+    }
+  ],
+  "shrineInteraction": {
+    "offsetX": 0.0,
+    "offsetY": 15.0,
+    "radius": 27.0
+  },
+  "enemies": [
+    {
+      "type": "mumford",
+      "x": -337.0,
+      "y": 198.0,
+      "maxHealth": 5,
+      "bodyOffsetX": 5.0,
+      "bodyOffsetY": 10.0,
+      "bodyRadius": 3.0,
+      "hurtOffsetX": 5.0,
+      "hurtOffsetY": 3.0,
+      "hurtRadius": 7.0
+    }
   ]
 }

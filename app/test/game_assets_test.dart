@@ -65,6 +65,12 @@ void main() {
         onFloor: true,
         falling: false,
         falls: 0,
+        health: 3,
+        maxHealth: 3,
+        invulnerable: false,
+        dead: false,
+        canCleanse: false,
+        swinging: false,
       ),
       camera: const CameraSnapshot(
         x: -607,
@@ -72,8 +78,42 @@ void main() {
         zoom: 0.4,
         shakeX: 0,
         shakeY: 0,
+        shakeStrength: 0,
       ),
       pickups: const [],
+      sword: const SwordSnapshot(
+        owned: false,
+        state: SwordState.unarmed,
+        x: -222,
+        y: 44,
+        rotation: 0,
+        animation: SwordAnimation.idle,
+        animationTime: 0,
+        comboIndex: -1,
+        currentlyAttacking: false,
+        queueAttack: false,
+        cleansing: false,
+        cleanseEffect: false,
+        cleanseProgress: 0,
+        cleanseMax: 2000,
+      ),
+      slashes: const [],
+      enemies: const [],
+      shrines: const [],
+      coins: const [],
+      hud: const HudSnapshot(
+        health: 3,
+        maxHealth: 3,
+        currency: 0,
+        dashCharges: 0,
+        maxDashes: 0,
+        swordOwned: false,
+        canCleanse: false,
+        cleanseProgress: 0,
+        cleanseMax: 2000,
+        dead: false,
+        hitStop: false,
+      ),
     );
 
     await tester.pumpWidget(
@@ -93,10 +133,140 @@ void main() {
     expect(assets.room.spawnY, 391);
     expect(assets.room.tiles.length, 75);
     expect(assets.room.dashPickups.length, 2);
+    expect(assets.room.sword.x, -222);
+    expect(assets.room.sword.y, 44);
+    expect(assets.room.shrines, hasLength(3));
+    expect(assets.room.enemies, hasLength(1));
+    expect(assets.room.enemies.first.maxHealth, 5);
+    expect(assets.room.enemies.first.hurtRadius, 7);
+    expect(assets.room.shrineInteraction.radius, 27);
+    expect(assets.swordAnimations[SwordAnimation.cleanse]!.frames.length, 6);
+    expect(assets.slashAnimations[0]!.frames.length, 6);
+    expect(assets.slashAnimations[1]!.frames.length, 7);
+    expect(assets.slashAnimations[2]!.frames.length, 7);
+    expect(assets.mumfordIdle!.frames.length, 16);
+    expect(assets.cleanseEffect!.frames.length, 9);
     expect(assets.animations[PlayerAnimation.idle]!.frames.length, 16);
     expect(assets.animations[PlayerAnimation.walk]!.frames.length, 10);
     expect(assets.animations[PlayerAnimation.dash]!.frames.length, 10);
     expect(assets.background, isNotNull);
     expect(assets.tileTop, isNotNull);
+  });
+
+  testWidgets('the renderer paints sword, slash, Mumford, shrine and coin', (
+    tester,
+  ) async {
+    final assets = (await tester.runAsync(GameAssets.load))!;
+    final room = assets.room;
+    final snapshot = GameSnapshot(
+      apiVersion: 1,
+      tick: BigInt.from(60),
+      paused: false,
+      roomLoaded: true,
+      player: PlayerSnapshot(
+        x: room.sword.x,
+        y: room.sword.y,
+        velocityX: 0,
+        velocityY: 0,
+        facing: 1,
+        animation: PlayerAnimation.idle,
+        animationTime: 0.5,
+        dashing: false,
+        dashCharges: 1,
+        maxDashes: 1,
+        onFloor: true,
+        falling: false,
+        falls: 0,
+        health: 2,
+        maxHealth: 3,
+        invulnerable: true,
+        dead: false,
+        canCleanse: true,
+        swinging: false,
+      ),
+      camera: CameraSnapshot(
+        x: room.sword.x,
+        y: room.sword.y,
+        zoom: 0.4,
+        shakeX: 2,
+        shakeY: -2,
+        shakeStrength: 4,
+      ),
+      pickups: const [],
+      sword: SwordSnapshot(
+        owned: true,
+        state: SwordState.attacking,
+        x: room.sword.x,
+        y: room.sword.y,
+        rotation: 0.4,
+        animation: SwordAnimation.cleanse,
+        animationTime: 0.3,
+        comboIndex: 1,
+        currentlyAttacking: true,
+        queueAttack: false,
+        cleansing: false,
+        cleanseEffect: true,
+        cleanseProgress: 0,
+        cleanseMax: 2000,
+      ),
+      slashes: [
+        SlashSnapshot(
+          active: true,
+          variant: 1,
+          x: room.sword.x + 26,
+          y: room.sword.y,
+          rotation: 0,
+          animationTime: 0.1,
+        ),
+      ],
+      enemies: const [
+        EnemySnapshot(
+          id: 0,
+          x: -337,
+          y: 198,
+          health: 4,
+          maxHealth: 5,
+          state: EnemyState.idle,
+          animationTime: 0.2,
+          hitFlash: true,
+          alpha: 1,
+        ),
+      ],
+      shrines: const [
+        ShrineSnapshot(
+          id: 0,
+          x: -64,
+          y: -6,
+          progress: 500,
+          maxProgress: 2000,
+          state: ShrineState.cleansing,
+          canCleanse: true,
+        ),
+      ],
+      coins: const [
+        CoinSnapshot(id: 0, x: -64, y: 20, collected: false, alpha: 1),
+      ],
+      hud: const HudSnapshot(
+        health: 2,
+        maxHealth: 3,
+        currency: 4,
+        dashCharges: 1,
+        maxDashes: 2,
+        swordOwned: true,
+        canCleanse: true,
+        cleanseProgress: 500,
+        cleanseMax: 2000,
+        dead: false,
+        hitStop: false,
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameView(snapshot: snapshot, assets: assets),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 }

@@ -8,8 +8,8 @@ import '../sim/clock.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `checksum`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `checksum`, `empty`, `step_gameplay`, `update_cleanse_targets`, `update_coins`, `update_shrines`, `update_slashes`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 CoreInfo coreInfo() => RustLib.instance.api.crateApiCoreCoreInfo();
 
@@ -23,16 +23,15 @@ SelfTestReport selfTest({required int iterations}) =>
 abstract class GameCore implements RustOpaqueInterface {
   TickReport advance({required double deltaSeconds});
 
+  bool damagePlayer({required int amount});
+
   GameSnapshot gameSnapshot();
 
   CoreHealth health();
 
   bool isPaused();
 
-  /// Replaces the active room and resets the player, camera and pickups.
-  ///
-  /// Dart loads the original room JSON once and passes the same definition to
-  /// Rust. Rust owns floor and pickup state; Dart only renders it.
+  /// Replaces the active room and resets the run.
   void loadRoom({required RoomDefinition room});
 
   factory GameCore({required BigInt seed}) =>
@@ -55,6 +54,7 @@ class CameraSnapshot {
   final double zoom;
   final double shakeX;
   final double shakeY;
+  final double shakeStrength;
 
   const CameraSnapshot({
     required this.x,
@@ -62,6 +62,7 @@ class CameraSnapshot {
     required this.zoom,
     required this.shakeX,
     required this.shakeY,
+    required this.shakeStrength,
   });
 
   @override
@@ -70,7 +71,8 @@ class CameraSnapshot {
       y.hashCode ^
       zoom.hashCode ^
       shakeX.hashCode ^
-      shakeY.hashCode;
+      shakeY.hashCode ^
+      shakeStrength.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -81,7 +83,43 @@ class CameraSnapshot {
           y == other.y &&
           zoom == other.zoom &&
           shakeX == other.shakeX &&
-          shakeY == other.shakeY;
+          shakeY == other.shakeY &&
+          shakeStrength == other.shakeStrength;
+}
+
+class CoinSnapshot {
+  final int id;
+  final double x;
+  final double y;
+  final bool collected;
+  final double alpha;
+
+  const CoinSnapshot({
+    required this.id,
+    required this.x,
+    required this.y,
+    required this.collected,
+    required this.alpha,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      collected.hashCode ^
+      alpha.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CoinSnapshot &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          x == other.x &&
+          y == other.y &&
+          collected == other.collected &&
+          alpha == other.alpha;
 }
 
 class CoreHealth {
@@ -250,6 +288,114 @@ class EchoReply {
           byteLen == other.byteLen;
 }
 
+class EnemyDefinition {
+  final String kind;
+  final double x;
+  final double y;
+  final double maxHealth;
+  final double bodyOffsetX;
+  final double bodyOffsetY;
+  final double bodyRadius;
+  final double hurtOffsetX;
+  final double hurtOffsetY;
+  final double hurtRadius;
+
+  const EnemyDefinition({
+    required this.kind,
+    required this.x,
+    required this.y,
+    required this.maxHealth,
+    required this.bodyOffsetX,
+    required this.bodyOffsetY,
+    required this.bodyRadius,
+    required this.hurtOffsetX,
+    required this.hurtOffsetY,
+    required this.hurtRadius,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      maxHealth.hashCode ^
+      bodyOffsetX.hashCode ^
+      bodyOffsetY.hashCode ^
+      bodyRadius.hashCode ^
+      hurtOffsetX.hashCode ^
+      hurtOffsetY.hashCode ^
+      hurtRadius.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EnemyDefinition &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          x == other.x &&
+          y == other.y &&
+          maxHealth == other.maxHealth &&
+          bodyOffsetX == other.bodyOffsetX &&
+          bodyOffsetY == other.bodyOffsetY &&
+          bodyRadius == other.bodyRadius &&
+          hurtOffsetX == other.hurtOffsetX &&
+          hurtOffsetY == other.hurtOffsetY &&
+          hurtRadius == other.hurtRadius;
+}
+
+class EnemySnapshot {
+  final int id;
+  final double x;
+  final double y;
+  final double health;
+  final double maxHealth;
+  final EnemyState state;
+  final double animationTime;
+  final bool hitFlash;
+  final double alpha;
+
+  const EnemySnapshot({
+    required this.id,
+    required this.x,
+    required this.y,
+    required this.health,
+    required this.maxHealth,
+    required this.state,
+    required this.animationTime,
+    required this.hitFlash,
+    required this.alpha,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      health.hashCode ^
+      maxHealth.hashCode ^
+      state.hashCode ^
+      animationTime.hashCode ^
+      hitFlash.hashCode ^
+      alpha.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EnemySnapshot &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          x == other.x &&
+          y == other.y &&
+          health == other.health &&
+          maxHealth == other.maxHealth &&
+          state == other.state &&
+          animationTime == other.animationTime &&
+          hitFlash == other.hitFlash &&
+          alpha == other.alpha;
+}
+
+enum EnemyState { idle, dying, dead }
+
 class GameSnapshot {
   final int apiVersion;
   final BigInt tick;
@@ -258,6 +404,12 @@ class GameSnapshot {
   final PlayerSnapshot player;
   final CameraSnapshot camera;
   final List<DashPickupSnapshot> pickups;
+  final SwordSnapshot sword;
+  final List<SlashSnapshot> slashes;
+  final List<EnemySnapshot> enemies;
+  final List<ShrineSnapshot> shrines;
+  final List<CoinSnapshot> coins;
+  final HudSnapshot hud;
 
   const GameSnapshot({
     required this.apiVersion,
@@ -267,6 +419,12 @@ class GameSnapshot {
     required this.player,
     required this.camera,
     required this.pickups,
+    required this.sword,
+    required this.slashes,
+    required this.enemies,
+    required this.shrines,
+    required this.coins,
+    required this.hud,
   });
 
   @override
@@ -277,7 +435,13 @@ class GameSnapshot {
       roomLoaded.hashCode ^
       player.hashCode ^
       camera.hashCode ^
-      pickups.hashCode;
+      pickups.hashCode ^
+      sword.hashCode ^
+      slashes.hashCode ^
+      enemies.hashCode ^
+      shrines.hashCode ^
+      coins.hashCode ^
+      hud.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -290,7 +454,72 @@ class GameSnapshot {
           roomLoaded == other.roomLoaded &&
           player == other.player &&
           camera == other.camera &&
-          pickups == other.pickups;
+          pickups == other.pickups &&
+          sword == other.sword &&
+          slashes == other.slashes &&
+          enemies == other.enemies &&
+          shrines == other.shrines &&
+          coins == other.coins &&
+          hud == other.hud;
+}
+
+class HudSnapshot {
+  final int health;
+  final int maxHealth;
+  final int currency;
+  final int dashCharges;
+  final int maxDashes;
+  final bool swordOwned;
+  final bool canCleanse;
+  final double cleanseProgress;
+  final double cleanseMax;
+  final bool dead;
+  final bool hitStop;
+
+  const HudSnapshot({
+    required this.health,
+    required this.maxHealth,
+    required this.currency,
+    required this.dashCharges,
+    required this.maxDashes,
+    required this.swordOwned,
+    required this.canCleanse,
+    required this.cleanseProgress,
+    required this.cleanseMax,
+    required this.dead,
+    required this.hitStop,
+  });
+
+  @override
+  int get hashCode =>
+      health.hashCode ^
+      maxHealth.hashCode ^
+      currency.hashCode ^
+      dashCharges.hashCode ^
+      maxDashes.hashCode ^
+      swordOwned.hashCode ^
+      canCleanse.hashCode ^
+      cleanseProgress.hashCode ^
+      cleanseMax.hashCode ^
+      dead.hashCode ^
+      hitStop.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HudSnapshot &&
+          runtimeType == other.runtimeType &&
+          health == other.health &&
+          maxHealth == other.maxHealth &&
+          currency == other.currency &&
+          dashCharges == other.dashCharges &&
+          maxDashes == other.maxDashes &&
+          swordOwned == other.swordOwned &&
+          canCleanse == other.canCleanse &&
+          cleanseProgress == other.cleanseProgress &&
+          cleanseMax == other.cleanseMax &&
+          dead == other.dead &&
+          hitStop == other.hitStop;
 }
 
 class InputFrame {
@@ -299,6 +528,10 @@ class InputFrame {
   final bool dashPressed;
   final double aimX;
   final double aimY;
+  final bool attackPressed;
+  final bool attackHeld;
+  final bool cleansePressed;
+  final bool returnSwordPressed;
 
   const InputFrame({
     required this.moveX,
@@ -306,6 +539,10 @@ class InputFrame {
     required this.dashPressed,
     required this.aimX,
     required this.aimY,
+    required this.attackPressed,
+    required this.attackHeld,
+    required this.cleansePressed,
+    required this.returnSwordPressed,
   });
 
   static Future<InputFrame> default_() =>
@@ -317,7 +554,11 @@ class InputFrame {
       moveY.hashCode ^
       dashPressed.hashCode ^
       aimX.hashCode ^
-      aimY.hashCode;
+      aimY.hashCode ^
+      attackPressed.hashCode ^
+      attackHeld.hashCode ^
+      cleansePressed.hashCode ^
+      returnSwordPressed.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -328,7 +569,11 @@ class InputFrame {
           moveY == other.moveY &&
           dashPressed == other.dashPressed &&
           aimX == other.aimX &&
-          aimY == other.aimY;
+          aimY == other.aimY &&
+          attackPressed == other.attackPressed &&
+          attackHeld == other.attackHeld &&
+          cleansePressed == other.cleansePressed &&
+          returnSwordPressed == other.returnSwordPressed;
 }
 
 enum PlayerAnimation { idle, walk, dash }
@@ -347,6 +592,12 @@ class PlayerSnapshot {
   final bool onFloor;
   final bool falling;
   final int falls;
+  final int health;
+  final int maxHealth;
+  final bool invulnerable;
+  final bool dead;
+  final bool canCleanse;
+  final bool swinging;
 
   const PlayerSnapshot({
     required this.x,
@@ -362,6 +613,12 @@ class PlayerSnapshot {
     required this.onFloor,
     required this.falling,
     required this.falls,
+    required this.health,
+    required this.maxHealth,
+    required this.invulnerable,
+    required this.dead,
+    required this.canCleanse,
+    required this.swinging,
   });
 
   @override
@@ -378,7 +635,13 @@ class PlayerSnapshot {
       maxDashes.hashCode ^
       onFloor.hashCode ^
       falling.hashCode ^
-      falls.hashCode;
+      falls.hashCode ^
+      health.hashCode ^
+      maxHealth.hashCode ^
+      invulnerable.hashCode ^
+      dead.hashCode ^
+      canCleanse.hashCode ^
+      swinging.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -397,7 +660,13 @@ class PlayerSnapshot {
           maxDashes == other.maxDashes &&
           onFloor == other.onFloor &&
           falling == other.falling &&
-          falls == other.falls;
+          falls == other.falls &&
+          health == other.health &&
+          maxHealth == other.maxHealth &&
+          invulnerable == other.invulnerable &&
+          dead == other.dead &&
+          canCleanse == other.canCleanse &&
+          swinging == other.swinging;
 }
 
 class RoomDefinition {
@@ -406,6 +675,10 @@ class RoomDefinition {
   final double spawnY;
   final List<RoomTile> tiles;
   final List<DashPickupDefinition> dashPickups;
+  final SwordDefinition sword;
+  final List<ShrineDefinition> shrines;
+  final ShrineInteraction shrineInteraction;
+  final List<EnemyDefinition> enemies;
 
   const RoomDefinition({
     required this.name,
@@ -413,6 +686,10 @@ class RoomDefinition {
     required this.spawnY,
     required this.tiles,
     required this.dashPickups,
+    required this.sword,
+    required this.shrines,
+    required this.shrineInteraction,
+    required this.enemies,
   });
 
   @override
@@ -421,7 +698,11 @@ class RoomDefinition {
       spawnX.hashCode ^
       spawnY.hashCode ^
       tiles.hashCode ^
-      dashPickups.hashCode;
+      dashPickups.hashCode ^
+      sword.hashCode ^
+      shrines.hashCode ^
+      shrineInteraction.hashCode ^
+      enemies.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -432,7 +713,11 @@ class RoomDefinition {
           spawnX == other.spawnX &&
           spawnY == other.spawnY &&
           tiles == other.tiles &&
-          dashPickups == other.dashPickups;
+          dashPickups == other.dashPickups &&
+          sword == other.sword &&
+          shrines == other.shrines &&
+          shrineInteraction == other.shrineInteraction &&
+          enemies == other.enemies;
 }
 
 class RoomTile {
@@ -487,3 +772,228 @@ class SelfTestReport {
           checksum == other.checksum &&
           passed == other.passed;
 }
+
+class ShrineDefinition {
+  final double x;
+  final double y;
+
+  const ShrineDefinition({required this.x, required this.y});
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ShrineDefinition &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y;
+}
+
+class ShrineInteraction {
+  final double offsetX;
+  final double offsetY;
+  final double radius;
+
+  const ShrineInteraction({
+    required this.offsetX,
+    required this.offsetY,
+    required this.radius,
+  });
+
+  @override
+  int get hashCode => offsetX.hashCode ^ offsetY.hashCode ^ radius.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ShrineInteraction &&
+          runtimeType == other.runtimeType &&
+          offsetX == other.offsetX &&
+          offsetY == other.offsetY &&
+          radius == other.radius;
+}
+
+class ShrineSnapshot {
+  final int id;
+  final double x;
+  final double y;
+  final double progress;
+  final double maxProgress;
+  final ShrineState state;
+  final bool canCleanse;
+
+  const ShrineSnapshot({
+    required this.id,
+    required this.x,
+    required this.y,
+    required this.progress,
+    required this.maxProgress,
+    required this.state,
+    required this.canCleanse,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      progress.hashCode ^
+      maxProgress.hashCode ^
+      state.hashCode ^
+      canCleanse.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ShrineSnapshot &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          x == other.x &&
+          y == other.y &&
+          progress == other.progress &&
+          maxProgress == other.maxProgress &&
+          state == other.state &&
+          canCleanse == other.canCleanse;
+}
+
+enum ShrineState { idle, cleansing, cleansed }
+
+class SlashSnapshot {
+  final bool active;
+  final int variant;
+  final double x;
+  final double y;
+  final double rotation;
+  final double animationTime;
+
+  const SlashSnapshot({
+    required this.active,
+    required this.variant,
+    required this.x,
+    required this.y,
+    required this.rotation,
+    required this.animationTime,
+  });
+
+  @override
+  int get hashCode =>
+      active.hashCode ^
+      variant.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      rotation.hashCode ^
+      animationTime.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SlashSnapshot &&
+          runtimeType == other.runtimeType &&
+          active == other.active &&
+          variant == other.variant &&
+          x == other.x &&
+          y == other.y &&
+          rotation == other.rotation &&
+          animationTime == other.animationTime;
+}
+
+enum SwordAnimation { idle, attack0, attack1, attack2, cleanse }
+
+class SwordDefinition {
+  final double x;
+  final double y;
+  final double pickupRadius;
+
+  const SwordDefinition({
+    required this.x,
+    required this.y,
+    required this.pickupRadius,
+  });
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode ^ pickupRadius.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SwordDefinition &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          pickupRadius == other.pickupRadius;
+}
+
+class SwordSnapshot {
+  final bool owned;
+  final SwordState state;
+  final double x;
+  final double y;
+  final double rotation;
+  final SwordAnimation animation;
+  final double animationTime;
+  final int comboIndex;
+  final bool currentlyAttacking;
+  final bool queueAttack;
+  final bool cleansing;
+  final bool cleanseEffect;
+  final double cleanseProgress;
+  final double cleanseMax;
+
+  const SwordSnapshot({
+    required this.owned,
+    required this.state,
+    required this.x,
+    required this.y,
+    required this.rotation,
+    required this.animation,
+    required this.animationTime,
+    required this.comboIndex,
+    required this.currentlyAttacking,
+    required this.queueAttack,
+    required this.cleansing,
+    required this.cleanseEffect,
+    required this.cleanseProgress,
+    required this.cleanseMax,
+  });
+
+  @override
+  int get hashCode =>
+      owned.hashCode ^
+      state.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      rotation.hashCode ^
+      animation.hashCode ^
+      animationTime.hashCode ^
+      comboIndex.hashCode ^
+      currentlyAttacking.hashCode ^
+      queueAttack.hashCode ^
+      cleansing.hashCode ^
+      cleanseEffect.hashCode ^
+      cleanseProgress.hashCode ^
+      cleanseMax.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SwordSnapshot &&
+          runtimeType == other.runtimeType &&
+          owned == other.owned &&
+          state == other.state &&
+          x == other.x &&
+          y == other.y &&
+          rotation == other.rotation &&
+          animation == other.animation &&
+          animationTime == other.animationTime &&
+          comboIndex == other.comboIndex &&
+          currentlyAttacking == other.currentlyAttacking &&
+          queueAttack == other.queueAttack &&
+          cleansing == other.cleansing &&
+          cleanseEffect == other.cleanseEffect &&
+          cleanseProgress == other.cleanseProgress &&
+          cleanseMax == other.cleanseMax;
+}
+
+enum SwordState { unarmed, idle, attacking, cleansing }

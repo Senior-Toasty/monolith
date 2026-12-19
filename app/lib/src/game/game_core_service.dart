@@ -17,6 +17,8 @@ abstract interface class GameCoreService {
 
   GameSnapshot tick({required InputFrame input, required double deltaSeconds});
 
+  bool damagePlayer({required int amount});
+
   void loadRoom({required RoomDefinition room});
 
   void setPaused({required bool paused});

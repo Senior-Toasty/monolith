@@ -5,8 +5,8 @@ import 'package:flutter/services.dart';
 
 import '../rust/api/core.dart';
 
-class PlayerAnimationClip {
-  const PlayerAnimationClip({
+class AnimationClip {
+  const AnimationClip({
     required this.fps,
     required this.loop,
     required this.frames,
@@ -31,22 +31,42 @@ class PlayerAnimationClip {
 class GameAssets {
   const GameAssets({
     required this.animations,
+    required this.swordAnimations,
+    required this.cleanseEffect,
+    required this.slashAnimations,
+    required this.mumfordIdle,
     required this.background,
     required this.tileTop,
     required this.tileWall,
     required this.tilePillar,
     required this.dashPickup,
     required this.dashShadow,
+    required this.shrine,
+    required this.coin,
+    required this.hudHealthFull,
+    required this.hudHealthEmpty,
+    required this.hudDashIcon,
+    required this.hudCurrencyIcon,
     required this.room,
   });
 
-  final Map<PlayerAnimation, PlayerAnimationClip> animations;
+  final Map<PlayerAnimation, AnimationClip> animations;
+  final Map<SwordAnimation, AnimationClip> swordAnimations;
+  final AnimationClip? cleanseEffect;
+  final Map<int, AnimationClip> slashAnimations;
+  final AnimationClip? mumfordIdle;
   final ui.Image? background;
   final ui.Image? tileTop;
   final ui.Image? tileWall;
   final ui.Image? tilePillar;
   final ui.Image? dashPickup;
   final ui.Image? dashShadow;
+  final ui.Image? shrine;
+  final ui.Image? coin;
+  final ui.Image? hudHealthFull;
+  final ui.Image? hudHealthEmpty;
+  final ui.Image? hudDashIcon;
+  final ui.Image? hudCurrencyIcon;
   final RoomDefinition room;
 
   static Future<GameAssets> load({AssetBundle? bundle}) async {
@@ -54,30 +74,81 @@ class GameAssets {
     final manifest = jsonDecode(
       await assets.loadString('assets/game/player_manifest.json'),
     ) as Map<String, dynamic>;
-    final animations = <PlayerAnimation, PlayerAnimationClip>{};
+    final animations = <PlayerAnimation, AnimationClip>{};
     final clips = manifest['animations'] as Map<String, dynamic>;
     for (final entry in clips.entries) {
       final animation = _animationFor(entry.key);
       if (animation == null) {
         continue;
       }
-      final clip = entry.value as Map<String, dynamic>;
-      final framePaths = (clip['frames'] as List).cast<String>();
-      final frames = <ui.Image>[];
-      for (final path in framePaths) {
-        frames.add(await _loadImage(assets, path));
-      }
-      animations[animation] = PlayerAnimationClip(
-        fps: (clip['fps'] as num).toDouble(),
-        loop: clip['loop'] as bool,
-        frames: frames,
+      animations[animation] = await _loadClip(
+        assets,
+        entry.value as Map<String, dynamic>,
       );
     }
+
+    final combat = jsonDecode(
+      await assets.loadString('assets/game/combat_manifest.json'),
+    ) as Map<String, dynamic>;
+    final swordAnimations = <SwordAnimation, AnimationClip>{};
+    final swordClips =
+        (combat['sword'] as Map<String, dynamic>)['animations']
+            as Map<String, dynamic>;
+    for (final entry in swordClips.entries) {
+      final animation = switch (entry.key) {
+        'idle' => SwordAnimation.idle,
+        'cleanse' => SwordAnimation.cleanse,
+        _ => null,
+      };
+      if (animation != null) {
+        swordAnimations[animation] = await _loadClip(
+          assets,
+          entry.value as Map<String, dynamic>,
+        );
+      }
+    }
+
+    final effectClips =
+        (combat['cleanseEffect'] as Map<String, dynamic>)['animations']
+            as Map<String, dynamic>;
+    final cleanseEffect = await _loadClip(
+      assets,
+      effectClips['default'] as Map<String, dynamic>,
+    );
+
+    final slashAnimations = <int, AnimationClip>{};
+    final slashClips =
+        (combat['slash'] as Map<String, dynamic>)['animations']
+            as Map<String, dynamic>;
+    for (final entry in slashClips.entries) {
+      final variant = switch (entry.key) {
+        'attack_0' => 0,
+        'attack_1' => 1,
+        'attack_2' => 2,
+        _ => null,
+      };
+      if (variant != null) {
+        slashAnimations[variant] = await _loadClip(
+          assets,
+          entry.value as Map<String, dynamic>,
+        );
+      }
+    }
+
+    final mumfordClips =
+        (combat['mumford'] as Map<String, dynamic>)['animations']
+            as Map<String, dynamic>;
+    final mumfordIdle = await _loadClip(
+      assets,
+      mumfordClips['idle'] as Map<String, dynamic>,
+    );
 
     final roomJson = jsonDecode(
       await assets.loadString('assets/game/intro_room.json'),
     ) as Map<String, dynamic>;
     final spawn = roomJson['spawn'] as Map<String, dynamic>;
+    final sword = roomJson['sword'] as Map<String, dynamic>;
+    final interaction = roomJson['shrineInteraction'] as Map<String, dynamic>;
     final room = RoomDefinition(
       name: roomJson['name'] as String,
       spawnX: (spawn['x'] as num).toDouble(),
@@ -96,10 +167,46 @@ class GameAssets {
             y: (pickup['y'] as num).toDouble(),
           ),
       ],
+      sword: SwordDefinition(
+        x: (sword['x'] as num).toDouble(),
+        y: (sword['y'] as num).toDouble(),
+        pickupRadius: (sword['pickupRadius'] as num).toDouble(),
+      ),
+      shrines: [
+        for (final shrine in roomJson['shrines'] as List)
+          ShrineDefinition(
+            x: ((shrine as Map<String, dynamic>)['x'] as num).toDouble(),
+            y: (shrine['y'] as num).toDouble(),
+          ),
+      ],
+      shrineInteraction: ShrineInteraction(
+        offsetX: (interaction['offsetX'] as num).toDouble(),
+        offsetY: (interaction['offsetY'] as num).toDouble(),
+        radius: (interaction['radius'] as num).toDouble(),
+      ),
+      enemies: [
+        for (final enemy in roomJson['enemies'] as List)
+          EnemyDefinition(
+            kind: ((enemy as Map<String, dynamic>)['type'] as String),
+            x: (enemy['x'] as num).toDouble(),
+            y: (enemy['y'] as num).toDouble(),
+            maxHealth: (enemy['maxHealth'] as num).toDouble(),
+            bodyOffsetX: (enemy['bodyOffsetX'] as num).toDouble(),
+            bodyOffsetY: (enemy['bodyOffsetY'] as num).toDouble(),
+            bodyRadius: (enemy['bodyRadius'] as num).toDouble(),
+            hurtOffsetX: (enemy['hurtOffsetX'] as num).toDouble(),
+            hurtOffsetY: (enemy['hurtOffsetY'] as num).toDouble(),
+            hurtRadius: (enemy['hurtRadius'] as num).toDouble(),
+          ),
+      ],
     );
 
     return GameAssets(
       animations: animations,
+      swordAnimations: swordAnimations,
+      cleanseEffect: cleanseEffect,
+      slashAnimations: slashAnimations,
+      mumfordIdle: mumfordIdle,
       background: await _loadImage(assets, roomJson['background'] as String),
       tileTop: await _loadImage(assets, 'assets/game/tiles/test_tile_top.png'),
       tileWall: await _loadImage(assets, 'assets/game/tiles/test_tile.png'),
@@ -109,6 +216,21 @@ class GameAssets {
         assets,
         'assets/game/dash_on_ground_shadow.png',
       ),
+      shrine: await _loadImage(assets, 'assets/game/environment/shrine.png'),
+      coin: await _loadImage(assets, 'assets/game/hud/currency_icon.png'),
+      hudHealthFull: await _loadImage(
+        assets,
+        'assets/game/hud/health_full.png',
+      ),
+      hudHealthEmpty: await _loadImage(
+        assets,
+        'assets/game/hud/health_empty.png',
+      ),
+      hudDashIcon: await _loadImage(assets, 'assets/game/hud/dash_icon.png'),
+      hudCurrencyIcon: await _loadImage(
+        assets,
+        'assets/game/hud/currency_icon.png',
+      ),
       room: room,
     );
   }
@@ -116,12 +238,22 @@ class GameAssets {
   static GameAssets empty({RoomDefinition? room}) {
     return GameAssets(
       animations: const {},
+      swordAnimations: const {},
+      cleanseEffect: null,
+      slashAnimations: const {},
+      mumfordIdle: null,
       background: null,
       tileTop: null,
       tileWall: null,
       tilePillar: null,
       dashPickup: null,
       dashShadow: null,
+      shrine: null,
+      coin: null,
+      hudHealthFull: null,
+      hudHealthEmpty: null,
+      hudDashIcon: null,
+      hudCurrencyIcon: null,
       room:
           room ??
           const RoomDefinition(
@@ -130,7 +262,30 @@ class GameAssets {
             spawnY: 0,
             tiles: [],
             dashPickups: [],
+            sword: SwordDefinition(x: 0, y: 0, pickupRadius: 5),
+            shrines: [],
+            shrineInteraction: ShrineInteraction(
+              offsetX: 0,
+              offsetY: 15,
+              radius: 27,
+            ),
+            enemies: [],
           ),
+    );
+  }
+
+  static Future<AnimationClip> _loadClip(
+    AssetBundle bundle,
+    Map<String, dynamic> clip,
+  ) async {
+    final frames = <ui.Image>[];
+    for (final path in (clip['frames'] as List).cast<String>()) {
+      frames.add(await _loadImage(bundle, path));
+    }
+    return AnimationClip(
+      fps: (clip['fps'] as num).toDouble(),
+      loop: clip['loop'] as bool,
+      frames: frames,
     );
   }
 

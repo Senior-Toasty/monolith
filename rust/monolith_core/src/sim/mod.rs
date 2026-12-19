@@ -1,4 +1,10 @@
 pub mod camera;
 pub mod clock;
+pub mod coin;
+pub mod collision;
+pub mod enemy;
+pub mod math;
 pub mod player;
 pub mod room;
+pub mod shrine;
+pub mod sword;

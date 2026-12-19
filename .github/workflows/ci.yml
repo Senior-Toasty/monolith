@@ -59,11 +59,21 @@ jobs:
       - name: Validate recovered Godot project
         run: python3 tools/validate_original_project.py
 
-      - name: Regenerate Phase 1B assets from the original scenes
-        run: python3 tools/extract_phase1b_assets.py
+      - name: Regenerate game assets from the original scenes
+        run: python3 tools/extract_game_assets.py
 
       - name: Fail on extracted-asset drift
         run: git diff --exit-code -- app/assets/game
+
+      - name: Verify Phase 2 combat manifests
+        run: |
+          set -eu
+          test -s app/assets/game/combat_manifest.json
+          test -s app/assets/game/sword/idle/sword.png
+          test -s app/assets/game/slashes/attack_0/1_slash_1.png
+          test -s app/assets/game/enemies/mumford/idle/mumford_idle_1.png
+          test -s app/assets/game/environment/shrine.png
+          test -s app/assets/game/hud/health_full.png
 
       - name: Reject committed signing material
         run: |

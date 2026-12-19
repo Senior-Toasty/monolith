@@ -75,6 +75,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClockSnapshot dco_decode_clock_snapshot(dynamic raw);
 
   @protected
+  CoinSnapshot dco_decode_coin_snapshot(dynamic raw);
+
+  @protected
   CoreHealth dco_decode_core_health(dynamic raw);
 
   @protected
@@ -93,16 +96,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EchoReply dco_decode_echo_reply(dynamic raw);
 
   @protected
+  EnemyDefinition dco_decode_enemy_definition(dynamic raw);
+
+  @protected
+  EnemySnapshot dco_decode_enemy_snapshot(dynamic raw);
+
+  @protected
+  EnemyState dco_decode_enemy_state(dynamic raw);
+
+  @protected
   double dco_decode_f_64(dynamic raw);
 
   @protected
   GameSnapshot dco_decode_game_snapshot(dynamic raw);
 
   @protected
+  HudSnapshot dco_decode_hud_snapshot(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
   InputFrame dco_decode_input_frame(dynamic raw);
+
+  @protected
+  List<CoinSnapshot> dco_decode_list_coin_snapshot(dynamic raw);
 
   @protected
   List<DashPickupDefinition> dco_decode_list_dash_pickup_definition(
@@ -113,10 +131,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DashPickupSnapshot> dco_decode_list_dash_pickup_snapshot(dynamic raw);
 
   @protected
+  List<EnemyDefinition> dco_decode_list_enemy_definition(dynamic raw);
+
+  @protected
+  List<EnemySnapshot> dco_decode_list_enemy_snapshot(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
   List<RoomTile> dco_decode_list_room_tile(dynamic raw);
+
+  @protected
+  List<ShrineDefinition> dco_decode_list_shrine_definition(dynamic raw);
+
+  @protected
+  List<ShrineSnapshot> dco_decode_list_shrine_snapshot(dynamic raw);
+
+  @protected
+  List<SlashSnapshot> dco_decode_list_slash_snapshot(dynamic raw);
 
   @protected
   PlayerAnimation dco_decode_player_animation(dynamic raw);
@@ -132,6 +165,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SelfTestReport dco_decode_self_test_report(dynamic raw);
+
+  @protected
+  ShrineDefinition dco_decode_shrine_definition(dynamic raw);
+
+  @protected
+  ShrineInteraction dco_decode_shrine_interaction(dynamic raw);
+
+  @protected
+  ShrineSnapshot dco_decode_shrine_snapshot(dynamic raw);
+
+  @protected
+  ShrineState dco_decode_shrine_state(dynamic raw);
+
+  @protected
+  SlashSnapshot dco_decode_slash_snapshot(dynamic raw);
+
+  @protected
+  SwordAnimation dco_decode_sword_animation(dynamic raw);
+
+  @protected
+  SwordDefinition dco_decode_sword_definition(dynamic raw);
+
+  @protected
+  SwordSnapshot dco_decode_sword_snapshot(dynamic raw);
+
+  @protected
+  SwordState dco_decode_sword_state(dynamic raw);
 
   @protected
   TickReport dco_decode_tick_report(dynamic raw);
@@ -199,6 +259,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClockSnapshot sse_decode_clock_snapshot(SseDeserializer deserializer);
 
   @protected
+  CoinSnapshot sse_decode_coin_snapshot(SseDeserializer deserializer);
+
+  @protected
   CoreHealth sse_decode_core_health(SseDeserializer deserializer);
 
   @protected
@@ -221,16 +284,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EchoReply sse_decode_echo_reply(SseDeserializer deserializer);
 
   @protected
+  EnemyDefinition sse_decode_enemy_definition(SseDeserializer deserializer);
+
+  @protected
+  EnemySnapshot sse_decode_enemy_snapshot(SseDeserializer deserializer);
+
+  @protected
+  EnemyState sse_decode_enemy_state(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
   GameSnapshot sse_decode_game_snapshot(SseDeserializer deserializer);
 
   @protected
+  HudSnapshot sse_decode_hud_snapshot(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
   InputFrame sse_decode_input_frame(SseDeserializer deserializer);
+
+  @protected
+  List<CoinSnapshot> sse_decode_list_coin_snapshot(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<DashPickupDefinition> sse_decode_list_dash_pickup_definition(
@@ -243,10 +323,35 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<EnemyDefinition> sse_decode_list_enemy_definition(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<EnemySnapshot> sse_decode_list_enemy_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
   List<RoomTile> sse_decode_list_room_tile(SseDeserializer deserializer);
+
+  @protected
+  List<ShrineDefinition> sse_decode_list_shrine_definition(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ShrineSnapshot> sse_decode_list_shrine_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SlashSnapshot> sse_decode_list_slash_snapshot(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PlayerAnimation sse_decode_player_animation(SseDeserializer deserializer);
@@ -262,6 +367,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SelfTestReport sse_decode_self_test_report(SseDeserializer deserializer);
+
+  @protected
+  ShrineDefinition sse_decode_shrine_definition(SseDeserializer deserializer);
+
+  @protected
+  ShrineInteraction sse_decode_shrine_interaction(SseDeserializer deserializer);
+
+  @protected
+  ShrineSnapshot sse_decode_shrine_snapshot(SseDeserializer deserializer);
+
+  @protected
+  ShrineState sse_decode_shrine_state(SseDeserializer deserializer);
+
+  @protected
+  SlashSnapshot sse_decode_slash_snapshot(SseDeserializer deserializer);
+
+  @protected
+  SwordAnimation sse_decode_sword_animation(SseDeserializer deserializer);
+
+  @protected
+  SwordDefinition sse_decode_sword_definition(SseDeserializer deserializer);
+
+  @protected
+  SwordSnapshot sse_decode_sword_snapshot(SseDeserializer deserializer);
+
+  @protected
+  SwordState sse_decode_sword_state(SseDeserializer deserializer);
 
   @protected
   TickReport sse_decode_tick_report(SseDeserializer deserializer);
@@ -343,6 +475,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_clock_snapshot(ClockSnapshot self, SseSerializer serializer);
 
   @protected
+  void sse_encode_coin_snapshot(CoinSnapshot self, SseSerializer serializer);
+
+  @protected
   void sse_encode_core_health(CoreHealth self, SseSerializer serializer);
 
   @protected
@@ -367,16 +502,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_echo_reply(EchoReply self, SseSerializer serializer);
 
   @protected
+  void sse_encode_enemy_definition(
+    EnemyDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_enemy_snapshot(EnemySnapshot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_enemy_state(EnemyState self, SseSerializer serializer);
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_game_snapshot(GameSnapshot self, SseSerializer serializer);
 
   @protected
+  void sse_encode_hud_snapshot(HudSnapshot self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_input_frame(InputFrame self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_coin_snapshot(
+    List<CoinSnapshot> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_dash_pickup_definition(
@@ -391,6 +547,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_enemy_definition(
+    List<EnemyDefinition> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_enemy_snapshot(
+    List<EnemySnapshot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -398,6 +566,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_room_tile(List<RoomTile> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_shrine_definition(
+    List<ShrineDefinition> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_shrine_snapshot(
+    List<ShrineSnapshot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_slash_snapshot(
+    List<SlashSnapshot> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_player_animation(
@@ -425,6 +611,48 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     SelfTestReport self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_shrine_definition(
+    ShrineDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_shrine_interaction(
+    ShrineInteraction self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_shrine_snapshot(
+    ShrineSnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_shrine_state(ShrineState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_slash_snapshot(SlashSnapshot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sword_animation(
+    SwordAnimation self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sword_definition(
+    SwordDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sword_snapshot(SwordSnapshot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sword_state(SwordState self, SseSerializer serializer);
 
   @protected
   void sse_encode_tick_report(TickReport self, SseSerializer serializer);

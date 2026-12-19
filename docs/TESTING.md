@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 1B implemented. The Rust, Dart, widget, asset, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Later-phase combat/enemy/audio suites remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 2 implemented. The Rust, Dart, widget, combat-renderer, asset, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Later-phase enemy/audio/section suites remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -40,7 +40,7 @@ Player:
 - Dash speed starts at 318.75 and decays at 552.5/s.
 - Spending a dash interrupts charging on all charges.
 - Dash grants invulnerability for its duration.
-- Fall respawn uses `last_known_safe_position`, deals 1 damage, and returns control.
+- Fall respawn returns to the last safe position and restores control; fall damage is a Phase 3 requirement, not yet implemented.
 
 Sword:
 - Combo advances 0 → 1 → 2 → 0.
@@ -50,7 +50,7 @@ Sword:
 - Holding attack queues the next hit; a single tap does not.
 - Attack is blocked while shop is showing, dashing, or falling.
 - Slash spawns at `pivot_end` and inherits the pivot rotation.
-- Cleanse state requires `can_cleanse`; progress advances at 90 units/s base and 180 upgraded; completion at 2000.
+- Cleanse state requires `can_cleanse`; progress advances at 91 units/s base (90 + the shrine timer) and 181 upgraded; completion at 2000.
 - Return sword resets the shrine's `cleansing` flag.
 
 Enemy:
@@ -185,20 +185,29 @@ The Dart contract test also disposes a core whose reported API version or fixed 
 - Reset; assert the player returns to spawn and pickups reset.
 - The existing six Phase 1A boundary tests still run.
 
-Result: 8 boundary tests passed locally. This test is the canary for FRB/ABI/codegen problems and must run in CI on every push.
+Result: 11 boundary tests passed locally (6 core + 5 gameplay). This test is the canary for FRB/ABI/codegen problems and must run in CI on every push.
 
-### 5.3 Asset validation (Phase 1B, implemented)
+### 5.3 Asset validation (Phase 2, implemented)
 
 `test/game_assets_test.dart` loads the real bundled assets:
 - `player_manifest.json` has idle 16 frames, walk 10, dash 10, with the original fps/loop flags and first-frame path.
-- `intro_room.json` has 75 tiles, spawn `(-607, 391)` and 2 dash pickups.
-- `GameAssets.load()` decodes the PNGs and builds the three animation clips.
+- `combat_manifest.json` has sword idle/cleanse, three slash variants, the cleanse effect and Mumford idle.
+- `intro_room.json` has 75 tiles, spawn `(-607, 391)`, 2 dash pickups, the ground sword at `(-222, 44)`, 3 shrines, 1 Mumford target and the shrine interaction radius.
+- `GameAssets.load()` decodes the PNGs and builds the player, sword, slash, Mumford and cleanse clips.
+- A widget test paints a real snapshot containing the sword, a slash, Mumford, a shrine and a coin.
 
-CI also reruns `tools/extract_phase1b_assets.py` and fails if `app/assets/game/` drifts.
+CI reruns `tools/extract_game_assets.py`, fails if `app/assets/game/` drifts, and verifies the Phase 2 manifests and representative assets exist.
 
-### 5.4 Combat boundary (Phase 2)
+### 5.4 Combat boundary (Phase 2, implemented)
 
-Extend the scripted test with a sword pickup, a stationary Mumford target and a three-hit combo once Phase 2 exists. Add an enemy scenario in Phase 3.
+`test/gameplay_boundary_test.dart` now runs against the real host library:
+- Load a room with the ground sword and a stationary Mumford.
+- Tick once to pick up the sword.
+- Send an attack edge/held input; assert the sword enters the first attack, a slash is emitted, the Mumford loses exactly 1 health and the camera shakes.
+- Load a room with a shrine; start cleansing; run past the flight and the normalized progress; assert the shrine is cleansed, one coin is spawned, the coin is collected and currency becomes 1.
+- Apply scripted damage; assert health drops, invulnerability blocks a second hit, hit-stop is reported, and a later hit kills the player.
+
+Phase 3 adds enemy AI, spear and fall-damage scenarios.
 
 ## 6. Android builds and integration tests
 
@@ -218,7 +227,7 @@ Extend the scripted test with a sword pickup, a stationary Mumford target and a 
   - Tap **Play**, wait for the intro chamber, and assert the game renderer and dash control appear.
   - Fail if the app shows the startup failure screen or the game load-failure screen.
 
-The emulator job runs only on manual `workflow_dispatch` and is advisory. GitHub-hosted Linux runners have no KVM; software emulation booted in about 6.6 minutes but `adb install` failed with `Broken pipe (32)`. Run it on a KVM runner or use a physical device. A physical-device smoke test is required before Phase 1B is accepted. The integration test now covers entering the game, not only the home page.
+The emulator job runs only on manual `workflow_dispatch` and is advisory. GitHub-hosted Linux runners have no KVM; software emulation booted in about 6.6 minutes but `adb install` failed with `Broken pipe (32)`. Run it on a KVM runner or use a physical device. A physical-device smoke test is required before Phase 2 is accepted. The integration test now covers entering the game, not only the home page.
 
 ### 6.2 Release builds
 

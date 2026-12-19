@@ -30,4 +30,13 @@ flutter:
     - assets/game/player/idle/
     - assets/game/player/walk/
     - assets/game/player/dash/
+    - assets/game/sword/idle/
+    - assets/game/sword/cleanse/
+    - assets/game/sword/cleanse_effect/default/
+    - assets/game/slashes/attack_0/
+    - assets/game/slashes/attack_1/
+    - assets/game/slashes/attack_2/
+    - assets/game/enemies/mumford/idle/
+    - assets/game/environment/
+    - assets/game/hud/
     - assets/game/tiles/

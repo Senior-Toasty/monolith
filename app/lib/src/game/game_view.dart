@@ -57,7 +57,8 @@ class _GamePainter extends CustomPainter {
 
     _drawTiles(canvas);
     _drawPickups(canvas);
-    _drawPlayer(canvas);
+    _drawActors(canvas);
+    _drawSlashes(canvas);
 
     canvas.restore();
   }
@@ -120,40 +121,180 @@ class _GamePainter extends CustomPainter {
     }
   }
 
+  void _drawActors(Canvas canvas) {
+    final actors = <_Actor>[
+      for (final shrine in snapshot.shrines)
+        _Actor(y: shrine.y, draw: () => _drawShrine(canvas, shrine)),
+      for (final coin in snapshot.coins)
+        if (coin.alpha > 0.01)
+          _Actor(y: coin.y, draw: () => _drawCoin(canvas, coin)),
+      for (final enemy in snapshot.enemies)
+        if (enemy.state != EnemyState.dead)
+          _Actor(y: enemy.y, draw: () => _drawEnemy(canvas, enemy)),
+      _Actor(y: snapshot.player.y, draw: () => _drawPlayer(canvas)),
+      if (snapshot.sword.owned)
+        _Actor(y: snapshot.sword.y, draw: () => _drawSword(canvas)),
+    ]..sort((a, b) => a.y.compareTo(b.y));
+
+    for (final actor in actors) {
+      actor.draw();
+    }
+  }
+
+  void _drawShrine(Canvas canvas, ShrineSnapshot shrine) {
+    final image = assets.shrine;
+    if (image != null) {
+      _drawImage(
+        canvas,
+        image,
+        Rect.fromLTWH(shrine.x - 64, shrine.y - 5 - 64, 128, 128),
+      );
+    }
+    final progress = shrine.progress / shrine.maxProgress;
+    if (shrine.state != ShrineState.idle || progress > 0) {
+      const width = 48.0;
+      const height = 6.0;
+      final left = shrine.x - width / 2;
+      final top = shrine.y - 58;
+      canvas.drawRect(
+        Rect.fromLTWH(left, top, width, height),
+        Paint()..color = Colors.black.withValues(alpha: 0.55),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(left + 1, top + 1, (width - 2) * progress, height - 2),
+        Paint()..color = const Color(0xFF9BE7D4),
+      );
+    }
+  }
+
+  void _drawCoin(Canvas canvas, CoinSnapshot coin) {
+    final image = assets.coin;
+    if (image == null) {
+      return;
+    }
+    final bob = math.sin((snapshot.tick.toDouble() / 60.0) * math.pi) * 2.0;
+    _drawImage(
+      canvas,
+      image,
+      Rect.fromLTWH(coin.x - 3.5, coin.y - 14.5 + bob, 7, 13),
+      opacity: coin.alpha,
+    );
+  }
+
+  void _drawEnemy(Canvas canvas, EnemySnapshot enemy) {
+    final clip = assets.mumfordIdle;
+    if (clip == null || clip.frames.isEmpty) {
+      return;
+    }
+    final frame = clip.frames[clip.frameIndex(enemy.animationTime)];
+    _drawImage(
+      canvas,
+      frame,
+      Rect.fromLTWH(enemy.x - 32, enemy.y - 32, 64, 64),
+      opacity: enemy.alpha,
+      white: enemy.hitFlash,
+    );
+  }
+
   void _drawPlayer(Canvas canvas) {
     final clip = assets.animations[snapshot.player.animation];
     if (clip == null || clip.frames.isEmpty) {
       return;
     }
     final frame = clip.frames[clip.frameIndex(snapshot.player.animationTime)];
+    final blink =
+        snapshot.player.invulnerable && (snapshot.tick.toInt() ~/ 4).isEven;
     canvas.save();
     canvas.translate(snapshot.player.x, snapshot.player.y);
     if (snapshot.player.facing < 0) {
       canvas.scale(-1, 1);
     }
-    _drawImage(canvas, frame, const Rect.fromLTWH(-16, -16, 32, 32));
+    _drawImage(
+      canvas,
+      frame,
+      const Rect.fromLTWH(-16, -16, 32, 32),
+      opacity: blink ? 0.35 : 1.0,
+    );
     canvas.restore();
   }
 
-  void _drawImage(Canvas canvas, ui.Image image, Rect destination) {
+  void _drawSword(Canvas canvas) {
+    final sword = snapshot.sword;
+    final clip = assets.swordAnimations[sword.animation];
+    canvas.save();
+    canvas.translate(sword.x, sword.y);
+    canvas.rotate(sword.rotation);
+    if (sword.cleanseEffect && assets.cleanseEffect != null) {
+      final effect = assets.cleanseEffect!;
+      if (effect.frames.isNotEmpty) {
+        final frame = effect.frames[effect.frameIndex(sword.animationTime)];
+        _drawImage(canvas, frame, const Rect.fromLTWH(-16, -16, 32, 32));
+      }
+    }
+    if (clip != null && clip.frames.isNotEmpty) {
+      final frame = clip.frames[clip.frameIndex(sword.animationTime)];
+      _drawImage(canvas, frame, const Rect.fromLTWH(-16, -16, 32, 32));
+    }
+    canvas.restore();
+  }
+
+  void _drawSlashes(Canvas canvas) {
+    for (final slash in snapshot.slashes) {
+      if (!slash.active) {
+        continue;
+      }
+      final clip = assets.slashAnimations[slash.variant];
+      if (clip == null || clip.frames.isEmpty) {
+        continue;
+      }
+      final frame = clip.frames[clip.frameIndex(slash.animationTime)];
+      canvas.save();
+      canvas.translate(slash.x, slash.y);
+      canvas.rotate(slash.rotation);
+      _drawImage(
+        canvas,
+        frame,
+        const Rect.fromLTWH(33 - 64, -1 - 32, 128, 64),
+        blendMode: BlendMode.plus,
+      );
+      canvas.restore();
+    }
+  }
+
+  void _drawImage(
+    Canvas canvas,
+    ui.Image image,
+    Rect destination, {
+    double opacity = 1.0,
+    bool white = false,
+    BlendMode blendMode = BlendMode.srcOver,
+  }) {
     final source = Rect.fromLTWH(
       0,
       0,
       image.width.toDouble(),
       image.height.toDouble(),
     );
-    canvas.drawImageRect(
-      image,
-      source,
-      destination,
-      Paint()
-        ..filterQuality = FilterQuality.none
-        ..isAntiAlias = false,
-    );
+    final paint = Paint()
+      ..filterQuality = FilterQuality.none
+      ..isAntiAlias = false
+      ..blendMode = blendMode
+      ..color = Colors.white.withValues(alpha: opacity);
+    if (white) {
+      paint.colorFilter = const ColorFilter.mode(Colors.white, BlendMode.srcIn);
+    }
+    canvas.drawImageRect(image, source, destination, paint);
   }
 
   @override
   bool shouldRepaint(_GamePainter oldDelegate) {
     return oldDelegate.snapshot != snapshot || oldDelegate.assets != assets;
   }
+}
+
+class _Actor {
+  const _Actor({required this.y, required this.draw});
+
+  final double y;
+  final void Function() draw;
 }

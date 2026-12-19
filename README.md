@@ -6,9 +6,9 @@ This repository is a preservation port of the original Godot 3.5 game recovered 
 
 ## Status
 
-**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Phase 1B — player vertical slice / first playable build — implemented and locally validated. Signed release `v0.1.0` — published (it predates gameplay).**
+**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Phase 1B — player vertical slice — complete. Phase 2 — sword, combat and cleansing — implemented and locally validated. Signed release `v0.1.0` — published (it predates gameplay).**
 
-The repository now contains a real Flutter application, a real Rust `monolith_core`, generated `flutter_rust_bridge` bindings, a playable intro-chamber slice, real tests, debug/release APK build paths, and GitHub Actions CI/release workflows. The slice has original player movement, dash, dash pickups, camera follow, pause, touch and keyboard controls. Combat, enemies, audio and progression are not implemented yet.
+The repository now contains a real Flutter application, a real Rust `monolith_core`, generated `flutter_rust_bridge` bindings, a playable intro-chamber slice, real tests, debug/release APK build paths, and GitHub Actions CI/release workflows. The slice has original player movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, a stationary Mumford target, cleansing shrines, coins, health/damage, the health/dash/currency HUD, game over and touch/keyboard controls. Mumford AI, hazards, audio and progression are not implemented yet.
 
 ## Documentation
 
@@ -85,8 +85,8 @@ The recovered project contains no license or attribution file. The art, music an
 
 ## Current limitations
 
-- The playable slice has movement, dash, pickups, camera and pause only. It has no sword, combat, enemies, waves, shops, audio or health/currency HUD.
-- Android runtime validation is manual and has not passed; the hosted software-emulated run booted but failed at `adb install`. A physical device or KVM runner is required before Phase 1B acceptance.
+- The playable slice has movement, dash, pickups, camera, pause, sword pickup, a three-hit combo, a stationary Mumford target, cleansing, coins, health/damage, HUD and game over. It has no Mumford AI, hazards, waves, shops, audio playback or progression.
+- Android runtime validation is manual and has not passed; the hosted software-emulated run booted but failed at `adb install`. A physical device or KVM runner is required before Phase 2 acceptance.
 - The launcher icon is still the Flutter default.
 - The published `v0.1.0` APK predates the playable slice; a new release tag is required to distribute gameplay.
 - The release workflow publishes a universal APK, not an Android App Bundle; Play Store work remains.

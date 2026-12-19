@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +23,7 @@ class GamePage extends StatefulWidget {
 }
 
 class _GamePageState extends State<GamePage>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   final GameInputState _input = GameInputState();
   final ValueNotifier<GameSnapshot?> _snapshot = ValueNotifier(null);
   final FocusNode _focus = FocusNode(debugLabel: 'Monolith game input');
@@ -82,10 +84,14 @@ class _GamePageState extends State<GamePage>
     }
 
     try {
-      _snapshot.value = widget.core.tick(
+      final next = widget.core.tick(
         input: _input.consume(),
         deltaSeconds: delta.clamp(0.0, 0.25),
       );
+      _snapshot.value = next;
+      if (next.player.dead) {
+        _ticker?.stop();
+      }
     } catch (error) {
       _ticker?.stop();
       setState(() => _error = error);
@@ -93,7 +99,7 @@ class _GamePageState extends State<GamePage>
   }
 
   void _togglePause() {
-    if (_loading || _error != null) {
+    if (_loading || _error != null || _snapshot.value?.player.dead == true) {
       return;
     }
     final paused = !_paused;
@@ -106,6 +112,24 @@ class _GamePageState extends State<GamePage>
       _ticker?.start();
     }
     setState(() => _paused = paused);
+  }
+
+  void _restart() {
+    final assets = _assets;
+    if (assets == null) {
+      return;
+    }
+    widget.core.reset(seed: 1);
+    widget.core.setPaused(paused: false);
+    _input.clear();
+    _snapshot.value = widget.core.gameSnapshot();
+    _lastElapsed = null;
+    _paused = false;
+    _ticker?.stop();
+    _ticker?.dispose();
+    _ticker = createTicker(_onTick)..start();
+    setState(() {});
+    _focus.requestFocus();
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -122,6 +146,29 @@ class _GamePageState extends State<GamePage>
     if (key == LogicalKeyboardKey.space) {
       if (event is KeyDownEvent) {
         _input.queueDash();
+      }
+      return KeyEventResult.handled;
+    }
+
+    if (key == LogicalKeyboardKey.keyJ) {
+      if (event is KeyDownEvent) {
+        _input.pressAttack();
+      } else if (event is KeyUpEvent) {
+        _input.releaseAttack();
+      }
+      return KeyEventResult.handled;
+    }
+
+    if (key == LogicalKeyboardKey.keyF) {
+      if (event is KeyDownEvent) {
+        _input.queueCleanse();
+      }
+      return KeyEventResult.handled;
+    }
+
+    if (key == LogicalKeyboardKey.keyR) {
+      if (event is KeyDownEvent) {
+        _input.queueReturnSword();
       }
       return KeyEventResult.handled;
     }
@@ -148,7 +195,10 @@ class _GamePageState extends State<GamePage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed && !_paused && !_loading) {
+    if (state != AppLifecycleState.resumed &&
+        !_paused &&
+        !_loading &&
+        _snapshot.value?.player.dead != true) {
       _togglePause();
     }
   }
@@ -199,11 +249,21 @@ class _GamePageState extends State<GamePage>
         if (snapshot == null || _assets == null) {
           return const Center(child: CircularProgressIndicator());
         }
+        final assets = _assets!;
+        final swordReady =
+            snapshot.sword.owned &&
+            snapshot.sword.state != SwordState.unarmed &&
+            snapshot.sword.state != SwordState.cleansing &&
+            !snapshot.player.dead;
+        final canCleanse =
+            snapshot.hud.canCleanse && snapshot.sword.state == SwordState.idle;
+        final cleansing = snapshot.sword.state == SwordState.cleansing;
+
         return Stack(
           fit: StackFit.expand,
           children: [
-            GameView(snapshot: snapshot, assets: _assets!),
-            _GameHud(snapshot: snapshot),
+            GameView(snapshot: snapshot, assets: assets),
+            _GameHud(snapshot: snapshot, assets: assets),
             Positioned(
               left: 18,
               bottom: 18,
@@ -211,24 +271,59 @@ class _GamePageState extends State<GamePage>
                 child: VirtualJoystick(onChanged: _input.setJoystick),
               ),
             ),
-            Positioned(
-              right: 24,
-              bottom: 22,
-              child: SafeArea(child: DashButton(onPressed: _input.queueDash)),
-            ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: SafeArea(
-                child: IconButton(
-                  tooltip: _paused ? 'Resume' : 'Pause',
-                  onPressed: _togglePause,
-                  icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
-                  color: Colors.white,
+            if (swordReady)
+              Positioned(
+                right: 24,
+                bottom: 22,
+                child: SafeArea(
+                  child: AttackButton(
+                    onPressed: _input.pressAttack,
+                    onReleased: _input.releaseAttack,
+                  ),
                 ),
               ),
+            Positioned(
+              right: swordReady ? 158 : 24,
+              bottom: 32,
+              child: SafeArea(child: DashButton(onPressed: _input.queueDash)),
             ),
+            if (canCleanse)
+              Positioned(
+                right: 24,
+                bottom: 154,
+                child: SafeArea(
+                  child: ActionButton(
+                    label: 'CLEANSE',
+                    onPressed: _input.queueCleanse,
+                  ),
+                ),
+              ),
+            if (cleansing)
+              Positioned(
+                right: 24,
+                bottom: 154,
+                child: SafeArea(
+                  child: ActionButton(
+                    label: 'RETURN',
+                    onPressed: _input.queueReturnSword,
+                  ),
+                ),
+              ),
+            if (!snapshot.player.dead)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: SafeArea(
+                  child: IconButton(
+                    tooltip: _paused ? 'Resume' : 'Pause',
+                    onPressed: _togglePause,
+                    icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
+                    color: Colors.white,
+                  ),
+                ),
+              ),
             if (_paused) _PauseOverlay(onResume: _togglePause),
+            if (snapshot.player.dead) _GameOverOverlay(onRestart: _restart),
           ],
         );
       },
@@ -237,47 +332,204 @@ class _GamePageState extends State<GamePage>
 }
 
 class _GameHud extends StatelessWidget {
-  const _GameHud({required this.snapshot});
+  const _GameHud({required this.snapshot, required this.assets});
 
   final GameSnapshot snapshot;
+  final GameAssets assets;
 
   @override
   Widget build(BuildContext context) {
+    final hud = snapshot.hud;
+    final cleansing = snapshot.sword.state == SwordState.cleansing;
+    final progress = hud.cleanseMax <= 0
+        ? 0.0
+        : (hud.cleanseProgress / hud.cleanseMax).clamp(0.0, 1.0);
+
     return Positioned(
       top: 10,
       left: 16,
       right: 64,
+      bottom: 10,
       child: SafeArea(
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'MONOLITH',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 3,
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(width: 18),
-            for (var i = 0; i < snapshot.player.maxDashes; i++)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Icon(
-                  Icons.bolt,
-                  size: 18,
-                  color: i < snapshot.player.dashCharges
-                      ? const Color(0xFFFFD166)
-                      : Colors.white24,
+            Row(
+              children: [
+                const Text(
+                  'MONOLITH',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 3,
+                    fontSize: 16,
+                  ),
                 ),
-              ),
+                const SizedBox(width: 18),
+                Semantics(
+                  label: 'Health ${hud.health} of ${hud.maxHealth}',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < hud.maxHealth; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 2),
+                          child: _HudImage(
+                            image: i < hud.health
+                                ? assets.hudHealthFull
+                                : assets.hudHealthEmpty,
+                            fallback: Icon(
+                              i < hud.health
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              size: 22,
+                              color: i < hud.health
+                                  ? const Color(0xFFFF5D73)
+                                  : Colors.white24,
+                            ),
+                            width: 26,
+                            height: 26,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                _HudImage(
+                  image: assets.hudDashIcon,
+                  fallback: const Icon(
+                    Icons.bolt,
+                    size: 22,
+                    color: Colors.white70,
+                  ),
+                  width: 22,
+                  height: 22,
+                ),
+                const SizedBox(width: 2),
+                Text(
+                  '${hud.dashCharges}/${hud.maxDashes}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'WASD / arrows  •  J attack  •  Space dash  •  F cleanse  •  R return  •  Esc pause',
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                ),
+              ],
+            ),
             const Spacer(),
-            const Text(
-              'WASD / arrows  •  Space dash  •  Esc pause',
-              style: TextStyle(color: Colors.white70, fontSize: 11),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Semantics(
+                  label: 'Currency ${hud.currency}',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _HudImage(
+                        image: assets.hudCurrencyIcon,
+                        fallback: const Icon(
+                          Icons.monetization_on,
+                          size: 22,
+                          color: Color(0xFFFFD166),
+                        ),
+                        width: 14,
+                        height: 26,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${hud.currency}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 20,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                if (cleansing)
+                  SizedBox(
+                    width: 220,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'CLEANSING',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Color(0xFF9BE7D4),
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.4,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 7,
+                            backgroundColor: Colors.white24,
+                            valueColor: const AlwaysStoppedAnimation(
+                              Color(0xFF9BE7D4),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (hud.canCleanse)
+                  const Text(
+                    'CLEANSE [F]',
+                    style: TextStyle(
+                      color: Color(0xFF9BE7D4),
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.4,
+                      fontSize: 14,
+                    ),
+                  ),
+              ],
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _HudImage extends StatelessWidget {
+  const _HudImage({
+    required this.image,
+    required this.fallback,
+    required this.width,
+    required this.height,
+  });
+
+  final ui.Image? image;
+  final Widget fallback;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = this.image;
+    if (image == null) {
+      return SizedBox(width: width, height: height, child: fallback);
+    }
+    return SizedBox(
+      width: width,
+      height: height,
+      child: RawImage(
+        image: image,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.none,
       ),
     );
   }
@@ -318,6 +570,41 @@ class _PauseOverlay extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GameOverOverlay extends StatelessWidget {
+  const _GameOverOverlay({required this.onRestart});
+
+  final VoidCallback onRestart;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.black.withValues(alpha: 0.82),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'you died',
+              style: TextStyle(
+                color: Color(0xFFFF5D73),
+                fontSize: 54,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 3,
+              ),
+            ),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: onRestart,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Restart'),
+            ),
+          ],
         ),
       ),
     );

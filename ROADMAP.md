@@ -1,6 +1,6 @@
 # Monolith — Migration Roadmap
 
-Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice / first playable build) implemented and locally validated; Android runtime acceptance pending. Phase 2 not started.
+Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) implemented and locally validated. Phase 2 (sword, combat and cleansing) implemented and locally validated; Android runtime acceptance pending. Phase 3 not started.
 
 Guiding rule: preserve working gameplay before adding polish. A phase is complete only when its acceptance criteria are met, its tests pass, and `PROGRESS.md` and `HANDOFF.md` are updated.
 
@@ -11,7 +11,7 @@ Guiding rule: preserve working gameplay before adding polish. A phase is complet
 | 0 | Audit and foundation | Understand the original; define architecture; document; CI plan | Complete |
 | 1A | Core foundation and Android build | Flutter + Rust + FRB + Android build; real diagnostics and settings | Complete |
 | 1B | Player vertical slice | Real player movement and dash in a real room | Complete (implementation); device runtime pending |
-| 2 | Sword, cleansing and core HUD | Three-hit combo, damage, shrines, currency, health/dash/currency HUD | Not started |
+| 2 | Sword, cleansing and core HUD | Three-hit combo, damage, shrines, currency, health/dash/currency HUD | Complete (implementation); device runtime pending |
 | 3 | Enemies and hazards | Mumford AI, telegraphs, spears, player damage/invuln/fall | Not started |
 | 4 | Sections, waves, shops and progression | Section loading, transitions, wave spawner, shops, upgrades | Not started |
 | 5 | Presentation and audio | Lighting, particles, VFX, camera shake, layered music, SFX | Not started |
@@ -207,7 +207,7 @@ This is not a placeholder. It uses the original player art, animation data, room
 
 ---
 
-## Phase 2 — Sword, cleansing and core HUD
+## Phase 2 — Sword, cleansing and core HUD (complete, device runtime pending)
 
 ### Scope and objectives
 Implement the complete combat loop without enemies first: pick up the sword, perform the three-hit combo, damage a stationary test target (using the real Mumford hurtbox), cleanse shrines, collect coins, and display health/dash/currency HUD.
@@ -251,13 +251,16 @@ Implement the complete combat loop without enemies first: pick up the sword, per
   - Combo feel and camera shake match the original.
 
 ### Acceptance criteria
-- Sword pickup and all three combo hits work with original timings and damage.
-- Slash collision and hit flash work.
-- Cleansing completes in the normalized time and spawns one coin.
-- Coins are collected and freed (no leak).
-- HUD reflects health, dashes and currency.
-- Player invulnerability and hit-stop work.
-- No placeholder target remains; the test target is the real Mumford hurtbox.
+- [x] Sword pickup and all three combo hits work with original timings and damage.
+- [x] Slash collision and hit flash work.
+- [x] Cleansing completes in the normalized time and spawns one coin.
+- [x] Coins are collected and freed (no leak).
+- [x] HUD reflects health, dashes and currency.
+- [x] Player invulnerability and hit-stop work.
+- [x] No placeholder target remains; the test target is the real Mumford hurtbox.
+- [ ] Android integration test observed on a physical device or KVM runner.
+- [ ] Profile-mode performance measured on a mid-range device.
+- [ ] Sword/attack SFX and music stems implemented (deferred to Phase 5 with the audio service).
 
 ### Risks
 - Recreating Godot's Area2D overlap semantics with Rapier sensors.

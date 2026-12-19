@@ -48,4 +48,43 @@ void main() {
     expect(frame.moveY, 0);
     expect(frame.dashPressed, isFalse);
   });
+
+  test('attack is pressed once and held until released', () {
+    final input = GameInputState()..pressAttack();
+
+    final first = input.consume();
+    expect(first.attackPressed, isTrue);
+    expect(first.attackHeld, isTrue);
+    final second = input.consume();
+    expect(second.attackPressed, isFalse);
+    expect(second.attackHeld, isTrue);
+
+    input.releaseAttack();
+    expect(input.consume().attackHeld, isFalse);
+  });
+
+  test('aim follows the last nonzero movement direction', () {
+    final input = GameInputState()..setKeyboard(right: true, up: true);
+    final first = input.consume();
+    expect(first.aimX, closeTo(0.707106, 0.00001));
+    expect(first.aimY, closeTo(-0.707106, 0.00001));
+
+    input.setKeyboard(right: false, up: false);
+    final stopped = input.consume();
+    expect(stopped.aimX, closeTo(0.707106, 0.00001));
+    expect(stopped.aimY, closeTo(-0.707106, 0.00001));
+  });
+
+  test('cleanse and return are queued for exactly one tick', () {
+    final input = GameInputState()
+      ..queueCleanse()
+      ..queueReturnSword();
+
+    final frame = input.consume();
+    expect(frame.cleansePressed, isTrue);
+    expect(frame.returnSwordPressed, isTrue);
+    final next = input.consume();
+    expect(next.cleansePressed, isFalse);
+    expect(next.returnSwordPressed, isFalse);
+  });
 }

@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-19
-Current phase: Phase 1B (player vertical slice / first playable build) implemented and locally validated. Signed v0.1.0 remains published; it predates gameplay. Android runtime acceptance still needs a physical device or KVM runner.
+Current phase: Phase 2 (sword, combat and cleansing) implemented and locally validated. Signed v0.1.0 remains published; it predates gameplay. Android runtime acceptance still needs a physical device or KVM runner.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -14,7 +14,7 @@ Release tag: `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 | 0 | Audit and foundation | Complete |
 | 1A | Core foundation and Android build | Complete; required CI green; emulator manual |
 | 1B | Player vertical slice | Complete (implementation); Android runtime acceptance pending |
-| 2 | Sword, cleansing and core HUD | Not started |
+| 2 | Sword, cleansing and core HUD | Complete (implementation); Android runtime acceptance pending |
 | 3 | Enemies and hazards | Not started |
 | 4 | Sections, waves, shops and progression | Not started |
 | 5 | Presentation and audio | Not started |
@@ -62,7 +62,7 @@ Release tag: `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 
 - [x] Re-read the original Godot scenes and scripts relevant to the intro room.
 - [x] Extracted 46 player frames, 75 floor tiles and 2 dash pickups without modifying `original-godot/`.
-- [x] Added `tools/extract_phase1b_assets.py` and committed manifests under `app/assets/game/`.
+- [x] Added the original asset extraction tool and committed manifests under `app/assets/game/`.
 - [x] Implemented the Rust player simulation: movement, vertical input halving, dash, recharge, pickups, floor/fall and pause.
 - [x] Implemented the Rust camera and room floor test.
 - [x] Added `GameCore.load_room`, `tick`, `game_snapshot`, `set_paused` and `is_paused` to the FRB boundary.
@@ -73,6 +73,28 @@ Release tag: `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 - [ ] Run the Android integration test on a physical device or KVM runner.
 - [ ] Measure profile-mode performance and memory on a mid-range device.
 - [ ] Review and accept Phase 1B.
+
+## Phase 2 checklist
+
+- [x] Re-read the original sword, slash, enemy, shrine, HUD and intro-scene data.
+- [x] Extended `tools/extract_game_assets.py` to extract sword, slash, cleanse, Mumford, shrine and HUD assets without modifying `original-godot/`.
+- [x] Generated `combat_manifest.json` and extended `intro_room.json` with the ground sword, three shrines, one stationary Mumford target and shrine interaction radius.
+- [x] Implemented the Rust sword state machine: pickup, idle follow, three-hit combo, lunge, slash spawn and damage.
+- [x] Implemented real slash polygon/circle collision against the Mumford hurtbox from the original scene.
+- [x] Implemented shrine cleansing: interaction prompt, sword flight, plunge, normalized progress, completion and one coin reward.
+- [x] Implemented coin attraction, pickup, currency, fade and cleanup without a missing-sound wait.
+- [x] Implemented player health, damage, 2 s invulnerability, 0.2 s hit-stop, death and game-over snapshot state.
+- [x] Implemented camera shake from hits and cleansing.
+- [x] Added the Flutter sword, slash, Mumford, shrine, coin and cleanse-effect renderer.
+- [x] Added health, dash and currency HUD from real snapshots; added contextual attack, cleanse and return controls and keyboard bindings.
+- [x] Added game-over overlay with a real restart that resets the Rust run.
+- [x] Added Rust unit and API integration tests for combat, cleansing, coins and damage.
+- [x] Added Dart input, HUD, renderer, game-over and real Dart-Rust combat/cleansing tests.
+- [x] Built and verified a debug APK containing the Phase 2 assets and native libraries.
+- [x] Updated `AGENTS.md`, `rulestofollow.md`, `HANDOFF.md`, `PROGRESS.md`, `ROADMAP.md` and `ARCHITECTURE.md`.
+- [ ] Run the Android integration test on a physical device or KVM runner.
+- [ ] Measure profile-mode performance and memory on a mid-range device.
+- [ ] Implement sword/attack SFX and music stems in Phase 5.
 
 ## Validation results
 
@@ -102,7 +124,7 @@ cargo test --workspace --all-features
 Results:
 - `cargo fmt`: pass (exit 0).
 - `cargo clippy`: pass (exit 0).
-- `cargo test`: **31 passed, 0 failed**.
+- `cargo test`: **56 passed, 0 failed**.
 
 ### Flutter and Dart
 
@@ -119,15 +141,15 @@ MONOLITH_CORE_LIB=/workspace/project/monolith/rust/target/release/libmonolith_co
 Results:
 - `dart format`: pass.
 - `flutter analyze`: **No issues found**.
-- `flutter test`: **53 passed, 0 failed**, including the real host Rust boundary tests.
+- `flutter test`: **63 passed, 0 failed**, including the real host Rust boundary tests.
 
 The test suite covers settings serialization and persistence, the core API contract, bootstrap failure handling, startup loading/error/retry, home navigation and responsive layouts, diagnostics self-test/echo/probe, settings UI and persistence failures, player input mapping, original asset manifest/room validation, game page pause/load-failure states, and the real generated Rust gameplay API.
 
 ### Dart–Rust boundary
 
-`tool/test_integration.sh` builds the host Rust library, sets `MONOLITH_CORE_LIB`, and runs `test/rust_boundary_test.dart` plus `test/gameplay_boundary_test.dart`. It exercises `coreInfo`, `echo`, `selfTest`, opaque `GameCore` creation, `advance`, `health`, `snapshot`, `reset`, `loadRoom`, `tick`, movement, pickup, dash, pause and error propagation.
+`tool/test_integration.sh` builds the host Rust library, sets `MONOLITH_CORE_LIB`, and runs `test/rust_boundary_test.dart` plus `test/gameplay_boundary_test.dart`. It exercises `coreInfo`, `echo`, `selfTest`, opaque `GameCore` creation, `advance`, `health`, `snapshot`, `reset`, `loadRoom`, `tick`, movement, pickup, dash, pause, sword pickup, slash damage, cleansing, coin collection, player damage, invulnerability, hit-stop, death and error propagation.
 
-Result: **8 boundary tests passed**.
+Result: **11 boundary tests passed** (6 core boundary + 5 gameplay boundary).
 
 ### Android builds
 
@@ -143,7 +165,7 @@ bash tool/verify_apk.sh debug
 Result: **pass**. The APK contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, plus the extracted `assets/game/` files. Package `com.seniortoasty.monolith`, label `Monolith`, version `0.1.0`.
 
 - Size: about 188 MB.
-- SHA-256: `d6e60ef4a9702b09d751a057ee44d65aaa8b3b938221d96f73ad6c0d1beae49b`.
+- SHA-256: `fcbb7ef1956b245a880cf37aaaa5c6467520fef7e9bcdf5856061cf8c4c43eeb`.
 
 Release:
 
@@ -155,11 +177,12 @@ bash tool/verify_apk.sh release
 $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose app/build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Result: **pass** for the Phase 1B build. The release APK is about 51 MB, contains `libapp.so` and `libmonolith_core.so` for the packaged ABIs, and verifies with APK Signature Scheme v2. It is signed with the local Android debug key because no release keystore is present in this sandbox; the published `v0.1.0` release below was signed by CI with the repository release keystore.
+Result: **pass** for the Phase 2 build. The release APK is about 53.4 MB, contains `libapp.so` and `libmonolith_core.so` for the packaged ABIs, and verifies with APK Signature Scheme v2. It is signed with the local Android debug key because no release keystore is present in this sandbox; the published `v0.1.0` release below was signed by CI with the repository release keystore.
 
-- Size: about 52.5 MB.
-- Published release SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
-- Published release certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Local Phase 2 release SHA-256: `cf5796baed91fd083a8d233f04b5207b0066ed4213cc206e375a32f8b0fc7f23`.
+- Local Phase 2 release certificate SHA-256: `67f87c8f385b3ff2daa3e8854c12162664f7ed48e48a650d131373fa226f695b` (Android debug key; not a distributable signature).
+- Published `v0.1.0` SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
+- Published `v0.1.0` certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
 
 ### Bindings
 
@@ -205,33 +228,42 @@ Release `v0.1.0` was built and published from commit `12b5cb3b4189f7d624f37e244a
 
 ### Android runtime
 
-Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run in CI booted in about 6.6 minutes, but `adb install` failed with `Broken pipe (32)` before the test could start. The emulator job is therefore manual and advisory. A physical-device run is still required before Phase 1B is accepted.
+Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run in CI booted in about 6.6 minutes, but `adb install` failed with `Broken pipe (32)` before the test could start. The emulator job is therefore manual and advisory. A physical-device run is still required before Phase 2 is accepted.
 
 ## Known issues / deviations
 
-Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md` §8 and `ARCHITECTURE.md` §16. Phase 1A-specific items:
+Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md` §8 and `ARCHITECTURE.md` §16. Current Phase 2 items:
 
-1. The playable slice contains movement, dash, pickups, camera and pause only. It is not complete combat or a complete game.
-2. Android runtime validation is manual and has not passed; a physical-device or KVM run is required before Phase 1B acceptance.
-3. No audio, sword, combat, enemies, waves, shops or health/currency HUD yet.
+1. The playable slice now contains movement, dash, sword pickup, a three-hit combo, a stationary Mumford target, cleansing, coins, health/damage, HUD and game over. It is not a complete game: Mumford AI, hazards, waves, sections, shops and progression remain future phases.
+2. Android runtime validation is manual and has not passed; a physical-device or KVM run is required before Phase 2 acceptance.
+3. Sword/attack SFX and the layered music stems are extracted but not wired; audio is deferred to Phase 5 because it requires a platform audio dependency and a lifecycle policy.
 4. The launcher icon is still the Flutter default.
 5. Asset/music/SFX licensing remains unresolved and blocks a public distribution decision.
 6. The debug APK is large because it contains four-ABI debug artifacts; use release builds for distribution.
 7. `shared_preferences` stores presentation settings only; there is no run save.
-8. The release workflow publishes a universal APK, not an Android App Bundle. Play Store work remains.
-9. The published `v0.1.0` APK predates Phase 1B; a new tag is required to publish the playable build.
-10. The floor test is analytic, not a full physics engine; revisit when combat collision arrives.
+8. The intro floor has gaps between tile islands. The original movement uses dash to cross them; Phase 2 does not add invisible bridges.
+9. The release workflow publishes a universal APK, not an Android App Bundle. Play Store work remains.
+10. The published `v0.1.0` APK predates Phase 1B and Phase 2; a new tag is required to publish the playable build.
+11. The floor and slash tests are analytic, not a full physics engine; revisit when moving enemies and spears arrive.
 
 ## Next actions
 
 1. Run the Android integration test on a physical device or KVM runner; record the result.
 2. Measure profile-mode frame time and memory on a mid-range device.
-3. Review and accept Phase 1B.
+3. Review and accept Phase 2.
 4. Back up the release keystore and passwords outside the repository; losing them prevents updates.
 5. For the next release, bump the semantic version and push a new `vX.Y.Z` tag; do not move `v0.1.0`.
-6. Start Phase 2 only after Phase 1B acceptance: sword, combo, stationary target, cleansing and HUD.
+6. Start Phase 3 only after Phase 2 acceptance: Mumford AI, telegraphs, spears and hazards.
 
 ## Changelog
+
+### 2026-12-19 — Phase 2 sword, combat and cleansing
+
+- Added the Rust sword state machine, real slash collision, stationary Mumford damage, shrine cleansing, coins, health/damage and camera shake.
+- Added the Phase 2 asset extraction, `combat_manifest.json` and extended `intro_room.json`.
+- Added sword/slash/Mumford/shrine/coin rendering, the health/dash/currency HUD, contextual controls, game over and restart.
+- Added 25 Rust tests, 10 Dart tests and 3 real boundary tests, bringing the suites to 56 Rust, 63 Dart and 11 boundary tests.
+- Built and verified debug and release APKs locally; CI and Android runtime validation remain pending.
 
 ### 2026-12-19 — Phase 1B first playable build
 

@@ -74,6 +74,11 @@ class RustGameCoreService implements GameCoreService {
   }
 
   @override
+  bool damagePlayer({required int amount}) {
+    return _core.damagePlayer(amount: amount);
+  }
+
+  @override
   void loadRoom({required RoomDefinition room}) {
     _core.loadRoom(room: room);
   }

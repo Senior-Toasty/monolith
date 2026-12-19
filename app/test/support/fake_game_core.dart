@@ -24,6 +24,9 @@ class FakeGameCoreService implements GameCoreService {
   bool disposed = false;
   bool paused = false;
   RoomDefinition? room;
+  SwordSnapshot? swordOverride;
+  HudSnapshot? hudOverride;
+  InputFrame? lastInput;
   PlayerSnapshot player = const PlayerSnapshot(
     x: 0,
     y: 0,
@@ -38,6 +41,12 @@ class FakeGameCoreService implements GameCoreService {
     onFloor: true,
     falling: false,
     falls: 0,
+    health: 3,
+    maxHealth: 3,
+    invulnerable: false,
+    dead: false,
+    canCleanse: false,
+    swinging: false,
   );
 
   @override
@@ -95,13 +104,52 @@ class FakeGameCoreService implements GameCoreService {
         zoom: 0.4,
         shakeX: 0,
         shakeY: 0,
+        shakeStrength: 0,
       ),
       pickups: const [],
+      sword:
+          swordOverride ??
+          const SwordSnapshot(
+            owned: false,
+            state: SwordState.unarmed,
+            x: 0,
+            y: 0,
+            rotation: 0,
+            animation: SwordAnimation.idle,
+            animationTime: 0,
+            comboIndex: -1,
+            currentlyAttacking: false,
+            queueAttack: false,
+            cleansing: false,
+            cleanseEffect: false,
+            cleanseProgress: 0,
+            cleanseMax: 2000,
+          ),
+      slashes: const [],
+      enemies: const [],
+      shrines: const [],
+      coins: const [],
+      hud:
+          hudOverride ??
+          HudSnapshot(
+            health: player.health,
+            maxHealth: player.maxHealth,
+            currency: 0,
+            dashCharges: player.dashCharges,
+            maxDashes: player.maxDashes,
+            swordOwned: false,
+            canCleanse: false,
+            cleanseProgress: 0,
+            cleanseMax: 2000,
+            dead: player.dead,
+            hitStop: false,
+          ),
     );
   }
 
   @override
   GameSnapshot tick({required InputFrame input, required double deltaSeconds}) {
+    lastInput = input;
     if (!paused) {
       _tick += (deltaSeconds * 60).floor();
       final moving = input.moveX != 0 || input.moveY != 0;
@@ -119,9 +167,45 @@ class FakeGameCoreService implements GameCoreService {
         onFloor: true,
         falling: false,
         falls: player.falls,
+        health: player.health,
+        maxHealth: player.maxHealth,
+        invulnerable: player.invulnerable,
+        dead: player.dead,
+        canCleanse: player.canCleanse,
+        swinging: player.swinging,
       );
     }
     return gameSnapshot();
+  }
+
+  @override
+  bool damagePlayer({required int amount}) {
+    if (player.dead || player.invulnerable) {
+      return false;
+    }
+    final health = (player.health - amount).clamp(0, player.maxHealth);
+    player = PlayerSnapshot(
+      x: player.x,
+      y: player.y,
+      velocityX: player.velocityX,
+      velocityY: player.velocityY,
+      facing: player.facing,
+      animation: player.animation,
+      animationTime: player.animationTime,
+      dashing: player.dashing,
+      dashCharges: player.dashCharges,
+      maxDashes: player.maxDashes,
+      onFloor: player.onFloor,
+      falling: player.falling,
+      falls: player.falls,
+      health: health,
+      maxHealth: player.maxHealth,
+      invulnerable: true,
+      dead: health == 0,
+      canCleanse: player.canCleanse,
+      swinging: player.swinging,
+    );
+    return true;
   }
 
   @override
@@ -143,6 +227,12 @@ class FakeGameCoreService implements GameCoreService {
       onFloor: true,
       falling: false,
       falls: 0,
+      health: 3,
+      maxHealth: 3,
+      invulnerable: false,
+      dead: false,
+      canCleanse: false,
+      swinging: false,
     );
   }
 
@@ -176,6 +266,10 @@ class FakeGameCoreService implements GameCoreService {
   @override
   void reset({required int seed}) {
     _tick = 0;
+    final room = this.room;
+    if (room != null) {
+      loadRoom(room: room);
+    }
   }
 
   @override

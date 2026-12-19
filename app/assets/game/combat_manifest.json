@@ -1,0 +1,178 @@
+{
+  "sword": {
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "animations": {
+      "cleanse": {
+        "fps": 100.0,
+        "loop": false,
+        "frames": [
+          "assets/game/sword/cleanse/plunge_1.png",
+          "assets/game/sword/cleanse/plunge_2.png",
+          "assets/game/sword/cleanse/plunge_3.png",
+          "assets/game/sword/cleanse/plunge_4.png",
+          "assets/game/sword/cleanse/plunge_5.png",
+          "assets/game/sword/cleanse/plunge_6.png"
+        ]
+      },
+      "idle": {
+        "fps": 0.0,
+        "loop": false,
+        "frames": [
+          "assets/game/sword/idle/sword.png"
+        ]
+      }
+    }
+  },
+  "cleanseEffect": {
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "animations": {
+      "default": {
+        "fps": 20.0,
+        "loop": true,
+        "frames": [
+          "assets/game/sword/cleanse_effect/default/sword_cleanse_effect_1.png",
+          "assets/game/sword/cleanse_effect/default/sword_cleanse_effect_2.png",
+          "assets/game/sword/cleanse_effect/default/sword_cleanse_effect_3.png",
+          "assets/game/sword/cleanse_effect/default/sword_cleanse_effect_4.png",
+          "assets/game/sword/cleanse_effect/default/sword_cleanse_effect_5.png",
+          "assets/game/sword/cleanse_effect/default/sword_cleanse_effect_6.png",
+          "assets/game/sword/cleanse_effect/default/sword_cleanse_effect_7.png",
+          "assets/game/sword/cleanse_effect/default/sword_cleanse_effect_8.png",
+          "assets/game/sword/cleanse_effect/default/sword_cleanse_effect_9.png"
+        ]
+      }
+    }
+  },
+  "slash": {
+    "frameWidth": 128,
+    "frameHeight": 64,
+    "animations": {
+      "attack_0": {
+        "fps": 16.0,
+        "loop": false,
+        "frames": [
+          "assets/game/slashes/attack_0/1_slash_1.png",
+          "assets/game/slashes/attack_0/1_slash_2.png",
+          "assets/game/slashes/attack_0/1_slash_3.png",
+          "assets/game/slashes/attack_0/1_slash_4.png",
+          "assets/game/slashes/attack_0/1_slash_5.png",
+          "assets/game/slashes/attack_0/1_slash_6.png"
+        ]
+      },
+      "attack_1": {
+        "fps": 16.0,
+        "loop": false,
+        "frames": [
+          "assets/game/slashes/attack_1/2_slash_1.png",
+          "assets/game/slashes/attack_1/2_slash_2.png",
+          "assets/game/slashes/attack_1/2_slash_3.png",
+          "assets/game/slashes/attack_1/2_slash_4.png",
+          "assets/game/slashes/attack_1/2_slash_5.png",
+          "assets/game/slashes/attack_1/2_slash_6.png",
+          "assets/game/slashes/attack_1/2_slash_7.png"
+        ]
+      },
+      "attack_2": {
+        "fps": 16.0,
+        "loop": false,
+        "frames": [
+          "assets/game/slashes/attack_2/3_slash_1.png",
+          "assets/game/slashes/attack_2/3_slash_2.png",
+          "assets/game/slashes/attack_2/3_slash_3.png",
+          "assets/game/slashes/attack_2/3_slash_4.png",
+          "assets/game/slashes/attack_2/3_slash_5.png",
+          "assets/game/slashes/attack_2/3_slash_6.png",
+          "assets/game/slashes/attack_2/3_slash_7.png"
+        ]
+      },
+      "blank": {
+        "fps": 5.0,
+        "loop": true,
+        "frames": []
+      }
+    }
+  },
+  "mumford": {
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "animations": {
+      "attack": {
+        "fps": 12.0,
+        "loop": false,
+        "frames": [
+          "assets/game/enemies/mumford/attack/mumford_attack_1.png",
+          "assets/game/enemies/mumford/attack/mumford_attack_2.png",
+          "assets/game/enemies/mumford/attack/mumford_attack_3.png",
+          "assets/game/enemies/mumford/attack/mumford_attack_4.png",
+          "assets/game/enemies/mumford/attack/mumford_attack_5.png",
+          "assets/game/enemies/mumford/attack/mumford_attack_6.png",
+          "assets/game/enemies/mumford/attack/mumford_attack_7.png"
+        ]
+      },
+      "idle": {
+        "fps": 12.0,
+        "loop": true,
+        "frames": [
+          "assets/game/enemies/mumford/idle/mumford_idle_1.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_2.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_3.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_4.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_5.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_6.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_7.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_8.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_9.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_10.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_11.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_12.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_13.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_14.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_15.png",
+          "assets/game/enemies/mumford/idle/mumford_idle_16.png"
+        ]
+      },
+      "stun": {
+        "fps": 5.0,
+        "loop": true,
+        "frames": [
+          "assets/game/enemies/mumford/stun/mumford_idle_1.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_2.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_3.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_4.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_5.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_6.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_7.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_8.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_9.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_10.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_11.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_12.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_13.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_14.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_15.png",
+          "assets/game/enemies/mumford/stun/mumford_idle_16.png"
+        ]
+      },
+      "walk": {
+        "fps": 12.0,
+        "loop": true,
+        "frames": [
+          "assets/game/enemies/mumford/walk/mumford_walk_1.png",
+          "assets/game/enemies/mumford/walk/mumford_walk_2.png",
+          "assets/game/enemies/mumford/walk/mumford_walk_3.png",
+          "assets/game/enemies/mumford/walk/mumford_walk_4.png",
+          "assets/game/enemies/mumford/walk/mumford_walk_5.png",
+          "assets/game/enemies/mumford/walk/mumford_walk_6.png",
+          "assets/game/enemies/mumford/walk/mumford_walk_7.png",
+          "assets/game/enemies/mumford/walk/mumford_walk_8.png",
+          "assets/game/enemies/mumford/walk/mumford_walk_9.png",
+          "assets/game/enemies/mumford/walk/mumford_walk_10.png",
+          "assets/game/enemies/mumford/walk/mumford_walk_11.png",
+          "assets/game/enemies/mumford/walk/mumford_walk_12.png"
+        ]
+      }
+    }
+  }
+}

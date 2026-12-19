@@ -69,7 +69,7 @@ If the user asks for new content, treat it as a new feature with its own scope a
 - Do not embed Godot or ship the original engine.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
 - `shared_preferences` stores presentation settings only. It must not become a run save or gameplay state store.
-- The home screen may present the Phase 1B intro-chamber slice as playable, but must not present it as complete combat or a complete game.
+- The home screen may present the Phase 2 intro-chamber slice as playable, but must not present it as a complete game.
 
 ## 6. Determinism and timing
 
@@ -80,12 +80,13 @@ If the user asks for new content, treat it as a new feature with its own scope a
 - Tests use fixed seeds and scripted inputs.
 - If a value was frame-rate dependent in the original (cleanse progress, camera lean), normalise it to the 60 Hz equivalent and document the deviation.
 - Gameplay constants live in Rust. Dart sends `InputFrame` intents and renders the returned `GameSnapshot`; it must not recompute movement, dash, pickup or floor rules.
-- The current floor test is analytic and includes a 6 px margin for the original capsule; it is a deliberate approximation, not a new physics system.
+- The current floor and slash tests are analytic and use the original diamond, polygon and circle geometry; they are deliberate approximations, not a new physics system.
 
 ## 7. Testing gates
 
 - Every gameplay rule has a Rust unit test.
 - Every system interaction has a Rust integration or scripted replay test.
+- Phase 2 combat and cleansing rules are covered by Rust unit tests and real Dart-Rust boundary tests.
 - Every screen has a Flutter widget test.
 - The Dart–Rust boundary has a real integration test using the host Rust library.
 - Generated FRB bindings are current; CI fails on drift.

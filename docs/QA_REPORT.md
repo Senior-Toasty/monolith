@@ -2,7 +2,7 @@
 
 Status: **Automated acceptance complete. Hardware acceptance and licensing acceptance remain open blockers.**
 Date: 2026-12-20
-Release candidate: `0.8.1+8001` (release CI pending); previous signed release `v0.8.0`
+Published: `0.8.1+8001`, signed release `v0.8.1`
 Reference: `docs/ORIGINAL_GAME_AUDIT.md`
 
 This report separates evidence that was actually produced from work that could not be performed in this environment. No device, thermal, or licensing result is marked as passed without evidence.
@@ -184,8 +184,8 @@ No physical device or KVM runner was available. Every item below is **not perfor
 
 ### Install and lifecycle
 
-- [ ] Install `v0.8.0` on a clean device.
-- [ ] Upgrade from `v0.6.0` or `v0.7.0` without uninstalling; confirm settings survive.
+- [ ] Install `v0.8.1` on a clean device.
+- [ ] Upgrade from `v0.6.0`, `v0.7.0` or `v0.8.0` without uninstalling; confirm settings survive.
 - [ ] Cold start, background, foreground and process death.
 - [ ] Back gesture opens pause; resume returns to play.
 - [ ] Immersive mode hides system bars and restores them on exit.
@@ -258,7 +258,7 @@ Targets from `docs/TESTING.md`:
 
 | Criterion | Status |
 |---|---|
-| All automated tests pass | **Passed locally and in release CI** (88 Rust, 97 Flutter, 20 boundary/replay) |
+| All automated tests pass | **Passed locally and in release CI** (88 Rust, 101 Flutter, 20 boundary/replay) |
 | No P0/P1 defects | No P0/P1 found in automated coverage; device triage not performed |
 | 60 fps on reference device | **Not measured** (no device/KVM) |
 | Memory stable over 30 minutes | **Host simulation passed** (+20 KB); device process memory not measured |
@@ -267,12 +267,12 @@ Targets from `docs/TESTING.md`:
 | Documentation reflects final state | **Complete for this phase** |
 | Licensing resolved | **Blocked** — owner decision required |
 | APK/AAB distribution decision | **Resolved and documented** (section 4) |
-| Signed release published and verified | **Passed for `v0.8.0`** (run `50675010838`); `v0.8.1` candidate pending release CI |
+| Signed release published and verified | **Passed** — `v0.8.1`, run `50686804770`; signature and checksums verified. `v0.8.0` remains the previous QA release. |
 | Visual fidelity regression | **Passed** — background modulation, anchor and tile order fixed and covered by `game_view_test.dart`; full Godot side-by-side not performed |
 
 ## 9. Exit criteria
 
-Phase 9 automated acceptance is complete and signed `v0.8.0` is published and verified. Phase 9 cannot be marked fully accepted until:
+Phase 9 automated acceptance is complete and signed `v0.8.1` is published and verified. Phase 9 cannot be marked fully accepted until:
 
 - a clean-device install and upgrade have passed;
 - the full loop has been played twice on a device;
@@ -285,7 +285,23 @@ These are external blockers recorded in `HANDOFF.md`. They are not code defects 
 
 ## 10. Signed release evidence
 
-`v0.8.0` was published by the tag-triggered release workflow:
+`v0.8.1` was published by the tag-triggered release workflow:
+
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.1
+- Workflow run: https://github.com/Senior-Toasty/monolith/actions/runs/50686804770 — **success**
+- Commit: `ccd1808335ed49b558d6219183b53b00d8514e36`
+- Universal APK: `Monolith-v0.8.1-release.apk`, 68,740,250 bytes, SHA-256 `e4c8465db87931e1e4a8b4e9aa14cc908fbff0ea9841e5476d7c64cb2999cef1`
+- `arm64-v8a` APK: 26,055,660 bytes, SHA-256 `68ac7ba94ef7272060b0f972b87242f66b8d91ff5cf6a615d0a14fdc7784bba4`
+- `armeabi-v7a` APK: 22,770,252 bytes, SHA-256 `441597440b019854f0f6a2222503e668e51c667ad72d9d858ade9df43ae9007a`
+- `x86_64` APK: 27,860,340 bytes, SHA-256 `9c47def85800e166ef97cd72f96a9c337d706ef0b6a31a9e4a5487cd9a21bebc`
+- Signing certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`
+- Signature: APK Signature Scheme v2 verified for all four APKs.
+- Checksums: both `Monolith-v0.8.1-release.apk.sha256` and `Monolith-v0.8.1-checksums.sha256` pass `sha256sum -c` on the downloaded assets.
+- Metadata: `aapt` reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.1`, version codes `8001`, `9001`, `10001` and `12001`, min SDK 24 and target SDK 36.
+- Contents: the universal APK contains `libapp.so` and `libmonolith_core.so` for all three ABIs, 207 game assets, 11 MP3 files (seven stems and four SFX) and the Bebas Neue OFL licence. No game content was removed from any artifact.
+
+Previous release: `v0.8.0` was published by the tag-triggered release workflow:
+
 
 - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.0
 - Workflow run: https://github.com/Senior-Toasty/monolith/actions/runs/50675010838 — **success**
@@ -300,7 +316,7 @@ These are external blockers recorded in `HANDOFF.md`. They are not code defects 
 - Metadata: `aapt` reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.0`, version codes `8000`, `9000`, `10000` and `12000`, min SDK 24 and target SDK 36.
 - Contents: the universal APK contains `libapp.so` and `libmonolith_core.so` for all three ABIs, 207 game assets, 11 MP3 files (seven stems and four SFX) and the Bebas Neue OFL licence. No game content was removed from any artifact.
 
-The release workflow preflight also re-ran the full local gates: 88 Rust tests, 97 Flutter tests with the host library, 20 boundary/replay tests, clean format/analyze, `VALIDATION OK` and no asset drift. This is the release-CI evidence for section 2.
+The release workflow preflight also re-ran the full local gates: 88 Rust tests, 101 Flutter tests with the host library, 20 boundary/replay tests, clean format/analyze, `VALIDATION OK` and no asset drift. This is the release-CI evidence for section 2.
 
 ## 11. How to reproduce
 
@@ -325,9 +341,9 @@ bash tool/verify_apk.sh release-split app/build/app/outputs/flutter-apk/app-arm6
 For the signed release, use the `Release` workflow and verify:
 
 ```bash
-sha256sum -c Monolith-v0.8.0-release.apk.sha256
-sha256sum -c Monolith-v0.8.0-checksums.sha256
-apksigner verify --verbose --print-certs Monolith-v0.8.0-release.apk
-apksigner verify --verbose --print-certs Monolith-v0.8.0-arm64-v8a.apk
-aapt dump badging Monolith-v0.8.0-release.apk
+sha256sum -c Monolith-v0.8.1-release.apk.sha256
+sha256sum -c Monolith-v0.8.1-checksums.sha256
+apksigner verify --verbose --print-certs Monolith-v0.8.1-release.apk
+apksigner verify --verbose --print-certs Monolith-v0.8.1-arm64-v8a.apk
+aapt dump badging Monolith-v0.8.1-release.apk
 ```

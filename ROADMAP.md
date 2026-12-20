@@ -631,7 +631,7 @@ Produce a signed, verified release APK through GitHub Actions and publish it as 
 
 ## Phase 9 — QA and gameplay regression
 
-**Status: Automated acceptance complete. Signed `v0.8.1` QA release candidate is the current build; `v0.8.0` remains the previous published QA candidate. Not fully accepted: clean-device, profile-mode performance and side-by-side checks need a physical device or KVM runner; art/music/SFX licensing needs an owner decision. Phase 9 is the final phase.**
+**Status: Automated acceptance complete. Signed `v0.8.1` QA release is published and verified; `v0.8.0` remains the previous QA release. Not fully accepted: clean-device, profile-mode performance and side-by-side checks need a physical device or KVM runner; art/music/SFX licensing needs an owner decision. Phase 9 is the final phase.**
 
 ### Scope and objectives
 Validate the complete port against the original and against the acceptance criteria. Fix defects without adding features.
@@ -673,7 +673,7 @@ Validate the complete port against the original and against the acceptance crite
 - Release APK installs and runs on a clean device. **Not run.**
 - Documentation reflects the final state. **Met.**
 - Visual fidelity regressions fixed and covered. **Met for background modulation, background anchor and tile order; full Godot side-by-side not performed.**
-- Signed release published and verified. **Met for `v0.8.0`: run `50675010838`, signature and checksums verified. `v0.8.1` release CI pending.**
+- Signed release published and verified. **Met: `v0.8.1`, run `50686804770`, signature and checksums verified; `v0.8.0` remains the previous QA release.**
 - Art/music/SFX licensing resolved. **Blocked: owner decision required.**
 
 ### Risks

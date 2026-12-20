@@ -2,7 +2,7 @@
 
 Date: 2026-12-20
 Phase: 9 — QA and gameplay regression
-Status: Automated acceptance complete. Signed `v0.8.1` QA release candidate is the current build; `v0.8.0` remains the previous published QA candidate. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
+Status: Automated acceptance complete. Signed `v0.8.1` QA release is published and verified; `v0.8.0` remains the previous QA release. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
 
 ## Phase 9 record
 
@@ -48,12 +48,17 @@ Status: Automated acceptance complete. Signed `v0.8.1` QA release candidate is t
 - Android App Bundle (`0.8.1` local candidate): **65,112,660 bytes** upload; the `v0.8.0` AAB per-device download remains **13,402,271 bytes** for a Pixel-class `arm64-v8a` device (`bundletool get-size total`).
 - Visual fidelity harness: **passed** for background modulation, background anchor and tile order; the full side-by-side Godot comparison is **not run** because no Godot binary or Android device is available.
 - Device, performance and audio comparison: **not run**. No KVM or physical device is available.
-- Phase 9 release CI and signed `v0.8.0` evidence:
-  - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.0
-  - Run: https://github.com/Senior-Toasty/monolith/actions/runs/50675010838 (success)
-  - Commit: `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`
-  - Universal APK SHA-256: `2646f86516a5e785b800ebc6d1b0f7d812be1ead41276db46a97dea05547e463`
+- Phase 9 visual-fidelity release CI and signed `v0.8.1` evidence:
+  - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.1
+  - Run: https://github.com/Senior-Toasty/monolith/actions/runs/50686804770 (success)
+  - Commit: `ccd1808335ed49b558d6219183b53b00d8514e36`
+  - Universal APK: 68,740,250 bytes, SHA-256 `e4c8465db87931e1e4a8b4e9aa14cc908fbff0ea9841e5476d7c64cb2999cef1`
+  - `arm64-v8a` SHA-256: `68ac7ba94ef7272060b0f972b87242f66b8d91ff5cf6a615d0a14fdc7784bba4`
+  - `armeabi-v7a` SHA-256: `441597440b019854f0f6a2222503e668e51c667ad72d9d858ade9df43ae9007a`
+  - `x86_64` SHA-256: `9c47def85800e166ef97cd72f96a9c337d706ef0b6a31a9e4a5487cd9a21bebc`
   - Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`
+  - Both `.sha256` files pass `sha256sum -c`; `apksigner` reports v2 for all four APKs.
+- Previous release `v0.8.0`: run `50675010838`, commit `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`, universal APK SHA-256 `2646f86516a5e785b800ebc6d1b0f7d812be1ead41276db46a97dea05547e463`.
 
 ### 3. Known limits
 

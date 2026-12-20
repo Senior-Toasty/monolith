@@ -1,11 +1,11 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 9 (QA and gameplay regression) — automated acceptance complete; signed `v0.8.1` QA release candidate is the current build. `v0.8.0` remains the previous published QA candidate. Clean-device, profile-mode performance, side-by-side and licensing acceptance remain open. Phase 9 is the final phase; no Phase 10.
+Current phase: Phase 9 (QA and gameplay regression) — automated acceptance complete; signed `v0.8.1` QA release published and verified. `v0.8.0` remains the previous QA release. Clean-device, profile-mode performance, side-by-side and licensing acceptance remain open. Phase 9 is the final phase; no Phase 10.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
-Release tags: `v0.8.0` -> `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`; `v0.7.0` -> `dd22ce122b1978bf67141d48deaacff99ef96a66`; `v0.6.0` -> `82a11a1261c6a2d0a60e47d4c1d1dda96d4e23ec`; `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -> `904deb4018c1426ceb153f59160d73bc1426fedf`; `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
+Release tags: `v0.8.1` -> `ccd1808335ed49b558d6219183b53b00d8514e36`; `v0.8.0` -> `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`; `v0.7.0` -> `dd22ce122b1978bf67141d48deaacff99ef96a66`; `v0.6.0` -> `82a11a1261c6a2d0a60e47d4c1d1dda96d4e23ec`; `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -> `904deb4018c1426ceb153f59160d73bc1426fedf`; `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 
 ## Phase status
 
@@ -21,7 +21,7 @@ Release tags: `v0.8.0` -> `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`; `v0.7.0` -
 | 6 | Android UX and platform | Implemented and CI-verified; device acceptance pending |
 | 7 | Settings, accessibility and persistence | Complete; CI and signed release verified; device acceptance pending |
 | 8 | Release engineering | Complete; CI and signed release verified; clean-device acceptance pending |
-| 9 | QA and gameplay regression | Automated acceptance complete; signed `v0.8.0` published; device/performance/side-by-side and licensing blocked |
+| 9 | QA and gameplay regression | Automated acceptance complete; signed `v0.8.1` published; device/performance/side-by-side and licensing blocked |
 
 ## Phase 0 checklist
 
@@ -390,7 +390,7 @@ Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run
 - [x] Extended `tool/verify_apk.sh` with per-ABI split verification and Flutter's ABI version-code offsets.
 - [x] Extended the release workflow to build, verify and publish per-ABI APKs and combined checksums.
 - [x] Re-baselined the size budget to per-device APK ≤ 30 MB, universal ≤ 70 MB and AAB download ≤ 15 MB; recorded the APK/AAB decision.
-- [x] Bumped the build to `0.8.1+8001` after the visual-fidelity fixes; release CI will publish signed `v0.8.1`.
+- [x] Bumped the build to `0.8.1+8001`; release run `50686804770` published signed `v0.8.1` with verified checksums and signatures.
 - [x] Fixed background colour modulation, background centering and tile draw order; added `app/test/game_view_test.dart` and verified with a Linux Flutter render harness.
 - [x] Release run `50675010838` published signed `v0.8.0` with a verified checksum and signature.
 - [ ] Clean-device install of `v0.8.1`.
@@ -436,7 +436,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 1. Phase 7 is committed, pushed and published as `v0.6.0`; CI run `50635721664` and release run `50637540717` are green.
 2. Phase 8 is committed, pushed and published as `v0.7.0`; CI run `50640359798` and release run `50641943949` are green.
 3. The published APK signature, checksum, version and ABIs were verified.
-4. Phase 9 automated acceptance is complete; signed `v0.8.0` is published (run `50675010838`) and `v0.8.1` is the visual-fidelity release candidate. Device, performance, side-by-side and licensing acceptance remain open.
+4. Phase 9 automated acceptance is complete; signed `v0.8.1` is published (run `50686804770`), and `v0.8.0` remains the previous QA release. Device, performance, side-by-side and licensing acceptance remain open.
 5. Run the clean-device install and `v0.6.0` upgrade smoke test on a physical device or KVM runner.
 6. Run the Android integration test and record the result.
 7. Verify audio focus, background/resume, immersive mode, haptics, settings persistence, text scaling, high contrast and control opacity on a device.
@@ -448,6 +448,16 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 13. Back up the release keystore and passwords outside the repository; losing them prevents updates.
 
 ## Changelog
+
+### 2026-12-20 — Phase 9 visual fidelity (signed `v0.8.1` published)
+
+- Fixed the background `ui.ImageShader` that suppressed the section `canvas.saveLayer` colour filter; replaced it with a full-image `drawImageRect` plus clamped edge/corner strips.
+- Centered the background sprite at its original Godot design position `(123, 186)` instead of anchoring it top-left.
+- Preserved the original manifest tile order and drew wall, pillar, top, matching the original relative `z_index` values.
+- Added `app/test/game_view_test.dart` for the destination and clamped strip geometry.
+- Validation: **88 Rust**, **101 Flutter** with the host library, **20 boundary/replay**, clean format/analyze, `VALIDATION OK`, no asset drift.
+- Release run `50686804770` published signed `v0.8.1`; universal APK 68,740,250 bytes, SHA-256 `e4c8465db87931e1e4a8b4e9aa14cc908fbff0ea9841e5476d7c64cb2999cef1`.
+- Device, performance, full side-by-side and licensing acceptance remain open.
 
 ### 2026-12-20 — Phase 9 QA (automated acceptance complete; signed `v0.8.0` published)
 

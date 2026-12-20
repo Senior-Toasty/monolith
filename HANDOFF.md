@@ -2,7 +2,7 @@
 
 Date: 2026-12-20
 Phase: 5 — Presentation and audio
-Status: Implemented locally. Rust, Dart, widget and real Dart–Rust boundary tests pass. A debug APK builds and verifies. CI verification and Android runtime acceptance are pending.
+Status: Implemented and CI-verified. Rust, Dart, widget and real Dart–Rust boundary tests pass. A debug APK builds and verifies. Android runtime acceptance is pending.
 
 ## 1. What was done in this handoff
 
@@ -196,9 +196,9 @@ cd app && flutter build apk --debug
 - [x] Rust, Dart, widget and real boundary tests pass.
 - [x] Debug APK builds and verifies.
 - [x] Documentation updated.
-- [ ] CI is green for the Phase 5 commit.
+- [x] CI run `50618996428` is green for the Phase 5 commit.
 - [ ] Android runtime audio/visual test observed on a physical device or KVM runner.
 - [ ] Stem sync, audio focus and background/resume verified on a device.
 - [ ] Profile-mode performance measured on a mid-range device.
 - [ ] Phase 5 reviewed and accepted.
-- [ ] Phase 5 committed and pushed to `main`.
+- [x] Phase 5 committed and pushed to `main` as `3b61dca`.

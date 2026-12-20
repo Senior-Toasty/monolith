@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 5 (presentation and audio) implemented locally: layered stem soundtrack, four original SFX, lighting, section particles, slash light, background placement, transition fade and music/effects volume controls. CI verification and Android runtime acceptance are pending.
+Current phase: Phase 5 (presentation and audio) implemented and CI-verified: layered stem soundtrack, four original SFX, lighting, section particles, slash light, background placement, transition fade and music/effects volume controls. Android runtime acceptance is pending.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -158,6 +158,7 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 - [x] Applied Bebas Neue to the title, app bar and game title; bundled its OFL licence.
 - [x] Added Dart tests for the audio manifest, presentation manifest, decibel conversion, section mutes, pause/resume and settings controls.
 - [x] Ran original-project validation, asset extraction, Rust fmt/clippy/tests, Dart format/analyze/tests and a debug APK build.
+- [x] Phase 5 CI run `50618996428` passed every required job.
 - [ ] Verify stem synchronization on a physical Android device over at least one full loop.
 - [ ] Confirm Android audio focus, headphone changes and background/resume behaviour on a device.
 - [ ] Measure profile-mode frame time and memory with lighting and 2000-particle sections.
@@ -260,7 +261,7 @@ Result: **pass** for the Phase 3 build. The release APK is about 53.6 MB, contai
 
 ### CI
 
-Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 has been validated locally but has not yet been pushed through CI at the time of this record:
+Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `50618996428` passed on commit `3b61dca`:
 
 - Original-project validation: pass locally.
 - Rust format, Clippy and tests: pass locally (85 tests).
@@ -268,7 +269,8 @@ Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 has been valida
 - Dart-Rust boundary integration: pass locally (15 tests).
 - Android debug APK build and verification: pass locally (version `0.4.0`).
 - Audio and presentation asset validation: pass locally.
-- CI and release verification: pending push to `main`.
+- CI verification: pass (run `50618996428`).
+- Release verification: no Phase 5 release has been created.
 
 The configured jobs are:
 

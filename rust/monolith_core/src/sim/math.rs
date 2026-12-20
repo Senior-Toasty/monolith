@@ -7,7 +7,7 @@ pub(crate) struct Vec2 {
 impl Vec2 {
     pub const ZERO: Self = Self { x: 0.0, y: 0.0 };
 
-    pub fn new(x: f64, y: f64) -> Self {
+    pub const fn new(x: f64, y: f64) -> Self {
         Self { x, y }
     }
 

@@ -60,6 +60,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  BeamStartSnapshot dco_decode_beam_start_snapshot(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -96,6 +99,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EchoReply dco_decode_echo_reply(dynamic raw);
 
   @protected
+  EnemyAnimation dco_decode_enemy_animation(dynamic raw);
+
+  @protected
   EnemyDefinition dco_decode_enemy_definition(dynamic raw);
 
   @protected
@@ -118,6 +124,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InputFrame dco_decode_input_frame(dynamic raw);
+
+  @protected
+  List<BeamStartSnapshot> dco_decode_list_beam_start_snapshot(dynamic raw);
 
   @protected
   List<CoinSnapshot> dco_decode_list_coin_snapshot(dynamic raw);
@@ -152,6 +161,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SlashSnapshot> dco_decode_list_slash_snapshot(dynamic raw);
 
   @protected
+  List<SpearSnapshot> dco_decode_list_spear_snapshot(dynamic raw);
+
+  @protected
   PlayerAnimation dco_decode_player_animation(dynamic raw);
 
   @protected
@@ -180,6 +192,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SlashSnapshot dco_decode_slash_snapshot(dynamic raw);
+
+  @protected
+  SpearSnapshot dco_decode_spear_snapshot(dynamic raw);
+
+  @protected
+  SpearState dco_decode_spear_state(dynamic raw);
 
   @protected
   SwordAnimation dco_decode_sword_animation(dynamic raw);
@@ -242,6 +260,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  BeamStartSnapshot sse_decode_beam_start_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -284,6 +307,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EchoReply sse_decode_echo_reply(SseDeserializer deserializer);
 
   @protected
+  EnemyAnimation sse_decode_enemy_animation(SseDeserializer deserializer);
+
+  @protected
   EnemyDefinition sse_decode_enemy_definition(SseDeserializer deserializer);
 
   @protected
@@ -306,6 +332,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InputFrame sse_decode_input_frame(SseDeserializer deserializer);
+
+  @protected
+  List<BeamStartSnapshot> sse_decode_list_beam_start_snapshot(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<CoinSnapshot> sse_decode_list_coin_snapshot(
@@ -354,6 +385,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<SpearSnapshot> sse_decode_list_spear_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PlayerAnimation sse_decode_player_animation(SseDeserializer deserializer);
 
   @protected
@@ -382,6 +418,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SlashSnapshot sse_decode_slash_snapshot(SseDeserializer deserializer);
+
+  @protected
+  SpearSnapshot sse_decode_spear_snapshot(SseDeserializer deserializer);
+
+  @protected
+  SpearState sse_decode_spear_state(SseDeserializer deserializer);
 
   @protected
   SwordAnimation sse_decode_sword_animation(SseDeserializer deserializer);
@@ -451,6 +493,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_beam_start_snapshot(
+    BeamStartSnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -502,6 +550,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_echo_reply(EchoReply self, SseSerializer serializer);
 
   @protected
+  void sse_encode_enemy_animation(
+    EnemyAnimation self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_enemy_definition(
     EnemyDefinition self,
     SseSerializer serializer,
@@ -527,6 +581,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_input_frame(InputFrame self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_beam_start_snapshot(
+    List<BeamStartSnapshot> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_coin_snapshot(
@@ -586,6 +646,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_spear_snapshot(
+    List<SpearSnapshot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_player_animation(
     PlayerAnimation self,
     SseSerializer serializer,
@@ -635,6 +701,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_slash_snapshot(SlashSnapshot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_spear_snapshot(SpearSnapshot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_spear_state(SpearState self, SseSerializer serializer);
 
   @protected
   void sse_encode_sword_animation(

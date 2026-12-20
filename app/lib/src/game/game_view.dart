@@ -131,6 +131,10 @@ class _GamePainter extends CustomPainter {
       for (final enemy in snapshot.enemies)
         if (enemy.state != EnemyState.dead)
           _Actor(y: enemy.y, draw: () => _drawEnemy(canvas, enemy)),
+      for (final telegraph in snapshot.telegraphs)
+        _Actor(y: telegraph.y, draw: () => _drawBeamStart(canvas, telegraph)),
+      for (final spear in snapshot.spears)
+        _Actor(y: spear.y, draw: () => _drawSpear(canvas, spear)),
       _Actor(y: snapshot.player.y, draw: () => _drawPlayer(canvas)),
       if (snapshot.sword.owned)
         _Actor(y: snapshot.sword.y, draw: () => _drawSword(canvas)),
@@ -182,18 +186,95 @@ class _GamePainter extends CustomPainter {
   }
 
   void _drawEnemy(Canvas canvas, EnemySnapshot enemy) {
-    final clip = assets.mumfordIdle;
+    final clip =
+        assets.mumfordAnimations[enemy.animation] ??
+        assets.mumfordAnimations[EnemyAnimation.idle];
     if (clip == null || clip.frames.isEmpty) {
       return;
     }
     final frame = clip.frames[clip.frameIndex(enemy.animationTime)];
+    canvas.save();
+    canvas.translate(enemy.x, enemy.y);
+    if (enemy.facing > 0) {
+      canvas.scale(-1, 1);
+    }
+    canvas.scale(enemy.scale);
     _drawImage(
       canvas,
       frame,
-      Rect.fromLTWH(enemy.x - 32, enemy.y - 32, 64, 64),
+      const Rect.fromLTWH(-32, -32, 64, 64),
       opacity: enemy.alpha,
       white: enemy.hitFlash,
     );
+    canvas.restore();
+  }
+
+  void _drawBeamStart(Canvas canvas, BeamStartSnapshot telegraph) {
+    final clip = assets.beamStart;
+    if (clip == null || clip.frames.isEmpty) {
+      return;
+    }
+    final frame = clip.frames[clip.frameIndex(telegraph.animationTime)];
+    _drawImage(
+      canvas,
+      frame,
+      Rect.fromLTWH(telegraph.x - 1 - 64, telegraph.y - 53 - 64, 128, 128),
+      opacity: telegraph.alpha,
+      blendMode: BlendMode.plus,
+    );
+  }
+
+  void _drawSpear(Canvas canvas, SpearSnapshot spear) {
+    final travel = assets.spearTravel;
+    final shadow = assets.spearShadow;
+    if (spear.state == SpearState.falling) {
+      if (shadow != null && spear.shadowAlpha > 0.01) {
+        final size = 64.0 * spear.shadowScale;
+        _drawImage(
+          canvas,
+          shadow,
+          Rect.fromLTWH(
+            spear.x - size / 2,
+            spear.shadowY - size / 2,
+            size,
+            size,
+          ),
+          opacity: spear.shadowAlpha,
+        );
+      }
+      if (travel != null && spear.alpha > 0.01) {
+        _drawImage(
+          canvas,
+          travel,
+          Rect.fromLTWH(spear.x - 32, spear.travelY - 32, 64, 64),
+          opacity: spear.alpha,
+        );
+      }
+      return;
+    }
+
+    final landed =
+        assets.spearLanded[spear.landedVariant] ?? assets.spearLanded[1];
+    if (landed != null && landed.frames.isNotEmpty) {
+      final frame = landed.frames.first;
+      _drawImage(
+        canvas,
+        frame,
+        Rect.fromLTWH(spear.x - 32, spear.y + 3 - 32, 64, 64),
+        opacity: spear.alpha,
+      );
+    }
+    final landing = assets.spearLanding;
+    if (landing != null && landing.frames.isNotEmpty) {
+      final frame = landing.frames[landing.frameIndex(spear.animationTime)];
+      _drawImage(
+        canvas,
+        frame,
+        Rect.fromLTWH(spear.x - 32, spear.y - 32, 64, 64),
+        opacity: spear.alpha,
+        blendMode: BlendMode.plus,
+      );
+    }
   }
 
   void _drawPlayer(Canvas canvas) {

@@ -184,6 +184,50 @@ void main() {
     expect(attacked.camera.shakeStrength, greaterThan(0));
   });
 
+  test('the real core runs Mumford telegraphs and three vertical spears', () {
+    final core = GameCore(seed: BigInt.from(8));
+    addTearDown(core.dispose);
+    core.loadRoom(room: combatRoom());
+
+    var snapshot = core.gameSnapshot();
+    for (var i = 0; i < 30; i++) {
+      snapshot = core.tick(input: input(), deltaSeconds: 1 / 60);
+    }
+    expect(snapshot.enemies.single.state, EnemyState.attacking);
+    expect(snapshot.enemies.single.animation, EnemyAnimation.attack);
+
+    for (var i = 0; i < 36; i++) {
+      snapshot = core.tick(input: input(), deltaSeconds: 1 / 60);
+    }
+    expect(snapshot.telegraphs, hasLength(3));
+    expect(snapshot.spears, isEmpty);
+
+    for (var i = 0; i < 54; i++) {
+      snapshot = core.tick(input: input(), deltaSeconds: 1 / 60);
+    }
+    expect(snapshot.spears, hasLength(3));
+    expect(
+      snapshot.spears.every((spear) => spear.state == SpearState.falling),
+      isTrue,
+    );
+
+    for (var i = 0; i < 60; i++) {
+      snapshot = core.tick(input: input(), deltaSeconds: 1 / 60);
+    }
+    expect(
+      snapshot.spears.any(
+        (spear) =>
+            spear.state == SpearState.landed ||
+            spear.state == SpearState.fading,
+      ),
+      isTrue,
+    );
+    expect(
+      snapshot.enemies.single.state,
+      anyOf(EnemyState.walkingToPlayer, EnemyState.wandering),
+    );
+  });
+
   test('the real core cleanses a shrine, spawns one coin and collects it', () {
     final core = GameCore(seed: BigInt.from(6));
     addTearDown(core.dispose);

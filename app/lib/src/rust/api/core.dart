@@ -8,8 +8,8 @@ import '../sim/clock.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `checksum`, `empty`, `step_gameplay`, `update_cleanse_targets`, `update_coins`, `update_shrines`, `update_slashes`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `checksum`, `empty`, `spawn_enemy_action`, `step_gameplay`, `update_cleanse_targets`, `update_coins`, `update_hazards`, `update_shrines`, `update_slashes`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 CoreInfo coreInfo() => RustLib.instance.api.crateApiCoreCoreInfo();
 
@@ -46,6 +46,41 @@ abstract class GameCore implements RustOpaqueInterface {
   CoreSnapshot snapshot();
 
   GameSnapshot tick({required InputFrame input, required double deltaSeconds});
+}
+
+class BeamStartSnapshot {
+  final int id;
+  final double x;
+  final double y;
+  final double animationTime;
+  final double alpha;
+
+  const BeamStartSnapshot({
+    required this.id,
+    required this.x,
+    required this.y,
+    required this.animationTime,
+    required this.alpha,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      animationTime.hashCode ^
+      alpha.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BeamStartSnapshot &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          x == other.x &&
+          y == other.y &&
+          animationTime == other.animationTime &&
+          alpha == other.alpha;
 }
 
 class CameraSnapshot {
@@ -288,6 +323,8 @@ class EchoReply {
           byteLen == other.byteLen;
 }
 
+enum EnemyAnimation { idle, walk, attack, stun }
+
 class EnemyDefinition {
   final String kind;
   final double x;
@@ -350,9 +387,12 @@ class EnemySnapshot {
   final double health;
   final double maxHealth;
   final EnemyState state;
+  final EnemyAnimation animation;
   final double animationTime;
+  final double facing;
   final bool hitFlash;
   final double alpha;
+  final double scale;
 
   const EnemySnapshot({
     required this.id,
@@ -361,9 +401,12 @@ class EnemySnapshot {
     required this.health,
     required this.maxHealth,
     required this.state,
+    required this.animation,
     required this.animationTime,
+    required this.facing,
     required this.hitFlash,
     required this.alpha,
+    required this.scale,
   });
 
   @override
@@ -374,9 +417,12 @@ class EnemySnapshot {
       health.hashCode ^
       maxHealth.hashCode ^
       state.hashCode ^
+      animation.hashCode ^
       animationTime.hashCode ^
+      facing.hashCode ^
       hitFlash.hashCode ^
-      alpha.hashCode;
+      alpha.hashCode ^
+      scale.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -389,12 +435,23 @@ class EnemySnapshot {
           health == other.health &&
           maxHealth == other.maxHealth &&
           state == other.state &&
+          animation == other.animation &&
           animationTime == other.animationTime &&
+          facing == other.facing &&
           hitFlash == other.hitFlash &&
-          alpha == other.alpha;
+          alpha == other.alpha &&
+          scale == other.scale;
 }
 
-enum EnemyState { idle, dying, dead }
+enum EnemyState {
+  idle,
+  walkingToPlayer,
+  wandering,
+  attacking,
+  stunned,
+  dying,
+  dead,
+}
 
 class GameSnapshot {
   final int apiVersion;
@@ -409,6 +466,8 @@ class GameSnapshot {
   final List<EnemySnapshot> enemies;
   final List<ShrineSnapshot> shrines;
   final List<CoinSnapshot> coins;
+  final List<BeamStartSnapshot> telegraphs;
+  final List<SpearSnapshot> spears;
   final HudSnapshot hud;
 
   const GameSnapshot({
@@ -424,6 +483,8 @@ class GameSnapshot {
     required this.enemies,
     required this.shrines,
     required this.coins,
+    required this.telegraphs,
+    required this.spears,
     required this.hud,
   });
 
@@ -441,6 +502,8 @@ class GameSnapshot {
       enemies.hashCode ^
       shrines.hashCode ^
       coins.hashCode ^
+      telegraphs.hashCode ^
+      spears.hashCode ^
       hud.hashCode;
 
   @override
@@ -460,6 +523,8 @@ class GameSnapshot {
           enemies == other.enemies &&
           shrines == other.shrines &&
           coins == other.coins &&
+          telegraphs == other.telegraphs &&
+          spears == other.spears &&
           hud == other.hud;
 }
 
@@ -898,6 +963,71 @@ class SlashSnapshot {
           rotation == other.rotation &&
           animationTime == other.animationTime;
 }
+
+class SpearSnapshot {
+  final int id;
+  final double x;
+  final double y;
+  final SpearState state;
+  final double travelTime;
+  final double travelY;
+  final double shadowY;
+  final double shadowAlpha;
+  final double shadowScale;
+  final double animationTime;
+  final int landedVariant;
+  final double alpha;
+
+  const SpearSnapshot({
+    required this.id,
+    required this.x,
+    required this.y,
+    required this.state,
+    required this.travelTime,
+    required this.travelY,
+    required this.shadowY,
+    required this.shadowAlpha,
+    required this.shadowScale,
+    required this.animationTime,
+    required this.landedVariant,
+    required this.alpha,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      state.hashCode ^
+      travelTime.hashCode ^
+      travelY.hashCode ^
+      shadowY.hashCode ^
+      shadowAlpha.hashCode ^
+      shadowScale.hashCode ^
+      animationTime.hashCode ^
+      landedVariant.hashCode ^
+      alpha.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SpearSnapshot &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          x == other.x &&
+          y == other.y &&
+          state == other.state &&
+          travelTime == other.travelTime &&
+          travelY == other.travelY &&
+          shadowY == other.shadowY &&
+          shadowAlpha == other.shadowAlpha &&
+          shadowScale == other.shadowScale &&
+          animationTime == other.animationTime &&
+          landedVariant == other.landedVariant &&
+          alpha == other.alpha;
+}
+
+enum SpearState { falling, landed, fading }
 
 enum SwordAnimation { idle, attack0, attack1, attack2, cleanse }
 

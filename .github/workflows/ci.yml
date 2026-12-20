@@ -65,13 +65,21 @@ jobs:
       - name: Fail on extracted-asset drift
         run: git diff --exit-code -- app/assets/game
 
-      - name: Verify Phase 2 combat manifests
+      - name: Verify Phase 2 and Phase 3 combat manifests
         run: |
           set -eu
           test -s app/assets/game/combat_manifest.json
           test -s app/assets/game/sword/idle/sword.png
           test -s app/assets/game/slashes/attack_0/1_slash_1.png
           test -s app/assets/game/enemies/mumford/idle/mumford_idle_1.png
+          test -s app/assets/game/enemies/mumford/walk/mumford_walk_1.png
+          test -s app/assets/game/enemies/mumford/attack/mumford_attack_1.png
+          test -s app/assets/game/enemies/mumford/stun/mumford_idle_1.png
+          test -s app/assets/game/enemies/beam_start/default/beam_start_1.png
+          test -s app/assets/game/enemies/spear/travel/spear_vertical_falling.png
+          test -s app/assets/game/enemies/spear/shadow/spear_vertical_shadow.png
+          test -s app/assets/game/enemies/spear/landing/default/land_effect_1.png
+          test -s app/assets/game/enemies/spear/landed/1/land_varient_1.png
           test -s app/assets/game/environment/shrine.png
           test -s app/assets/game/hud/health_full.png
 

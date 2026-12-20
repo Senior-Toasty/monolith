@@ -21,6 +21,23 @@ PLAYER_SCENE = SOURCE / "assets" / "main_player" / "main_player.tscn"
 SWORD_SCENE = SOURCE / "assets" / "sword" / "sword.tscn"
 SLASH_SCENE = SOURCE / "assets" / "sword" / "slashes" / "slash_node.tscn"
 MUMFORD_SCENE = SOURCE / "assets" / "enemies" / "enemy_2" / "mumford.tscn"
+BEAM_START_SCENE = (
+    SOURCE
+    / "assets"
+    / "enemies"
+    / "enemy_2"
+    / "mumford_bullet"
+    / "beam_start"
+    / "mumford_beam_start.tscn"
+)
+SPEAR_SCENE = (
+    SOURCE
+    / "assets"
+    / "enemies"
+    / "enemy_2"
+    / "vertical_spear"
+    / "spear_vertical.tscn"
+)
 SHRINE_SCENE = SOURCE / "assets" / "environment" / "skill_shrine" / "skill_shrine_node.tscn"
 GROUND_SWORD_SCENE = SOURCE / "assets" / "sword" / "ground_sword.tscn"
 ROOM_SCENE = SOURCE / "assets" / "environment" / "tile_sections" / "intro_section.tscn"
@@ -31,12 +48,15 @@ SWORD_ANIMATIONS = ("cleanse", "idle")
 CLEANSE_EFFECT_ANIMATIONS = ("default",)
 SLASH_ANIMATIONS = ("attack_0", "attack_1", "attack_2")
 MUMFORD_ANIMATIONS = ("idle", "walk", "attack", "stun")
+BEAM_START_ANIMATIONS = ("default",)
+SPEAR_LANDING_ANIMATIONS = ("default",)
+SPEAR_LANDED_ANIMATIONS = ("1", "2", "3", "4")
 
 # The intro room has no Mumford instance in the original scene. Phase 2 places
 # one stationary target on an original intro floor tile so the real Mumford
 # hurtbox can be exercised without inventing enemy AI. The target tile is
 # validated below.
-TARGET_TILE = (-337.0, 198.0)
+TARGET_TILES = [(-337.0, 198.0), (-401.0, 198.0)]
 
 
 def texture_paths(scene: str) -> dict[str, str]:
@@ -154,8 +174,9 @@ def parse_room(tiles: dict[str, tuple[float, float]]) -> dict:
     ]
     sword = ysort["ground_sword"]
 
-    if TARGET_TILE not in tiles.values():
-        raise SystemExit(f"target tile {TARGET_TILE} is not in the intro room")
+    missing_targets = [tile for tile in TARGET_TILES if tile not in tiles.values()]
+    if missing_targets:
+        raise SystemExit(f"target tiles {missing_targets} are not in the intro room")
 
     mumford_scene = MUMFORD_SCENE.read_text()
     hurt_area = parse_node_positions(mumford_scene, ".")["hurt_area"]
@@ -192,8 +213,8 @@ def parse_room(tiles: dict[str, tuple[float, float]]) -> dict:
         "enemies": [
             {
                 "type": "mumford",
-                "x": TARGET_TILE[0],
-                "y": TARGET_TILE[1],
+                "x": x,
+                "y": y,
                 "maxHealth": int(max_health.group(1)) if max_health else 5,
                 "bodyOffsetX": body_collision[0],
                 "bodyOffsetY": body_collision[1],
@@ -202,6 +223,7 @@ def parse_room(tiles: dict[str, tuple[float, float]]) -> dict:
                 "hurtOffsetY": hurt_area[1] + hurt_collision[1],
                 "hurtRadius": capsule_radius(mumford_scene, "1"),
             }
+            for x, y in TARGET_TILES
         ],
     }
 
@@ -235,6 +257,38 @@ def main() -> None:
     )
     require_animations(mumford, MUMFORD_ANIMATIONS, "Mumford")
 
+    beam_start = parse_animations(
+        BEAM_START_SCENE.read_text(), DEST / "enemies" / "beam_start", 128, 128
+    )
+    require_animations(beam_start, BEAM_START_ANIMATIONS, "beam start")
+
+    spear_scene = SPEAR_SCENE.read_text()
+    spear_sections = sprite_frame_sections(spear_scene)
+    if len(spear_sections) < 2:
+        raise SystemExit("spear scene does not contain two SpriteFrames resources")
+    spear_textures = texture_paths(spear_scene)
+    spear_landed = parse_animations(
+        spear_sections[0], DEST / "enemies" / "spear" / "landed", 64, 64, spear_textures
+    )
+    require_animations(spear_landed, SPEAR_LANDED_ANIMATIONS, "landed spear")
+    spear_landing = parse_animations(
+        spear_sections[1],
+        DEST / "enemies" / "spear" / "landing",
+        64,
+        64,
+        spear_textures,
+    )
+    require_animations(spear_landing, SPEAR_LANDING_ANIMATIONS, "spear landing")
+
+    copy_asset(
+        "assets/enemies/enemy_2/mumford_bullet/spear_vertical_falling.png",
+        "enemies/spear/travel/spear_vertical_falling.png",
+    )
+    copy_asset(
+        "assets/enemies/enemy_2/mumford_bullet/spear_veritcal_shadow.png",
+        "enemies/spear/shadow/spear_vertical_shadow.png",
+    )
+
     (DEST / "combat_manifest.json").write_text(
         json.dumps(
             {
@@ -242,6 +296,13 @@ def main() -> None:
                 "cleanseEffect": cleanse_effect,
                 "slash": slash,
                 "mumford": mumford,
+                "beamStart": beam_start,
+                "spear": {
+                    "travel": "assets/game/enemies/spear/travel/spear_vertical_falling.png",
+                    "shadow": "assets/game/enemies/spear/shadow/spear_vertical_shadow.png",
+                    "landing": spear_landing,
+                    "landed": spear_landed,
+                },
             },
             indent=2,
         )
@@ -292,7 +353,10 @@ def main() -> None:
         f"{len(room['shrines'])} shrines, {len(room['enemies'])} Mumford target(s), "
         f"{sum(len(a['frames']) for a in player['animations'].values())} player frames, "
         f"{sum(len(a['frames']) for a in sword['animations'].values())} sword frames, "
-        f"{sum(len(a['frames']) for a in slash['animations'].values())} slash frames"
+        f"{sum(len(a['frames']) for a in slash['animations'].values())} slash frames, "
+        f"{sum(len(a['frames']) for a in beam_start['animations'].values())} beam frames, "
+        f"{sum(len(a['frames']) for a in spear_landing['animations'].values())} "
+        f"landing-effect frames, {len(spear_landed['animations'])} landed spear variants"
     )
 
 

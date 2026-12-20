@@ -344,6 +344,9 @@ class _GameHud extends StatelessWidget {
     final progress = hud.cleanseMax <= 0
         ? 0.0
         : (hud.cleanseProgress / hud.cleanseMax).clamp(0.0, 1.0);
+    final incoming = snapshot.spears.any(
+      (spear) => spear.state == SpearState.falling,
+    );
 
     return Positioned(
       top: 10,
@@ -422,6 +425,19 @@ class _GameHud extends StatelessWidget {
                 ),
               ],
             ),
+            if (incoming)
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(
+                  'SPEARS INCOMING',
+                  style: TextStyle(
+                    color: Color(0xFFFFB347),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 2,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
             const Spacer(),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,

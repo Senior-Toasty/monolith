@@ -3,8 +3,10 @@ use crate::sim::camera::CameraState;
 use crate::sim::clock::{ClockSnapshot, FixedStepClock, TickReport, DEFAULT_STEP_HZ};
 use crate::sim::coin::Coin;
 use crate::sim::enemy::Mumford;
+use crate::sim::hazard::{BeamStart, Spear};
 use crate::sim::math::Vec2;
 use crate::sim::player::{PickupState, Player};
+use crate::sim::rng::Rng;
 use crate::sim::shrine::Shrine;
 use crate::sim::sword::{Slash, Sword};
 
@@ -72,8 +74,27 @@ pub enum SwordAnimation {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EnemyState {
     Idle,
+    WalkingToPlayer,
+    Wandering,
+    Attacking,
+    Stunned,
     Dying,
     Dead,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EnemyAnimation {
+    Idle,
+    Walk,
+    Attack,
+    Stun,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpearState {
+    Falling,
+    Landed,
+    Fading,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -232,8 +253,36 @@ pub struct EnemySnapshot {
     pub health: f64,
     pub max_health: f64,
     pub state: EnemyState,
+    pub animation: EnemyAnimation,
     pub animation_time: f64,
+    pub facing: f64,
     pub hit_flash: bool,
+    pub alpha: f64,
+    pub scale: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct BeamStartSnapshot {
+    pub id: u32,
+    pub x: f64,
+    pub y: f64,
+    pub animation_time: f64,
+    pub alpha: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct SpearSnapshot {
+    pub id: u32,
+    pub x: f64,
+    pub y: f64,
+    pub state: SpearState,
+    pub travel_time: f64,
+    pub travel_y: f64,
+    pub shadow_y: f64,
+    pub shadow_alpha: f64,
+    pub shadow_scale: f64,
+    pub animation_time: f64,
+    pub landed_variant: u32,
     pub alpha: f64,
 }
 
@@ -286,6 +335,8 @@ pub struct GameSnapshot {
     pub enemies: Vec<EnemySnapshot>,
     pub shrines: Vec<ShrineSnapshot>,
     pub coins: Vec<CoinSnapshot>,
+    pub telegraphs: Vec<BeamStartSnapshot>,
+    pub spears: Vec<SpearSnapshot>,
     pub hud: HudSnapshot,
 }
 
@@ -374,6 +425,10 @@ pub struct GameCore {
     enemies: Vec<Mumford>,
     shrines: Vec<Shrine>,
     coins: Vec<Coin>,
+    telegraphs: Vec<BeamStart>,
+    spears: Vec<Spear>,
+    next_hazard_id: u32,
+    rng: Rng,
     currency: u32,
     cleanse_power: f64,
     next_coin_id: u32,
@@ -397,6 +452,10 @@ impl GameCore {
             enemies: Vec::new(),
             shrines: Vec::new(),
             coins: Vec::new(),
+            telegraphs: Vec::new(),
+            spears: Vec::new(),
+            next_hazard_id: 0,
+            rng: Rng::new(seed),
             currency: 0,
             cleanse_power: 1.5,
             next_coin_id: 0,
@@ -432,6 +491,10 @@ impl GameCore {
             .map(|(index, shrine)| Shrine::new(index as u32, shrine, room.shrine_interaction))
             .collect();
         self.coins.clear();
+        self.telegraphs.clear();
+        self.spears.clear();
+        self.next_hazard_id = 0;
+        self.rng = Rng::new(self.seed);
         self.currency = 0;
         self.cleanse_power = 1.5;
         self.next_coin_id = 0;
@@ -501,9 +564,14 @@ impl GameCore {
             self.update_coins(dt);
         }
 
-        for enemy in &mut self.enemies {
-            enemy.step(dt);
+        for index in 0..self.enemies.len() {
+            let action =
+                self.enemies[index].step(dt, self.player.position, &self.room, &mut self.rng);
+            if let Some(action) = action {
+                self.spawn_enemy_action(action);
+            }
         }
+        self.update_hazards(dt);
         self.camera.step(dt, &self.player);
     }
 
@@ -552,6 +620,54 @@ impl GameCore {
                 self.next_coin_id = self.next_coin_id.saturating_add(1);
             }
         }
+    }
+
+    fn spawn_enemy_action(&mut self, action: crate::sim::enemy::EnemyAction) {
+        match action {
+            crate::sim::enemy::EnemyAction::Telegraphs(positions) => {
+                for position in positions {
+                    self.telegraphs.push(BeamStart::new(
+                        self.next_hazard_id,
+                        position.x,
+                        position.y,
+                    ));
+                    self.next_hazard_id = self.next_hazard_id.saturating_add(1);
+                }
+            }
+            crate::sim::enemy::EnemyAction::Spears(positions) => {
+                for position in positions {
+                    let variant = (self.rng.range(1.0, 5.0).floor() as u32).clamp(1, 4);
+                    self.spears.push(Spear::new(
+                        self.next_hazard_id,
+                        position.x,
+                        position.y,
+                        variant,
+                    ));
+                    self.next_hazard_id = self.next_hazard_id.saturating_add(1);
+                }
+            }
+        }
+    }
+
+    fn update_hazards(&mut self, dt: f64) {
+        for telegraph in &mut self.telegraphs {
+            telegraph.step(dt);
+        }
+        self.telegraphs.retain(|telegraph| telegraph.active());
+
+        let can_be_hurt =
+            !self.player.dead && self.player.invulnerable_seconds <= 0.0 && !self.player.dashing;
+        let mut hits = 0u32;
+        for spear in &mut self.spears {
+            spear.step(dt);
+            if spear.try_hit(self.player.position, can_be_hurt) {
+                hits = hits.saturating_add(1);
+            }
+        }
+        for _ in 0..hits {
+            self.damage_player(1);
+        }
+        self.spears.retain(|spear| spear.active());
     }
 
     fn update_coins(&mut self, dt: f64) {
@@ -604,6 +720,12 @@ impl GameCore {
                 .map(|shrine| shrine.snapshot())
                 .collect(),
             coins: self.coins.iter().map(|coin| coin.snapshot()).collect(),
+            telegraphs: self
+                .telegraphs
+                .iter()
+                .map(|telegraph| telegraph.snapshot())
+                .collect(),
+            spears: self.spears.iter().map(|spear| spear.snapshot()).collect(),
             hud: HudSnapshot {
                 health: self.player.health,
                 max_health: self.player.max_health,
@@ -673,7 +795,10 @@ impl GameCore {
             self.enemies.clear();
             self.shrines.clear();
             self.coins.clear();
+            self.telegraphs.clear();
+            self.spears.clear();
             self.currency = 0;
+            self.rng = Rng::new(self.seed);
         }
         self.paused = false;
     }
@@ -972,6 +1097,97 @@ mod tests {
         assert!(completed.coins.iter().any(|coin| coin.collected));
         assert_eq!(completed.hud.currency, 1);
         assert_eq!(completed.hud.cleanse_progress, 2000.0);
+    }
+
+    fn hazard_room(enemy_count: usize) -> RoomDefinition {
+        let mut room = test_room();
+        room.tiles = (-2..=6)
+            .flat_map(|x| {
+                (-4..=4).map(move |y| RoomTile {
+                    x: f64::from(x) * 32.0,
+                    y: f64::from(y) * 16.0,
+                })
+            })
+            .collect();
+        room.enemies = (0..enemy_count)
+            .map(|index| EnemyDefinition {
+                kind: "mumford".to_owned(),
+                x: if index == 0 { 45.0 } else { -45.0 },
+                y: 0.0,
+                max_health: 5.0,
+                body_offset_x: 5.0,
+                body_offset_y: 10.0,
+                body_radius: 3.0,
+                hurt_offset_x: 5.0,
+                hurt_offset_y: 3.0,
+                hurt_radius: 7.0,
+            })
+            .collect();
+        room
+    }
+
+    #[test]
+    fn mumford_telegraphs_and_three_spears_damage_the_player() {
+        let mut core = GameCore::new(3).expect("valid core");
+        core.load_room(hazard_room(1));
+
+        let attacking = advance(&mut core, InputFrame::default(), 0.5);
+        assert_eq!(attacking.enemies[0].state, EnemyState::Attacking);
+
+        let warning = advance(&mut core, InputFrame::default(), 0.6);
+        assert_eq!(warning.telegraphs.len(), 3);
+        assert!(warning.spears.is_empty());
+
+        let launched = advance(&mut core, InputFrame::default(), 0.9);
+        assert_eq!(launched.spears.len(), 3);
+        assert!(launched
+            .spears
+            .iter()
+            .all(|spear| spear.state == SpearState::Falling));
+
+        let landed = advance(&mut core, InputFrame::default(), 1.3);
+        assert_eq!(landed.player.health, 2);
+        assert!(landed.player.invulnerable);
+        assert!(landed
+            .spears
+            .iter()
+            .any(|spear| spear.state == SpearState::Landed));
+    }
+
+    #[test]
+    fn two_mumfords_produce_six_independent_spears() {
+        let mut core = GameCore::new(4).expect("valid core");
+        core.load_room(hazard_room(2));
+        advance(&mut core, InputFrame::default(), 0.5);
+        advance(&mut core, InputFrame::default(), 1.6);
+        let snapshot = core.game_snapshot();
+        assert_eq!(snapshot.spears.len(), 6);
+        assert_eq!(snapshot.enemies.len(), 2);
+    }
+
+    #[test]
+    fn spear_damage_does_not_repeat_during_invulnerability() {
+        let mut core = GameCore::new(5).expect("valid core");
+        core.load_room(hazard_room(1));
+        advance(&mut core, InputFrame::default(), 2.0);
+        let target = core.spears[0].snapshot();
+        core.player.position = Vec2::new(target.x, target.y);
+        let snapshot = advance(&mut core, InputFrame::default(), 1.1);
+        assert_eq!(snapshot.player.health, 2);
+        let after_hit_stop = advance(&mut core, InputFrame::default(), 0.5);
+        assert_eq!(after_hit_stop.player.health, 2);
+    }
+
+    #[test]
+    fn hazard_ids_and_snapshots_are_stable_across_reset() {
+        let mut core = GameCore::new(6).expect("valid core");
+        core.load_room(hazard_room(1));
+        let snapshot = advance(&mut core, InputFrame::default(), 2.0);
+        assert!(!snapshot.spears.is_empty());
+        core.reset(6);
+        let reset = core.game_snapshot();
+        assert!(reset.spears.is_empty());
+        assert!(reset.telegraphs.is_empty());
     }
 
     #[test]

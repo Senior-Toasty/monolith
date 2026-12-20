@@ -129,6 +129,8 @@ class FakeGameCoreService implements GameCoreService {
       enemies: const [],
       shrines: const [],
       coins: const [],
+      telegraphs: const [],
+      spears: const [],
       hud:
           hudOverride ??
           HudSnapshot(

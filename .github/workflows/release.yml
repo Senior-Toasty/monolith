@@ -7,9 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release tag to publish, for example v0.1.0"
+        description: "Existing release tag to publish, for example v0.2.0"
         required: true
         type: string
+      prerelease:
+        description: "Mark this run as a testing/prerelease build"
+        required: true
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -61,6 +66,21 @@ jobs:
           echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           echo "Release tag $TAG maps to versionName $VERSION and versionCode $VERSION_CODE."
+
+      - name: Verify release tag exists and is unused
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if ! gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "::error::Tag ${RELEASE_TAG} does not exist on the remote. Create and push the tag first, or use a tag-push workflow."
+            exit 1
+          fi
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A GitHub Release for ${RELEASE_TAG} already exists. Use a new version tag; releases are never overwritten."
+            exit 1
+          fi
+          echo "Tag ${RELEASE_TAG} exists and has no published release."
 
       - name: Checkout
         uses: actions/checkout@v4
@@ -266,6 +286,8 @@ jobs:
           cat "release/$ASSET.sha256"
 
       - name: Write release notes
+        env:
+          PRERELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}
         run: |
           set -eu
           cat > release-notes.md <<EOF
@@ -290,6 +312,9 @@ jobs:
 
           This APK was compiled from the tagged source revision, signed with the repository release keystore, and verified with \`apksigner\` before publication. Debug APKs remain separate CI artifacts and are not release assets.
           EOF
+          if [ "$PRERELEASE" = "true" ]; then
+            printf '\nThis GitHub Release is marked as a prerelease/testing build. It is intended for external gameplay testing, not as a production release.\n' >> release-notes.md
+          fi
           cat release-notes.md
 
       - name: Upload release artifacts
@@ -313,7 +338,8 @@ jobs:
             release/Monolith-${{ env.RELEASE_TAG }}-release.apk.sha256
           fail_on_unmatched_files: true
           draft: false
-          prerelease: false
+          prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}
+          make_latest: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease && 'false' || 'true' }}
 
       - name: Remove signing material
         if: always()

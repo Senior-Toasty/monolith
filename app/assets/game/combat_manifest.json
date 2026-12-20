@@ -174,5 +174,81 @@
         ]
       }
     }
+  },
+  "beamStart": {
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "animations": {
+      "default": {
+        "fps": 16.0,
+        "loop": true,
+        "frames": [
+          "assets/game/enemies/beam_start/default/beam_start_1.png",
+          "assets/game/enemies/beam_start/default/beam_start_2.png",
+          "assets/game/enemies/beam_start/default/beam_start_3.png",
+          "assets/game/enemies/beam_start/default/beam_start_4.png",
+          "assets/game/enemies/beam_start/default/beam_start_5.png",
+          "assets/game/enemies/beam_start/default/beam_start_6.png",
+          "assets/game/enemies/beam_start/default/beam_start_7.png",
+          "assets/game/enemies/beam_start/default/beam_start_8.png"
+        ]
+      }
+    }
+  },
+  "spear": {
+    "travel": "assets/game/enemies/spear/travel/spear_vertical_falling.png",
+    "shadow": "assets/game/enemies/spear/shadow/spear_vertical_shadow.png",
+    "landing": {
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "animations": {
+        "default": {
+          "fps": 16.0,
+          "loop": false,
+          "frames": [
+            "assets/game/enemies/spear/landing/default/land_effect_1.png",
+            "assets/game/enemies/spear/landing/default/land_effect_2.png",
+            "assets/game/enemies/spear/landing/default/land_effect_3.png",
+            "assets/game/enemies/spear/landing/default/land_effect_4.png",
+            "assets/game/enemies/spear/landing/default/land_effect_5.png",
+            "assets/game/enemies/spear/landing/default/land_effect_6.png"
+          ]
+        }
+      }
+    },
+    "landed": {
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "animations": {
+        "1": {
+          "fps": 5.0,
+          "loop": false,
+          "frames": [
+            "assets/game/enemies/spear/landed/1/land_varient_1.png"
+          ]
+        },
+        "2": {
+          "fps": 5.0,
+          "loop": false,
+          "frames": [
+            "assets/game/enemies/spear/landed/2/land_varient_2.png"
+          ]
+        },
+        "3": {
+          "fps": 5.0,
+          "loop": false,
+          "frames": [
+            "assets/game/enemies/spear/landed/3/land_varient_3.png"
+          ]
+        },
+        "4": {
+          "fps": 5.0,
+          "loop": false,
+          "frames": [
+            "assets/game/enemies/spear/landed/4/land_varient_4.png"
+          ]
+        }
+      }
+    }
   }
 }

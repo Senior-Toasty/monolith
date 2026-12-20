@@ -101,6 +101,8 @@ void main() {
       enemies: const [],
       shrines: const [],
       coins: const [],
+      telegraphs: const [],
+      spears: const [],
       hud: const HudSnapshot(
         health: 3,
         maxHealth: 3,
@@ -136,7 +138,7 @@ void main() {
     expect(assets.room.sword.x, -222);
     expect(assets.room.sword.y, 44);
     expect(assets.room.shrines, hasLength(3));
-    expect(assets.room.enemies, hasLength(1));
+    expect(assets.room.enemies, hasLength(2));
     expect(assets.room.enemies.first.maxHealth, 5);
     expect(assets.room.enemies.first.hurtRadius, 7);
     expect(assets.room.shrineInteraction.radius, 27);
@@ -144,7 +146,15 @@ void main() {
     expect(assets.slashAnimations[0]!.frames.length, 6);
     expect(assets.slashAnimations[1]!.frames.length, 7);
     expect(assets.slashAnimations[2]!.frames.length, 7);
-    expect(assets.mumfordIdle!.frames.length, 16);
+    expect(assets.mumfordAnimations[EnemyAnimation.idle]!.frames.length, 16);
+    expect(assets.mumfordAnimations[EnemyAnimation.walk]!.frames.length, 12);
+    expect(assets.mumfordAnimations[EnemyAnimation.attack]!.frames.length, 7);
+    expect(assets.mumfordAnimations[EnemyAnimation.stun]!.frames.length, 16);
+    expect(assets.beamStart!.frames.length, 8);
+    expect(assets.spearLanding!.frames.length, 6);
+    expect(assets.spearLanded.length, 4);
+    expect(assets.spearTravel, isNotNull);
+    expect(assets.spearShadow, isNotNull);
     expect(assets.cleanseEffect!.frames.length, 9);
     expect(assets.animations[PlayerAnimation.idle]!.frames.length, 16);
     expect(assets.animations[PlayerAnimation.walk]!.frames.length, 10);
@@ -226,10 +236,13 @@ void main() {
           y: 198,
           health: 4,
           maxHealth: 5,
-          state: EnemyState.idle,
+          state: EnemyState.attacking,
+          animation: EnemyAnimation.attack,
           animationTime: 0.2,
+          facing: 1,
           hitFlash: true,
           alpha: 1,
+          scale: 1.1,
         ),
       ],
       shrines: const [
@@ -245,6 +258,39 @@ void main() {
       ],
       coins: const [
         CoinSnapshot(id: 0, x: -64, y: 20, collected: false, alpha: 1),
+      ],
+      telegraphs: const [
+        BeamStartSnapshot(id: 0, x: -337, y: 198, animationTime: 0.2, alpha: 1),
+      ],
+      spears: const [
+        SpearSnapshot(
+          id: 1,
+          x: -337,
+          y: 198,
+          state: SpearState.falling,
+          travelTime: 0.4,
+          travelY: -1600,
+          shadowY: 192,
+          shadowAlpha: 0.8,
+          shadowScale: 1.6,
+          animationTime: 0.4,
+          landedVariant: 1,
+          alpha: 0.5,
+        ),
+        SpearSnapshot(
+          id: 2,
+          x: -300,
+          y: 200,
+          state: SpearState.landed,
+          travelTime: 1,
+          travelY: 203,
+          shadowY: 203,
+          shadowAlpha: 0,
+          shadowScale: 1,
+          animationTime: 0.1,
+          landedVariant: 3,
+          alpha: 1,
+        ),
       ],
       hud: const HudSnapshot(
         health: 2,

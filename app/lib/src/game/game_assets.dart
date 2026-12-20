@@ -34,7 +34,12 @@ class GameAssets {
     required this.swordAnimations,
     required this.cleanseEffect,
     required this.slashAnimations,
-    required this.mumfordIdle,
+    required this.mumfordAnimations,
+    required this.beamStart,
+    required this.spearTravel,
+    required this.spearShadow,
+    required this.spearLanding,
+    required this.spearLanded,
     required this.background,
     required this.tileTop,
     required this.tileWall,
@@ -54,7 +59,12 @@ class GameAssets {
   final Map<SwordAnimation, AnimationClip> swordAnimations;
   final AnimationClip? cleanseEffect;
   final Map<int, AnimationClip> slashAnimations;
-  final AnimationClip? mumfordIdle;
+  final Map<EnemyAnimation, AnimationClip> mumfordAnimations;
+  final AnimationClip? beamStart;
+  final ui.Image? spearTravel;
+  final ui.Image? spearShadow;
+  final AnimationClip? spearLanding;
+  final Map<int, AnimationClip> spearLanded;
   final ui.Image? background;
   final ui.Image? tileTop;
   final ui.Image? tileWall;
@@ -138,10 +148,50 @@ class GameAssets {
     final mumfordClips =
         (combat['mumford'] as Map<String, dynamic>)['animations']
             as Map<String, dynamic>;
-    final mumfordIdle = await _loadClip(
+    final mumfordAnimations = <EnemyAnimation, AnimationClip>{};
+    for (final entry in mumfordClips.entries) {
+      final animation = switch (entry.key) {
+        'idle' => EnemyAnimation.idle,
+        'walk' => EnemyAnimation.walk,
+        'attack' => EnemyAnimation.attack,
+        'stun' => EnemyAnimation.stun,
+        _ => null,
+      };
+      if (animation != null) {
+        mumfordAnimations[animation] = await _loadClip(
+          assets,
+          entry.value as Map<String, dynamic>,
+        );
+      }
+    }
+
+    final beamStart = await _loadClip(
       assets,
-      mumfordClips['idle'] as Map<String, dynamic>,
+      ((combat['beamStart'] as Map<String, dynamic>)['animations']
+              as Map<String, dynamic>)['default']
+          as Map<String, dynamic>,
     );
+
+    final spear = combat['spear'] as Map<String, dynamic>;
+    final spearLanding = await _loadClip(
+      assets,
+      ((spear['landing'] as Map<String, dynamic>)['animations']
+              as Map<String, dynamic>)['default']
+          as Map<String, dynamic>,
+    );
+    final spearLandedClips =
+        (spear['landed'] as Map<String, dynamic>)['animations']
+            as Map<String, dynamic>;
+    final spearLanded = <int, AnimationClip>{};
+    for (final entry in spearLandedClips.entries) {
+      final variant = int.tryParse(entry.key);
+      if (variant != null) {
+        spearLanded[variant] = await _loadClip(
+          assets,
+          entry.value as Map<String, dynamic>,
+        );
+      }
+    }
 
     final roomJson = jsonDecode(
       await assets.loadString('assets/game/intro_room.json'),
@@ -206,7 +256,12 @@ class GameAssets {
       swordAnimations: swordAnimations,
       cleanseEffect: cleanseEffect,
       slashAnimations: slashAnimations,
-      mumfordIdle: mumfordIdle,
+      mumfordAnimations: mumfordAnimations,
+      beamStart: beamStart,
+      spearTravel: await _loadImage(assets, spear['travel'] as String),
+      spearShadow: await _loadImage(assets, spear['shadow'] as String),
+      spearLanding: spearLanding,
+      spearLanded: spearLanded,
       background: await _loadImage(assets, roomJson['background'] as String),
       tileTop: await _loadImage(assets, 'assets/game/tiles/test_tile_top.png'),
       tileWall: await _loadImage(assets, 'assets/game/tiles/test_tile.png'),
@@ -241,7 +296,12 @@ class GameAssets {
       swordAnimations: const {},
       cleanseEffect: null,
       slashAnimations: const {},
-      mumfordIdle: null,
+      mumfordAnimations: const {},
+      beamStart: null,
+      spearTravel: null,
+      spearShadow: null,
+      spearLanding: null,
+      spearLanded: const {},
       background: null,
       tileTop: null,
       tileWall: null,

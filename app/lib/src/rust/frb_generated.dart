@@ -687,6 +687,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BeamStartSnapshot dco_decode_beam_start_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return BeamStartSnapshot(
+      id: dco_decode_u_32(arr[0]),
+      x: dco_decode_f_64(arr[1]),
+      y: dco_decode_f_64(arr[2]),
+      animationTime: dco_decode_f_64(arr[3]),
+      alpha: dco_decode_f_64(arr[4]),
+    );
+  }
+
+  @protected
   bool dco_decode_bool(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as bool;
@@ -834,6 +849,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  EnemyAnimation dco_decode_enemy_animation(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return EnemyAnimation.values[raw as int];
+  }
+
+  @protected
   EnemyDefinition dco_decode_enemy_definition(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -857,8 +878,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EnemySnapshot dco_decode_enemy_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return EnemySnapshot(
       id: dco_decode_u_32(arr[0]),
       x: dco_decode_f_64(arr[1]),
@@ -866,9 +887,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       health: dco_decode_f_64(arr[3]),
       maxHealth: dco_decode_f_64(arr[4]),
       state: dco_decode_enemy_state(arr[5]),
-      animationTime: dco_decode_f_64(arr[6]),
-      hitFlash: dco_decode_bool(arr[7]),
-      alpha: dco_decode_f_64(arr[8]),
+      animation: dco_decode_enemy_animation(arr[6]),
+      animationTime: dco_decode_f_64(arr[7]),
+      facing: dco_decode_f_64(arr[8]),
+      hitFlash: dco_decode_bool(arr[9]),
+      alpha: dco_decode_f_64(arr[10]),
+      scale: dco_decode_f_64(arr[11]),
     );
   }
 
@@ -888,8 +912,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   GameSnapshot dco_decode_game_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
     return GameSnapshot(
       apiVersion: dco_decode_u_32(arr[0]),
       tick: dco_decode_u_64(arr[1]),
@@ -903,7 +927,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       enemies: dco_decode_list_enemy_snapshot(arr[9]),
       shrines: dco_decode_list_shrine_snapshot(arr[10]),
       coins: dco_decode_list_coin_snapshot(arr[11]),
-      hud: dco_decode_hud_snapshot(arr[12]),
+      telegraphs: dco_decode_list_beam_start_snapshot(arr[12]),
+      spears: dco_decode_list_spear_snapshot(arr[13]),
+      hud: dco_decode_hud_snapshot(arr[14]),
     );
   }
 
@@ -951,6 +977,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       cleansePressed: dco_decode_bool(arr[7]),
       returnSwordPressed: dco_decode_bool(arr[8]),
     );
+  }
+
+  @protected
+  List<BeamStartSnapshot> dco_decode_list_beam_start_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_beam_start_snapshot).toList();
   }
 
   @protected
@@ -1015,6 +1047,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<SlashSnapshot> dco_decode_list_slash_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_slash_snapshot).toList();
+  }
+
+  @protected
+  List<SpearSnapshot> dco_decode_list_spear_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_spear_snapshot).toList();
   }
 
   @protected
@@ -1157,6 +1195,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       rotation: dco_decode_f_64(arr[4]),
       animationTime: dco_decode_f_64(arr[5]),
     );
+  }
+
+  @protected
+  SpearSnapshot dco_decode_spear_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    return SpearSnapshot(
+      id: dco_decode_u_32(arr[0]),
+      x: dco_decode_f_64(arr[1]),
+      y: dco_decode_f_64(arr[2]),
+      state: dco_decode_spear_state(arr[3]),
+      travelTime: dco_decode_f_64(arr[4]),
+      travelY: dco_decode_f_64(arr[5]),
+      shadowY: dco_decode_f_64(arr[6]),
+      shadowAlpha: dco_decode_f_64(arr[7]),
+      shadowScale: dco_decode_f_64(arr[8]),
+      animationTime: dco_decode_f_64(arr[9]),
+      landedVariant: dco_decode_u_32(arr[10]),
+      alpha: dco_decode_f_64(arr[11]),
+    );
+  }
+
+  @protected
+  SpearState dco_decode_spear_state(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SpearState.values[raw as int];
   }
 
   @protected
@@ -1313,6 +1379,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
     return utf8.decoder.convert(inner);
+  }
+
+  @protected
+  BeamStartSnapshot sse_decode_beam_start_snapshot(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_u_32(deserializer);
+    var var_x = sse_decode_f_64(deserializer);
+    var var_y = sse_decode_f_64(deserializer);
+    var var_animationTime = sse_decode_f_64(deserializer);
+    var var_alpha = sse_decode_f_64(deserializer);
+    return BeamStartSnapshot(
+      id: var_id,
+      x: var_x,
+      y: var_y,
+      animationTime: var_animationTime,
+      alpha: var_alpha,
+    );
   }
 
   @protected
@@ -1475,6 +1560,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  EnemyAnimation sse_decode_enemy_animation(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return EnemyAnimation.values[inner];
+  }
+
+  @protected
   EnemyDefinition sse_decode_enemy_definition(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_kind = sse_decode_String(deserializer);
@@ -1510,9 +1602,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_health = sse_decode_f_64(deserializer);
     var var_maxHealth = sse_decode_f_64(deserializer);
     var var_state = sse_decode_enemy_state(deserializer);
+    var var_animation = sse_decode_enemy_animation(deserializer);
     var var_animationTime = sse_decode_f_64(deserializer);
+    var var_facing = sse_decode_f_64(deserializer);
     var var_hitFlash = sse_decode_bool(deserializer);
     var var_alpha = sse_decode_f_64(deserializer);
+    var var_scale = sse_decode_f_64(deserializer);
     return EnemySnapshot(
       id: var_id,
       x: var_x,
@@ -1520,9 +1615,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       health: var_health,
       maxHealth: var_maxHealth,
       state: var_state,
+      animation: var_animation,
       animationTime: var_animationTime,
+      facing: var_facing,
       hitFlash: var_hitFlash,
       alpha: var_alpha,
+      scale: var_scale,
     );
   }
 
@@ -1554,6 +1652,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_enemies = sse_decode_list_enemy_snapshot(deserializer);
     var var_shrines = sse_decode_list_shrine_snapshot(deserializer);
     var var_coins = sse_decode_list_coin_snapshot(deserializer);
+    var var_telegraphs = sse_decode_list_beam_start_snapshot(deserializer);
+    var var_spears = sse_decode_list_spear_snapshot(deserializer);
     var var_hud = sse_decode_hud_snapshot(deserializer);
     return GameSnapshot(
       apiVersion: var_apiVersion,
@@ -1568,6 +1668,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       enemies: var_enemies,
       shrines: var_shrines,
       coins: var_coins,
+      telegraphs: var_telegraphs,
+      spears: var_spears,
       hud: var_hud,
     );
   }
@@ -1630,6 +1732,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       cleansePressed: var_cleansePressed,
       returnSwordPressed: var_returnSwordPressed,
     );
+  }
+
+  @protected
+  List<BeamStartSnapshot> sse_decode_list_beam_start_snapshot(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <BeamStartSnapshot>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_beam_start_snapshot(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -1759,6 +1875,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <SlashSnapshot>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_slash_snapshot(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SpearSnapshot> sse_decode_list_spear_snapshot(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SpearSnapshot>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_spear_snapshot(deserializer));
     }
     return ans_;
   }
@@ -1936,6 +2066,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SpearSnapshot sse_decode_spear_snapshot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_u_32(deserializer);
+    var var_x = sse_decode_f_64(deserializer);
+    var var_y = sse_decode_f_64(deserializer);
+    var var_state = sse_decode_spear_state(deserializer);
+    var var_travelTime = sse_decode_f_64(deserializer);
+    var var_travelY = sse_decode_f_64(deserializer);
+    var var_shadowY = sse_decode_f_64(deserializer);
+    var var_shadowAlpha = sse_decode_f_64(deserializer);
+    var var_shadowScale = sse_decode_f_64(deserializer);
+    var var_animationTime = sse_decode_f_64(deserializer);
+    var var_landedVariant = sse_decode_u_32(deserializer);
+    var var_alpha = sse_decode_f_64(deserializer);
+    return SpearSnapshot(
+      id: var_id,
+      x: var_x,
+      y: var_y,
+      state: var_state,
+      travelTime: var_travelTime,
+      travelY: var_travelY,
+      shadowY: var_shadowY,
+      shadowAlpha: var_shadowAlpha,
+      shadowScale: var_shadowScale,
+      animationTime: var_animationTime,
+      landedVariant: var_landedVariant,
+      alpha: var_alpha,
+    );
+  }
+
+  @protected
+  SpearState sse_decode_spear_state(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SpearState.values[inner];
+  }
+
+  @protected
   SwordAnimation sse_decode_sword_animation(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -2107,6 +2275,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_beam_start_snapshot(
+    BeamStartSnapshot self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.id, serializer);
+    sse_encode_f_64(self.x, serializer);
+    sse_encode_f_64(self.y, serializer);
+    sse_encode_f_64(self.animationTime, serializer);
+    sse_encode_f_64(self.alpha, serializer);
+  }
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
@@ -2224,6 +2405,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_enemy_animation(
+    EnemyAnimation self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_enemy_definition(
     EnemyDefinition self,
     SseSerializer serializer,
@@ -2250,9 +2440,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.health, serializer);
     sse_encode_f_64(self.maxHealth, serializer);
     sse_encode_enemy_state(self.state, serializer);
+    sse_encode_enemy_animation(self.animation, serializer);
     sse_encode_f_64(self.animationTime, serializer);
+    sse_encode_f_64(self.facing, serializer);
     sse_encode_bool(self.hitFlash, serializer);
     sse_encode_f_64(self.alpha, serializer);
+    sse_encode_f_64(self.scale, serializer);
   }
 
   @protected
@@ -2282,6 +2475,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_enemy_snapshot(self.enemies, serializer);
     sse_encode_list_shrine_snapshot(self.shrines, serializer);
     sse_encode_list_coin_snapshot(self.coins, serializer);
+    sse_encode_list_beam_start_snapshot(self.telegraphs, serializer);
+    sse_encode_list_spear_snapshot(self.spears, serializer);
     sse_encode_hud_snapshot(self.hud, serializer);
   }
 
@@ -2319,6 +2514,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.attackHeld, serializer);
     sse_encode_bool(self.cleansePressed, serializer);
     sse_encode_bool(self.returnSwordPressed, serializer);
+  }
+
+  @protected
+  void sse_encode_list_beam_start_snapshot(
+    List<BeamStartSnapshot> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_beam_start_snapshot(item, serializer);
+    }
   }
 
   @protected
@@ -2436,6 +2643,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_slash_snapshot(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_spear_snapshot(
+    List<SpearSnapshot> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_spear_snapshot(item, serializer);
     }
   }
 
@@ -2563,6 +2782,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.y, serializer);
     sse_encode_f_64(self.rotation, serializer);
     sse_encode_f_64(self.animationTime, serializer);
+  }
+
+  @protected
+  void sse_encode_spear_snapshot(SpearSnapshot self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.id, serializer);
+    sse_encode_f_64(self.x, serializer);
+    sse_encode_f_64(self.y, serializer);
+    sse_encode_spear_state(self.state, serializer);
+    sse_encode_f_64(self.travelTime, serializer);
+    sse_encode_f_64(self.travelY, serializer);
+    sse_encode_f_64(self.shadowY, serializer);
+    sse_encode_f_64(self.shadowAlpha, serializer);
+    sse_encode_f_64(self.shadowScale, serializer);
+    sse_encode_f_64(self.animationTime, serializer);
+    sse_encode_u_32(self.landedVariant, serializer);
+    sse_encode_f_64(self.alpha, serializer);
+  }
+
+  @protected
+  void sse_encode_spear_state(SpearState self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected

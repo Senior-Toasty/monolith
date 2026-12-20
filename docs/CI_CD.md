@@ -1,6 +1,6 @@
 # Monolith — CI/CD
 
-Status: Phase 4 implemented and locally validated. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 3 CI run `50563251100` passed every required job, and release run `50564149439` published `v0.2.0`. The Phase 4 commit still needs its first CI run and has not been released.
+Status: Phase 4 implemented, CI-verified and published as `v0.3.0`. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
@@ -183,6 +183,15 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 
 ### Current published release
 
+`v0.3.0` was published from commit `3deb360b93a6782b8ae01712df214ffa447321cc`:
+
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.3.0
+- Tag-triggered run: `50569435929` (success).
+- APK: `Monolith-v0.3.0-release.apk`, version name `0.3.0`, version code `3000`.
+- APK SHA-256: `8a95086175360d378ec4e9b261b1781dfd8992dc8b366afb010039c452d1d35e`.
+- Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Downloaded asset passes `sha256sum -c`; the workflow passed `apksigner verify` (APK Signature Scheme v2).
+
 `v0.2.0` was published from commit `904deb4018c1426ceb153f59160d73bc1426fedf`:
 
 - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.2.0
@@ -319,6 +328,6 @@ Local release builds without `app/android/key.properties` use debug signing. Tha
 - `foundation`, `rust`, `flutter`, `bindings`, `integration` and `android-debug` are implemented for the Phase 3 code.
 - `android-runtime` is configured as manual/advisory. Software emulation booted in CI but `adb install` failed; it is not a required check.
 - No signing secrets exist in the repository. The release workflow cannot publish until the user creates the keystore and secrets.
-- Debug and release APKs were built and verified locally. The local release APK used the Android debug key; signed release `v0.2.0` was published by CI.
-- The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Release run `50564149439` published `v0.2.0`. The manual emulator job is skipped on push and is advisory.
-- Phase 3 adds Mumford/beam/spear assets, manifests, Rust AI/hazard tests, renderer/HUD widget tests and enemy/hazard/fall boundary tests. Final Phase 3 CI run `50563251100` passed every required job (foundation, Rust, Flutter, bindings, integration and Android debug APK); the emulator job was skipped as manual. Release run `50564149439` published `v0.2.0`.
+- Debug and release APKs were built and verified locally. The local release APK used the Android debug key; signed releases `v0.2.0` and `v0.3.0` were published by CI.
+- The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Release run `50564149439` published `v0.2.0`; Phase 4 CI run `50568628764` passed and release run `50569435929` published `v0.3.0`. The manual emulator job is skipped on push and is advisory.
+- Phase 3 added Mumford/beam/spear assets, manifests, Rust AI/hazard tests, renderer/HUD widget tests and enemy/hazard/fall boundary tests. Phase 4 adds the section chain, waves, shops and gates; CI run `50568628764` passed every required job and release run `50569435929` published `v0.3.0`.

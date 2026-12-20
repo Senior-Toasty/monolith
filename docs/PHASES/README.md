@@ -2,7 +2,7 @@
 
 ## Current starting point
 
-**Phase 4 implementation is complete and locally validated; verify CI and device acceptance, then resume at Phase 5.** Phases 0, 1A, 1B, 2, 3 and 4 are recorded as completed implementation phases in the current repository documentation. Do not rerun or overwrite them unless a later phase discovers a concrete regression or missing prerequisite.
+**Phase 4 implementation is complete, CI-verified and published as `v0.3.0`; Android device acceptance remains, then resume at Phase 5.** Phases 0, 1A, 1B, 2, 3 and 4 are recorded as completed implementation phases in the current repository documentation. Do not rerun or overwrite them unless a later phase discovers a concrete regression or missing prerequisite.
 
 Read this file and the current phase prompt before starting work.
 

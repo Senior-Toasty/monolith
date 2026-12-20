@@ -1,11 +1,11 @@
 # PROGRESS — Monolith
 
-Last updated: 2026-12-19
-Current phase: Phase 4 (sections, waves, shops and progression) implemented and locally validated. Signed v0.2.0 remains the latest published release and contains the Phase 3 slice. Android runtime acceptance still needs a physical device or KVM runner.
+Last updated: 2026-12-20
+Current phase: Phase 4 (sections, waves, shops and progression) implemented, CI-verified and published as signed release `v0.3.0`. Android runtime acceptance still needs a physical device or KVM runner.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
-Release tag: `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
+Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -> `904deb4018c1426ceb153f59160d73bc1426fedf`; `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 
 ## Phase status
 
@@ -16,7 +16,7 @@ Release tag: `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 | 1B | Player vertical slice | Complete (implementation); Android runtime acceptance pending |
 | 2 | Sword, cleansing and core HUD | Complete (implementation); Android runtime acceptance pending |
 | 3 | Enemies and hazards | Complete (implementation); Android runtime acceptance pending |
-| 4 | Sections, waves, shops and progression | Complete (implementation); Android runtime acceptance pending |
+| 4 | Sections, waves, shops and progression | Complete (implementation, CI and signed release); Android runtime acceptance pending |
 | 5 | Presentation and audio | Not started |
 | 6 | Android UX and platform | Not started |
 | 7 | Settings, accessibility and persistence | Not started |
@@ -225,8 +225,8 @@ Result: **pass** for the Phase 3 build. The release APK is about 53.6 MB, contai
 
 - SHA-256: `a3de78e113e0730696404bd50099174480c0e5664ec01f791ddaf57bdc8966d7`.
 - Signer: `C=US, O=Android, CN=Android Debug` (debug key), certificate SHA-256 `c913bb6fbf2d95a778ce9a1de5afafceae2f3c8511010957e88efcd3859b536b`.
-- This local APK is not distributable; the `v0.2.0` release must be signed by CI with the repository release keystore.
-- Published `v0.1.0` was signed by CI with the release keystore.
+- This local APK is not distributable; the published `v0.3.0` release was signed by CI with the repository release keystore.
+- Published releases `v0.1.0`, `v0.2.0` and `v0.3.0` were signed by CI with the release keystore.
 - Published `v0.1.0` SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
 - Published `v0.1.0` certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
 
@@ -258,6 +258,18 @@ The configured jobs are:
 
 ### Signed GitHub Releases
 
+Release `v0.3.0` (Phase 4 gameplay slice) was built and published from commit `3deb360b93a6782b8ae01712df214ffa447321cc`:
+
+- Release workflow run: **50569435929**, success.
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.3.0
+- APK asset: https://github.com/Senior-Toasty/monolith/releases/download/v0.3.0/Monolith-v0.3.0-release.apk
+- Checksum asset: https://github.com/Senior-Toasty/monolith/releases/download/v0.3.0/Monolith-v0.3.0-release.apk.sha256
+- Version name: `0.3.0`; version code: `3000`.
+- APK SHA-256: `8a95086175360d378ec4e9b261b1781dfd8992dc8b366afb010039c452d1d35e`.
+- Signing certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Downloaded asset passes `sha256sum -c`; the release workflow passed `apksigner verify --verbose --print-certs` (APK Signature Scheme v2) and reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.3.0` / `3000`.
+- The workflow deletes the temporary keystore, CSR and `key.properties` in an `if: always()` step.
+
 Release `v0.2.0` (Phase 3 gameplay slice) was built and published from commit `904deb4018c1426ceb153f59160d73bc1426fedf`:
 
 - Release workflow run: **50564149439**, success.
@@ -278,9 +290,9 @@ Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run
 
 ## Known issues / deviations
 
-Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md` §8 and `ARCHITECTURE.md` §16. Current Phase 3 items:
+Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md` §8 and `ARCHITECTURE.md` §16. Current Phase 4 items:
 
-1. The playable slice now contains movement, dash, sword pickup, a three-hit combo, two Mumford test targets with AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD and game over. It is not a complete game: waves, sections, shops, audio and progression remain future phases.
+1. The playable slice now contains movement, dash, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops, gates and run-persistent upgrades. It is not a complete game: audio, final VFX, transition tweens, run saves and the Android runtime acceptance remain future work.
 2. Android runtime validation is manual and has not passed; a physical-device or KVM run is required before Phase 3 acceptance.
 3. Sword/attack SFX and the layered music stems are extracted but not wired; audio is deferred to Phase 5 because it requires a platform audio dependency and a lifecycle policy.
 4. The launcher icon is still the Flutter default.
@@ -289,7 +301,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 7. `shared_preferences` stores presentation settings only; there is no run save.
 8. The intro floor has gaps between tile islands. The original movement uses dash to cross them; Phase 2 does not add invisible bridges.
 9. The release workflow publishes a universal APK, not an Android App Bundle. Play Store work remains.
-10. The published `v0.1.0` APK predates gameplay; `v0.2.0` is the published Phase 3 gameplay slice.
+10. The published `v0.1.0` APK predates gameplay; `v0.2.0` is the Phase 3 slice; `v0.3.0` is the Phase 4 slice.
 11. The floor, slash, enemy and spear tests are analytic, not a full physics engine; revisit only if measured gameplay needs justify Rapier2D.
 12. Mumford stun and the unused horizontal spear are omitted; see ARCHITECTURE ADR-023.
 13. The intro room contains two Mumford test targets on original floor tiles. This is a test-slice extension, not original intro content.
@@ -298,12 +310,21 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 
 1. Run the Android integration test on a physical device or KVM runner; record the result.
 2. Measure profile-mode frame time and memory on a mid-range device.
-3. Review and accept Phase 3.
+3. Review and accept Phase 4.
 4. Back up the release keystore and passwords outside the repository; losing them prevents updates.
 5. Verify future releases the same way: download, `sha256sum -c`, `apksigner verify` and version metadata.
-6. Start Phase 4 only after Phase 3 acceptance: sections, waves, shops and progression.
+6. Start Phase 5 only after Phase 4 acceptance: audio, VFX and transition presentation.
 
 ## Changelog
+
+### 2026-12-20 — Phase 4 sections, waves, shops and progression
+
+- Added the six-section chain, gate costs/transitions, wave spawners, hall shops and four run-persistent upgrades.
+- Added reproducible `sections.json`, gate/shop assets and Flutter gate, wave and shop presentation.
+- Corrected off-floor hall spawns and gates, preserved shops after gate payment, and added gate-enemy spawning near the intro gate.
+- Added Rust, Dart, widget and real boundary coverage; suites are now **83 Rust**, **54 Flutter (2 skipped)** and **15 boundary** tests.
+- GitHub Actions CI run `50568628764` is green; signed release `v0.3.0` was published by run `50569435929`.
+- Bumped the local build to `0.3.0+3000`; Android runtime acceptance remains pending.
 
 ### 2026-12-19 — Phase 3 enemies and hazards
 

@@ -1,6 +1,6 @@
 # Monolith — Migration Roadmap
 
-Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) complete. Phase 2 (sword, combat and cleansing) complete. Phase 3 (enemies and hazards) implemented, CI-verified and published as `v0.2.0`; Android runtime acceptance pending. Phase 4 (sections, waves, shops and progression) implemented and locally validated; CI and device acceptance pending.
+Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) complete. Phase 2 (sword, combat and cleansing) complete. Phase 3 (enemies and hazards) complete, CI-verified and published as `v0.2.0`. Phase 4 (sections, waves, shops and progression) complete, CI-verified and published as `v0.3.0`; Android runtime acceptance pending.
 
 Guiding rule: preserve working gameplay before adding polish. A phase is complete only when its acceptance criteria are met, its tests pass, and `PROGRESS.md` and `HANDOFF.md` are updated.
 
@@ -341,7 +341,7 @@ Implement Mumford's full state machine, attack telegraph, vertical spears, playe
 
 ---
 
-## Phase 4 — Sections, waves, shops and progression (complete, device runtime pending)
+## Phase 4 — Sections, waves, shops and progression (complete, CI and release verified; device runtime pending)
 
 ### Scope and objectives
 Rebuild the section flow, wave spawner, shops, upgrades and next-level gates from the original scene data. Implemented without adding new mechanics.
@@ -377,7 +377,7 @@ Rebuild the section flow, wave spawner, shops, upgrades and next-level gates fro
 - [x] No duplicate or lingering level geometry after transitions.
 - [x] No new progression system was added.
 - [ ] Android runtime acceptance on a physical device or KVM runner.
-- [ ] CI and release verification for the Phase 4 commit.
+- [x] CI and release verification for the Phase 4 commit (`v0.3.0`).
 
 ### Risks and deviations
 - Parsing `.tscn` tile/section data correctly.

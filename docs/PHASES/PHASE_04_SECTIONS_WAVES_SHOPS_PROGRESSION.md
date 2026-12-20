@@ -1,6 +1,6 @@
 # Phase 4 — Sections, Waves, Shops, and Progression
 
-**Status: Implemented and locally validated. CI, device runtime and release acceptance remain.**
+**Status: Implemented, CI-verified and included in signed release `v0.3.0`. Android device runtime acceptance remains. Historical record only; do not rerun automatically.**
 
 ## Objective
 

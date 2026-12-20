@@ -1,8 +1,8 @@
 # HANDOFF — Monolith Phase 4
 
-Date: 2026-12-19
+Date: 2026-12-20
 Phase: 4 — Sections, waves, shops and progression
-Status: Implemented and locally validated. Rust, Dart, widget and real Dart–Rust boundary tests pass. A debug APK builds and verifies. The latest published release remains `v0.2.0` (Phase 3); Phase 4 has not been published yet.
+Status: Implemented, CI-verified and published as signed release `v0.3.0`. Rust, Dart, widget and real Dart–Rust boundary tests pass. A debug APK builds and verifies. Android runtime acceptance is still pending.
 
 ## 1. What was done in this handoff
 
@@ -168,12 +168,14 @@ cd app && flutter build apk --debug
 
 ## 8. Published release
 
-`v0.2.0` remains the Phase 3 gameplay slice:
-- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.2.0
-- Commit: `904deb4018c1426ceb153f59160d73bc1426fedf`
-- APK SHA-256: `bd18a5aa4ffc16a956f8da53ca0e7c6c4c43b32ce086173dd068ca2d8507fddb`.
+`v0.3.0` is the Phase 4 gameplay slice:
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.3.0
+- Commit: `3deb360b93a6782b8ae01712df214ffa447321cc`
+- APK SHA-256: `8a95086175360d378ec4e9b261b1781dfd8992dc8b366afb010039c452d1d35e`.
+- Signing certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- CI run `50568628764` is green; release workflow run `50569435929` published the APK.
 
-`v0.1.0` predates gameplay. Do not describe either as containing Phase 4.
+`v0.2.0` is the Phase 3 slice; `v0.1.0` predates gameplay.
 
 ## 9. Handoff checklist
 
@@ -183,9 +185,11 @@ cd app && flutter build apk --debug
 - [x] Flutter section rendering, shop overlay and gate/wave HUD implemented.
 - [x] FRB bindings regenerated.
 - [x] Rust, Dart, widget and real boundary tests pass.
+- [x] GitHub Actions CI is green for the Phase 4 commit.
+- [x] Signed `v0.3.0` release APK published and checksum verified.
 - [x] Debug APK builds and verifies.
 - [x] Documentation updated.
 - [ ] Android runtime test observed on a physical device or KVM runner.
 - [ ] Profile-mode performance measured on a mid-range device.
 - [ ] Phase 4 reviewed and accepted.
-- [ ] Phase 4 committed and pushed to `main`.
+- [x] Phase 4 committed and pushed to `main`.

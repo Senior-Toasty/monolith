@@ -20,17 +20,18 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 
 - Phase 0 (audit and foundation) is complete.
 - Phase 1A (core foundation and Android build) is complete.
+- Signed release `v0.3.0` is published with the Phase 4 gameplay slice: https://github.com/Senior-Toasty/monolith/releases/tag/v0.3.0
 - Signed release `v0.2.0` is published with the Phase 3 gameplay slice: https://github.com/Senior-Toasty/monolith/releases/tag/v0.2.0
 - `v0.1.0` remains published but predates gameplay.
 - Phase 2 (sword, combat and cleansing) is complete.
-- Phase 3 (enemies and hazards) is implemented: Mumford idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, and two Mumford test targets in the original intro room.
-- Phase 4 (sections, waves, shops and progression) is implemented and locally validated: six-section chain, wave spawners, shops with four upgrades, gates and run-persistent progression. CI and device acceptance are pending.
+- Phase 3 (enemies and hazards) is complete, CI-verified and published as `v0.2.0`: Mumford idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, and two Mumford test targets in the original intro room.
+- Phase 4 (sections, waves, shops and progression) is implemented, CI-verified and published as `v0.3.0`: six-section chain, wave spawners, shops with four upgrades, gates and run-persistent progression. Android device acceptance is pending.
 - Android runtime acceptance and profile-mode performance measurement are still pending because this sandbox has no KVM or physical device.
 - `app/` contains the Flutter shell plus the game page, custom Canvas renderer, input layer and real asset pipeline.
 - `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo, opaque `GameCore`, player/camera/room simulation, sword combo, cleansing, coins, Mumford AI, vertical spears and player health/damage/fall.
 - `flutter_rust_bridge` 2.13.0 bindings are generated and committed.
 - `tool/test_integration.sh` and `tool/verify_apk.sh` exist and are used by CI.
-- Debug and release APKs build locally. Release signing was validated locally with a temporary PKCS12 keystore; `v0.2.0` was built, signed, verified and published by CI (release run 50564149439).
+- Debug and release APKs build locally. Release signing was validated locally with a temporary PKCS12 keystore; `v0.2.0` and `v0.3.0` were built, signed, verified and published by CI (release runs 50564149439 and 50569435929). Phase 4 CI run 50568628764 is green.
 - CI is configured for Rust, Dart, widget, real boundary, binding-drift and Android debug APK jobs. The emulator job is manual and advisory because GitHub-hosted Linux runners have no KVM.
 - The release workflow runs on `v*` tags and manual dispatch with a `tag` input and an optional `prerelease` flag. It refuses to run when the tag does not exist or a release already exists.
 - The playable slice has movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops and gates. It has no audio playback, final VFX, transition tweens or run persistence yet. Do not describe it as a complete game.
@@ -239,7 +240,7 @@ Do not leave stale claims. If a build was not run, say so.
 - No unused fonts/audio in the app bundle.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
 - `shared_preferences` stores theme, text scale and reduce motion only.
-- Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.2.0+2000`; the `v0.2.0` testing release uses versionCode `2000`. The icon is still the Flutter default.
+- Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.3.0+3000`; the `v0.3.0` release uses versionCode `3000`. The icon is still the Flutter default.
 - The gameplay boundary is `GameCore.load_room`, `tick`, `game_snapshot`, `set_paused` and `is_paused`; `advance` remains the diagnostics clock probe.
 - `GameCore.tick` returns `GameSnapshot` (player, camera, pickups, sword, enemies, hazards, shrines, coins, HUD, flow state). Dart never advances gameplay rules itself.
 - Game assets are copied byte-for-byte from `original-godot/` by `tools/extract_game_assets.py`; the original remains untouched.

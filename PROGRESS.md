@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 8 (Release engineering) implemented and locally validated. Signed `v0.6.0` is published for Phase 7; the hardened `v0.7.0` release CI is the remaining gate. Settings now cover master/music/effects volume, mute, theme, text scale, reduce motion, high contrast, haptics and touch-control opacity, with schema-versioned JSON persistence and legacy migration.
+Current phase: Phase 8 (Release engineering) complete and release-verified. Signed `v0.7.0` is published; clean-device install/update acceptance remains outstanding. Settings now cover master/music/effects volume, mute, theme, text scale, reduce motion, high contrast, haptics and touch-control opacity, with schema-versioned JSON persistence and legacy migration.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -20,7 +20,7 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 | 5 | Presentation and audio | Complete; CI-verified; device acceptance pending |
 | 6 | Android UX and platform | Implemented and CI-verified; device acceptance pending |
 | 7 | Settings, accessibility and persistence | Complete; CI and signed release verified; device acceptance pending |
-| 8 | Release engineering | Implemented and locally validated; `v0.7.0` release CI pending |
+| 8 | Release engineering | Complete; CI and signed release verified; clean-device acceptance pending |
 | 9 | QA and gameplay regression | Not started |
 
 ## Phase 0 checklist
@@ -214,9 +214,9 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 - [x] Added "Changes since the previous release" to release notes.
 - [x] Documented keystore backup, rotation, compromise response, rollback and the Play/AAB boundary.
 - [x] Bumped the build to `0.7.0+7000`.
-- [ ] Run the hardened release CI for `v0.7.0` and verify the published signature and checksum.
+- [x] Ran the hardened release CI for `v0.7.0` and verified the published signature and checksum.
 - [ ] Clean-device install/update smoke test on a physical device or KVM runner.
-- [ ] Review and accept Phase 8.
+- [x] Review and accept Phase 8; clean-device acceptance remains separately tracked.
 
 ## Validation results
 
@@ -329,7 +329,7 @@ Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `5061899
 - Phase 8 code: Rust **85 tests**, Flutter **92 tests** with the host boundary, **15 boundary** tests; `flutter analyze` and format clean.
 - Phase 8 debug APK: `0.7.0` / `7000`, SHA-256 `ea8650d8deb64b3771433d8c5563b8fca6387d7ac7646cac0aa059d8bf2d4b93`.
 - Phase 8 release APK: `0.7.0` / `7000`, locally debug-signed, SHA-256 `c6df8922b59263259f91f4ac64f39f12d9a7a74daa1119a61ca358d5e7ff3a73`.
-- Phase 8 release CI and clean-device install/update smoke test: pending.
+- Phase 8 CI run `50640359798` passed; release run `50641943949` published `v0.7.0`. Downloaded APK checksum, `apksigner` v2, package, label, version, ABIs and three `libapp.so` entries verified. Clean-device install/update smoke test remains pending.
 
 The configured jobs are:
 
@@ -404,9 +404,10 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 ## Next actions
 
 1. Phase 7 is committed, pushed and published as `v0.6.0`; CI run `50635721664` and release run `50637540717` are green.
-2. Phase 8 hardening is implemented locally; commit, push and run the hardened release workflow for `v0.7.0`.
-3. Verify the published APK signature, checksum, version and ABIs.
+2. Phase 8 is committed, pushed and published as `v0.7.0`; CI run `50640359798` and release run `50641943949` are green.
+3. The published APK signature, checksum, version and ABIs were verified.
 4. Run the clean-device install/update smoke test on a physical device or KVM runner.
+5. Begin Phase 9 (QA and gameplay regression) after device acceptance.
 3. Run the Android integration test on a physical device or KVM runner; record the result.
 4. Verify audio focus, background/resume, immersive mode, haptics, settings persistence, text scaling, high contrast and control opacity on a device.
 5. Verify touch-only play across common aspect ratios and notches.
@@ -414,7 +415,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 7. Measure profile-mode frame time and memory on a mid-range device, especially `hall_section_2` with 2000 particles.
 8. Compare lighting, particles, slash light and background against the original Godot build side by side.
 9. Back up the release keystore and passwords outside the repository; losing them prevents updates.
-10. Phase 8 is implemented; run its hardened release workflow for `v0.7.0`.
+10. Phase 8 is complete and published as `v0.7.0`; run the clean-device acceptance test, then begin Phase 9.
 
 ## Changelog
 
@@ -424,7 +425,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 - Added monotonic versionCode and `main` ancestry gates, post-staging checksum verification and per-ABI `libapp.so` checks.
 - Added release-note change lists and documented key backup/rotation/compromise and rollback.
 - Bumped to `0.7.0+7000`.
-- Local validation: YAML parse, shell syntax, existing-APK verification, monotonic arithmetic, 85 Rust / 92 Flutter / 15 boundary tests and debug/release APK builds pass. Release CI pending.
+- Local validation: YAML parse, shell syntax, existing-APK verification, monotonic arithmetic, 85 Rust / 92 Flutter / 15 boundary tests and debug/release APK builds pass. Release CI and signature/checksum verification passed.
 
 ### 2026-12-20 — Phase 7 settings, accessibility and persistence
 

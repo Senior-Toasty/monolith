@@ -581,7 +581,7 @@ Add settings persistence and accessibility without adding gameplay progression.
 
 ## Phase 8 — Release engineering
 
-**Status: Implemented and locally validated; hardened `v0.7.0` release CI pending.** Signed release `v0.1.0` was published from commit `12b5cb3` with an APK and SHA-256 checksum; `v0.6.0` is the latest published release and `v0.3.0` is the latest gameplay-slice release. Clean-device install/update smoke tests, an AAB/Play path and release QA remain.
+**Status: Complete and release-verified; signed `v0.7.0` published. Clean-device acceptance remains separately tracked.** Signed release `v0.1.0` was published from commit `12b5cb3` with an APK and SHA-256 checksum; `v0.6.0` is the latest published release and `v0.3.0` is the latest gameplay-slice release. Clean-device install/update smoke tests, an AAB/Play path and release QA remain.
 
 ### Scope and objectives
 Produce a signed, verified release APK through GitHub Actions and publish it as a GitHub Release.
@@ -620,7 +620,7 @@ Produce a signed, verified release APK through GitHub Actions and publish it as 
 - Release workflow now revalidates documentation, original-project integrity, extracted assets, signing-material absence, FRB binding drift, Rust checks, the real boundary and Flutter checks before building.
 - Monotonic versionCode, `main` ancestry, duplicate tag/release, post-staging checksum and per-ABI `libapp.so` gates are implemented.
 - Workflow YAML and shell syntax parse; existing-APK and monotonic-arithmetic checks pass locally.
-- Hardened release CI for `v0.7.0`, clean-device install/update and 30-minute stability remain pending.
+- CI run `50640359798` and release run `50641943949` passed; `v0.7.0` signature, checksum and ABIs verified. Clean-device install/update and 30-minute stability remain pending.
 
 ### Deliverables
 - Release workflow.
@@ -631,7 +631,7 @@ Produce a signed, verified release APK through GitHub Actions and publish it as 
 
 ## Phase 9 — QA and gameplay regression
 
-**Status: Pending Phase 8.**
+**Status: Pending device acceptance and Phase 9.**
 
 ### Scope and objectives
 Validate the complete port against the original and against the acceptance criteria. Fix defects without adding features.

@@ -1,6 +1,6 @@
 # Monolith — CI/CD
 
-Status: Phase 7 complete and release-verified; device acceptance pending. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003` and Phase 7 CI run `50635721664` passed every required job. Release run `50637540717` published `v0.6.0`.
+Status: Phase 8 complete and release-verified; clean-device acceptance pending. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
@@ -191,6 +191,15 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 
 ### Current published release
 
+`v0.7.0` was published from commit `dd22ce122b1978bf67141d48deaacff99ef96a66`:
+
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.7.0
+- Tag-triggered run: `50641943949` (success); CI run `50640359798` is green.
+- APK: `Monolith-v0.7.0-release.apk`, version name `0.7.0`, version code `7000`, 68,740,254 bytes.
+- APK SHA-256: `e3152a7b7e86c9d5d4e887a2c3338ce4b2e7dea9631f53bba7a741056e273781`.
+- Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Downloaded asset passes `sha256sum -c`; `apksigner` reports APK Signature Scheme v2; `aapt` reports package, label, version and the three ABIs; three `libapp.so` entries are present.
+
 `v0.6.0` was published from commit `82a11a1261c6a2d0a60e47d4c1d1dda96d4e23ec`:
 
 - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.6.0
@@ -363,4 +372,4 @@ Local release builds without `app/android/key.properties` use debug signing. Tha
 - Phase 5 adds the audio/presentation manifests, seven stems, four SFX, lighting, particles, slash light, section fade, Bebas Neue and audio settings. CI run `50618996428` passed every required job on commit `3b61dca`.
 - Phase 6 adds immersive mode, keep-awake, audio focus, back-gesture pause/exit confirmation and haptics. CI run `50624372003` passed on commit `5da134a`; the Android debug job is the native compile gate.
 - Phase 7 adds settings persistence, accessibility and the JSON schema. CI run `50635721664` passed; release run `50637540717` published `v0.6.0`.
-- Phase 8 hardens release preflight, monotonic versioning, `main` ancestry, checksum and per-ABI AOT checks. The `v0.7.0` release run is pending.
+- Phase 8 hardens release preflight, monotonic versioning, `main` ancestry, checksum and per-ABI AOT checks. CI run `50640359798` and release run `50641943949` passed; `v0.7.0` is published.

@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 8 implemented and locally validated; hardened `v0.7.0` release CI and device acceptance pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, settings-persistence, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 8 complete and release-verified; clean-device acceptance pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, settings-persistence, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -493,6 +493,6 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 - Rust: **85 tests** pass; Flutter: **92 tests** with the host boundary; boundary: **15 tests**; analysis and format clean.
 - Debug APK `0.7.0` / `7000`: pass, SHA-256 `ea8650d8deb64b3771433d8c5563b8fca6387d7ac7646cac0aa059d8bf2d4b93`.
 - Local release APK `0.7.0` / `7000`: pass, debug-signed, SHA-256 `c6df8922b59263259f91f4ac64f39f12d9a7a74daa1119a61ca358d5e7ff3a73`.
-- The hardened `v0.7.0` release run is pending.
+- CI run `50640359798` and release run `50641943949`: pass. Downloaded `v0.7.0` APK checksum, `apksigner` v2, package, label, version, ABIs and three `libapp.so` entries verified.
 
 Do not claim a check passed unless it is listed above with its actual result.

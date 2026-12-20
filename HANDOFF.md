@@ -2,7 +2,7 @@
 
 Date: 2026-12-20
 Phase: 8 — Release engineering
-Status: Implemented and locally validated; mandatory release CI is the remaining gate. Phase 7 is complete and published as `v0.6.0`.
+Status: Complete and release-verified. CI run `50640359798` passed every required job and the hardened release run `50641943949` published signed `v0.7.0`. Clean-device install/update remains outstanding.
 
 ## Phase 8 record
 
@@ -61,7 +61,10 @@ Recommended: protect `main`, require the CI jobs, restrict force pushes and dele
 - Boundary: **15 tests** pass.
 - Android debug APK: `0.7.0` / `7000`, SHA-256 `ea8650d8deb64b3771433d8c5563b8fca6387d7ac7646cac0aa059d8bf2d4b93`.
 - Android release APK: `0.7.0` / `7000`, locally debug-signed, SHA-256 `c6df8922b59263259f91f4ac64f39f12d9a7a74daa1119a61ca358d5e7ff3a73`.
-- The hardened release workflow itself has not run yet; this is the remaining gate.
+- CI run `50640359798`: pass on commit `dd22ce1`.
+- Hardened release run `50641943949`: pass. Published `v0.7.0`, APK SHA-256 `e3152a7b7e86c9d5d4e887a2c3338ce4b2e7dea9631f53bba7a741056e273781`, version `0.7.0` / `7000`, certificate `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Downloaded `v0.7.0` APK: `sha256sum -c` pass, `apksigner` v2 pass, `aapt` package/label/version and three ABIs pass, three `libapp.so` entries present.
+- The release workflow's new documentation, original-project, asset-drift, signing-material, binding-drift, monotonic-version, main-ancestry, checksum and per-ABI gates all passed in CI.
 
 ### 5. Known limits
 

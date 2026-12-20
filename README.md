@@ -6,7 +6,7 @@ This repository is a preservation port of the original Godot 3.5 game recovered 
 
 ## Status
 
-**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Phase 1B — player vertical slice — complete. Phase 2 — sword, combat and cleansing — complete. Phase 3 — enemies and hazards — implemented and locally validated. Signed release `v0.1.0` — published (it predates gameplay); the Phase 3 testing release is prepared as `v0.2.0`.**
+**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Phase 1B — player vertical slice — complete. Phase 2 — sword, combat and cleansing — complete. Phase 3 — enemies and hazards — implemented and CI-verified. Signed release `v0.2.0` — published with the Phase 3 gameplay slice. Signed `v0.1.0` predates gameplay.**
 
 The repository now contains a real Flutter application, a real Rust `monolith_core`, generated `flutter_rust_bridge` bindings, a playable intro-chamber slice, real tests, debug/release APK build paths, and GitHub Actions CI/release workflows. The slice has original player movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, two Mumford test targets with the original idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage and awaken, cleansing shrines, coins, health/damage, the health/dash/currency HUD, game over and touch/keyboard controls. Waves, sections, shops, audio and progression are not implemented yet.
 
@@ -77,7 +77,7 @@ cd .. && bash tool/verify_apk.sh debug
 
 CI runs the same checks, plus binding-drift detection and the Android debug APK artifact. The Android emulator native-core test is manual and advisory because hosted runners lack KVM. Release signing uses four GitHub Actions secrets; see `docs/CI_CD.md`. The keystore and passwords are not in the repository.
 
-Signed release: [`v0.1.0`](https://github.com/Senior-Toasty/monolith/releases/tag/v0.1.0).
+Signed release: [`v0.2.0`](https://github.com/Senior-Toasty/monolith/releases/tag/v0.2.0) (Phase 3 gameplay slice). `v0.1.0` predates gameplay.
 
 ## Licensing
 
@@ -88,6 +88,6 @@ The recovered project contains no license or attribution file. The art, music an
 - The playable slice has movement, dash, pickups, camera, pause, sword pickup, a three-hit combo, two Mumford test targets with idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD and game over. It has no waves, sections, shops, audio playback or progression.
 - Android runtime validation is manual and has not passed; the hosted software-emulated run booted but failed at `adb install`. A physical device or KVM runner is required before device acceptance.
 - The launcher icon is still the Flutter default.
-- The published `v0.1.0` APK predates the playable slice; `v0.2.0` is the prepared gameplay/testing release.
+- `v0.2.0` is the published Phase 3 gameplay slice; `v0.1.0` predates gameplay.
 - The release workflow publishes a universal APK, not an Android App Bundle; Play Store work remains.
 - The original game has known defects (coin leak, health-upgrade mismatch, unreachable intro gate, no restart, no ending). These are documented in the audit and require decisions before implementation.

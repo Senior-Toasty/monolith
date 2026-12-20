@@ -2,9 +2,9 @@
 
 Date: 2026-12-19
 Phase: 3 — Enemies and hazards
-Status: Implemented and locally validated. Rust, Dart, widget, renderer and real Dart–Rust boundary tests pass. A debug APK builds and verifies with the Phase 3 assets. Android runtime acceptance and profile-mode performance still need a physical device or KVM runner.
+Status: Implemented, CI-verified and published as `v0.2.0`. Rust, Dart, widget, renderer and real Dart–Rust boundary tests pass. CI built and verified the debug APK and the signed release APK. Android runtime acceptance and profile-mode performance still need a physical device or KVM runner.
 
-The published `v0.1.0` APK predates gameplay. The Phase 3 testing release is prepared as `v0.2.0`.
+The published `v0.2.0` APK is the Phase 3 gameplay slice. `v0.1.0` remains published but predates gameplay.
 
 ## 1. What was done in this handoff
 
@@ -87,7 +87,7 @@ tool/
 - A title screen beyond the home page.
 - Android runtime evidence on a physical device or KVM runner.
 - Profile-mode performance and memory measurements.
-- A signed `v0.2.0` release. It is prepared but must be published through the release workflow.
+- A signed `v0.2.0` release, published through the release workflow (run `50564149439`).
 
 ## 4. Validation performed
 
@@ -204,14 +204,17 @@ cd app && flutter build apk --debug
 
 ## 8. Published release
 
-- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.1.0
-- APK: https://github.com/Senior-Toasty/monolith/releases/download/v0.1.0/Monolith-v0.1.0-release.apk
-- Checksum: https://github.com/Senior-Toasty/monolith/releases/download/v0.1.0/Monolith-v0.1.0-release.apk.sha256
-- Version: `0.1.0`, versionCode `1000`.
-- APK SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
-- Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+`v0.2.0` is the Phase 3 gameplay slice, published from commit `904deb4018c1426ceb153f59160d73bc1426fedf` by release run `50564149439`:
 
-This release predates gameplay. Do not describe it as a gameplay release. The Phase 3 testing release is `v0.2.0`.
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.2.0
+- APK: https://github.com/Senior-Toasty/monolith/releases/download/v0.2.0/Monolith-v0.2.0-release.apk
+- Checksum: https://github.com/Senior-Toasty/monolith/releases/download/v0.2.0/Monolith-v0.2.0-release.apk.sha256
+- Version: `0.2.0`, versionCode `2000`.
+- APK SHA-256: `bd18a5aa4ffc16a956f8da53ca0e7c6c4c43b32ce086173dd068ca2d8507fddb`.
+- Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Downloaded asset passes checksum and `apksigner` v2 verification.
+
+`v0.1.0` remains published from commit `12b5cb3b4189f7d624f37e244af9796fcdd7ab85` but predates gameplay. Do not describe it as a gameplay release.
 
 ## 9. Handoff checklist
 
@@ -224,9 +227,9 @@ This release predates gameplay. Do not describe it as a gameplay release. The Ph
 - [x] Real enemy/hazard/fall boundary tests added and passed.
 - [x] Debug APK built and verified with Phase 3 assets.
 - [x] Release workflow repaired for existing-tag and prerelease testing.
+- [x] `v0.2.0` release built, signed, verified and published by CI.
 - [x] Documentation updated.
 - [ ] Android runtime test observed on a physical device or KVM runner.
 - [ ] Profile-mode performance measured on a mid-range device.
 - [ ] Phase 3 reviewed and accepted.
-- [ ] `v0.2.0` testing release published.
 - [ ] Phase 4 started.

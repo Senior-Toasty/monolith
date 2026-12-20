@@ -2,7 +2,7 @@
 
 ## Current starting point
 
-**Phase 9 automated acceptance is complete; signed `v0.8.1` visual-fidelity QA release is published and verified; `v0.8.2` is the current tile-order candidate. Phase 9 is not fully accepted: clean-device, performance and side-by-side checks need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phases 0 through 8 are recorded as completed implementation phases. Phase 9 is the final phase; do not create Phase 10.** Do not rerun or overwrite completed work unless a later phase discovers a concrete regression or missing prerequisite.
+**Phase 9 automated acceptance is complete; signed `v0.8.2` tile-order QA release is published and verified; `v0.8.1` is the previous visual-fidelity QA release. Phase 9 is not fully accepted: clean-device, performance and side-by-side checks need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phases 0 through 8 are recorded as completed implementation phases. Phase 9 is the final phase; do not create Phase 10.** Do not rerun or overwrite completed work unless a later phase discovers a concrete regression or missing prerequisite.
 
 Read this file and the current phase prompt before starting work.
 
@@ -12,7 +12,7 @@ Read this file and the current phase prompt before starting work.
 2. Phase 6 — Android UX and platform — complete and CI-verified
 3. Phase 7 — Settings, accessibility, and persistence — complete and published as `v0.6.0`
 4. Phase 8 — Release engineering — complete and published as `v0.7.0`
-5. Phase 9 — QA and gameplay regression — automated acceptance complete; signed `v0.8.1` published; device and licensing acceptance blocked
+5. Phase 9 — QA and gameplay regression — automated acceptance complete; signed `v0.8.2` published; device and licensing acceptance blocked
 
 Historical prompt records for Phases 0–3 are retained in this directory for traceability only.
 

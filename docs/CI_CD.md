@@ -1,6 +1,6 @@
 # Monolith — CI/CD
 
-Status: Phase 9 automated acceptance is complete; signed `v0.8.1` visual-fidelity QA release is published and verified; `v0.8.2` is the current tile-order candidate. Clean-device and licensing acceptance remain blocked. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`. The Phase 9 release run and `v0.8.1` assets are recorded below.
+Status: Phase 9 automated acceptance is complete; signed `v0.8.2` tile-order QA release is published and verified. Clean-device and licensing acceptance remain blocked. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`. The Phase 9 release run and `v0.8.1` assets are recorded below.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
@@ -181,7 +181,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 25. Cleanup in an `if: always()` step: delete the keystore, CSR and `key.properties`.
 
 ### Versioning
-- `app/pubspec.yaml` currently declares `version: 0.8.2+8002` for the Phase 9 tile-order candidate.
+- `app/pubspec.yaml` currently declares `version: 0.8.2+8002` for the Phase 9 tile-order release.
 - The release tag must be `vMAJOR.MINOR.PATCH` and its version name must match `app/pubspec.yaml` exactly. For example, tag `v0.2.0` requires pubspec `0.2.0`.
 - Release `versionCode` is derived deterministically from the tag:
   `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`.
@@ -199,6 +199,21 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 - A tag can only be released once. To rebuild after a failed publication, delete the failed release and rerun the workflow on the same tag; to change code, bump the version and create a new tag.
 
 ### Current published release
+
+`v0.8.2` was published from commit `3b9e52224777e5e7fb569fc518fc1596866e916f`:
+
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.2
+- Tag-triggered run: `50691173751` (success).
+- Preflight: `cargo fmt` clean, Clippy with `-D warnings` clean, **88 Rust tests**, **102 Flutter tests** with the host library, **20 boundary/replay tests**, `VALIDATION OK` and no asset drift.
+- Universal APK: `Monolith-v0.8.2-release.apk`, version name `0.8.2`, version code `8002`, 68,740,254 bytes.
+- Universal APK SHA-256: `c6c9af7ef10f4afd00078efa9bbc020b18e188541d115f4a8dd07983a2f99902`.
+- Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Per-ABI APKs: `arm64-v8a` 26,055,660 bytes (`00f5dfecd8705fb67be6d012bc9edf237bb4d82e0a1c3c73f9dee19f01362251`); `armeabi-v7a` 22,770,252 bytes (`ecd55462a7406b3598b2c5baa67cd3eeceb4ffedc2510d71c43b0b80f02500c6`); `x86_64` 27,860,344 bytes (`c0a5f6512a451c0429758eea88e6b2563b2d08b4bf045038fd4806fbf2398eac`).
+- Split version codes: `9002` (`armeabi-v7a`), `10002` (`arm64-v8a`) and `12002` (`x86_64`).
+- Downloaded assets pass both `sha256sum -c` files; `apksigner` reports APK Signature Scheme v2 and the expected certificate for all four APKs; `aapt` reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.2`, min SDK 24 and target SDK 36.
+- Contents: `libapp.so` and `libmonolith_core.so` for all three ABIs, 207 game assets, 11 MP3 files and the Bebas Neue OFL licence.
+
+### Previous release
 
 `v0.8.1` was published from commit `ccd1808335ed49b558d6219183b53b00d8514e36`:
 

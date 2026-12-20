@@ -2,7 +2,7 @@
 
 Date: 2026-12-20
 Phase: 9 — QA and gameplay regression
-Status: Automated acceptance complete. Signed `v0.8.1` QA release is published and verified; `v0.8.2` is the current tile-order candidate. `v0.8.0` remains the previous QA release. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
+Status: Automated acceptance complete. Signed `v0.8.2` QA release is published and verified; `v0.8.1` is the previous QA release. `v0.8.0` remains the earlier QA release. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
 
 ## Phase 9 record
 
@@ -46,21 +46,22 @@ Status: Automated acceptance complete. Signed `v0.8.1` QA release is published a
 - Asset extraction and `git diff --exit-code -- app/assets/game`: no drift.
 - 30-minute soak, release profile: **108,000 ticks in 0.462 s, 4.279 µs average, resident memory +20,480 bytes**.
 - 30-minute soak, debug profile: 108,000 ticks in 2.06 s, 19.0 µs average, +20,480 bytes.
-- Release APK sizes (`0.8.1` local candidate): universal **68,740,250 bytes**; `arm64-v8a` **26,055,660**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,340**.
-- Android App Bundle (`0.8.1` local candidate): **65,112,660 bytes** upload; the `v0.8.0` AAB per-device download remains **13,402,271 bytes** for a Pixel-class `arm64-v8a` device (`bundletool get-size total`).
+- Release APK sizes (`0.8.2`): universal **68,740,254 bytes**; `arm64-v8a` **26,055,660**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,344**.
+- Android App Bundle (`0.8.2`): **65,117,724 bytes** upload; per-device download **13,385,336–13,406,597 bytes** for a Pixel-class `arm64-v8a` device (`bundletool get-size total --dimensions=ABI`).
 - Visual fidelity harness: **passed** for background modulation, background anchor and tile order; the full side-by-side Godot comparison is **not run** because no Godot binary or Android device is available.
 - Device, performance and audio comparison: **not run**. No KVM or physical device is available.
-- Phase 9 visual-fidelity release CI and signed `v0.8.1` evidence:
-  - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.1
-  - Run: https://github.com/Senior-Toasty/monolith/actions/runs/50686804770 (success)
-  - Commit: `ccd1808335ed49b558d6219183b53b00d8514e36`
-  - Universal APK: 68,740,250 bytes, SHA-256 `e4c8465db87931e1e4a8b4e9aa14cc908fbff0ea9841e5476d7c64cb2999cef1`
-  - `arm64-v8a` SHA-256: `68ac7ba94ef7272060b0f972b87242f66b8d91ff5cf6a615d0a14fdc7784bba4`
-  - `armeabi-v7a` SHA-256: `441597440b019854f0f6a2222503e668e51c667ad72d9d858ade9df43ae9007a`
-  - `x86_64` SHA-256: `9c47def85800e166ef97cd72f96a9c337d706ef0b6a31a9e4a5487cd9a21bebc`
+- Phase 9 tile-order release CI and signed `v0.8.2` evidence:
+  - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.2
+  - Run: https://github.com/Senior-Toasty/monolith/actions/runs/50691173751 (success)
+  - Commit: `3b9e52224777e5e7fb569fc518fc1596866e916f`
+  - Universal APK: 68,740,254 bytes, SHA-256 `c6c9af7ef10f4afd00078efa9bbc020b18e188541d115f4a8dd07983a2f99902`
+  - `arm64-v8a` SHA-256: `00f5dfecd8705fb67be6d012bc9edf237bb4d82e0a1c3c73f9dee19f01362251`
+  - `armeabi-v7a` SHA-256: `ecd55462a7406b3598b2c5baa67cd3eeceb4ffedc2510d71c43b0b80f02500c6`
+  - `x86_64` SHA-256: `c0a5f6512a451c0429758eea88e6b2563b2d08b4bf045038fd4806fbf2398eac`
   - Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`
   - Both `.sha256` files pass `sha256sum -c`; `apksigner` reports v2 for all four APKs.
-- Previous release `v0.8.0`: run `50675010838`, commit `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`, universal APK SHA-256 `2646f86516a5e785b800ebc6d1b0f7d812be1ead41276db46a97dea05547e463`.
+- Previous visual-fidelity release `v0.8.1`: run `50686804770`, commit `ccd1808335ed49b558d6219183b53b00d8514e36`, universal APK SHA-256 `e4c8465db87931e1e4a8b4e9aa14cc908fbff0ea9841e5476d7c64cb2999cef1`.
+- Earlier release `v0.8.0`: run `50675010838`, commit `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`, universal APK SHA-256 `2646f86516a5e785b800ebc6d1b0f7d812be1ead41276db46a97dea05547e463`.
 
 ### 3. Known limits
 
@@ -71,7 +72,7 @@ Status: Automated acceptance complete. Signed `v0.8.1` QA release is published a
 
 ### 4. Next steps (require the owner)
 
-1. Install `v0.8.1` on a clean device and upgrade from `v0.6.0`/`v0.7.0`/`v0.8.0`; record settings survival.
+1. Install `v0.8.2` on a clean device and upgrade from `v0.6.0`/`v0.7.0`/`v0.8.0`/`v0.8.1`; record settings survival.
 2. Play two full loops on the device; record audio focus, stem sync, haptics and safe-area behaviour.
 3. Run `flutter run --profile` and record frame time, process memory and thermals over 30 minutes.
 4. Compare side by side with the original Godot build.
@@ -270,7 +271,6 @@ Rust remains authoritative. Phase 6 does not change gameplay rules, `GameSnapsho
 - Controller support and a right-stick aim control. Aim follows movement direction.
 - Profile-mode frame time, memory, 30-minute stability and the device matrix.
 - Golden HUD snapshots and configurable control scale/opacity.
-- A Phase 5 or Phase 6 release. `v0.3.0` remains the latest published release.
 - Public distribution clearance for the music/SFX. Only Bebas Neue has a bundled licence.
 - Run saves or meta-progression. The original has none and none were added.
 
@@ -384,9 +384,11 @@ bash tool/test_integration.sh
 cd app && flutter build apk --debug
 ```
 
-## 8. Published release
+## 8. Published release history
 
-`v0.3.0` remains the latest published release (Phase 4):
+`v0.8.2` is the latest published release (Phase 9 tile-order QA). Section 2 records its release URL, workflow run, commit, checksums and signature. `v0.8.1` is the previous visual-fidelity QA release; `v0.8.0` is the earlier QA release.
+
+Phase 4 slice, `v0.3.0`:
 - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.3.0
 - Commit: `3deb360b93a6782b8ae01712df214ffa447321cc`
 - APK SHA-256: `8a95086175360d378ec4e9b261b1781dfd8992dc8b366afb010039c452d1d35e`.

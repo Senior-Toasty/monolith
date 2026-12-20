@@ -798,7 +798,7 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-013 | Use the official `material_ui` package on Flutter 3.50 | `package:flutter/material.dart` | The Flutter 3.50 toolchain deprecates the old Material import; `material_ui` is the current official package | Accepted |
 | ADR-014 | Use `shared_preferences` for settings only | File storage; database | Small, standard, sufficient for presentation preferences; no run save | Accepted |
 | ADR-015 | Use synchronous FRB calls for `core_info`, `echo`, `self_test` and `GameCore::advance` | Async for everything | These calls are short; sync avoids event-loop latency and keeps the fixed-step probe simple | Accepted |
-| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.8.2+8002` for the Phase 9 tile-order candidate | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
+| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.8.2+8002` for the Phase 9 tile-order release | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
 | ADR-017 | Verify APK ABIs, package, label and version in CI | Trust the build | Catches missing Rust libraries, wrong labels and version drift before upload | Accepted |
 | ADR-018 | Run the Android emulator integration test on pushes and manual runs, not pull requests | Run on every PR | Keeps PR feedback fast while still proving native loading on `main` | Accepted |
 | ADR-019 | Keep gameplay out of the Phase 1A UI | Fake gameplay screen | No placeholders; the foundation must be honest about what exists | Accepted |
@@ -833,7 +833,7 @@ Risks:
 - FRB/NDK/Cargokit build complexity and CI time.
 - Release signing secrets and key ownership.
 - Android emulator integration is configured in CI but has not yet been observed locally; no KVM is available in the Phase 1A sandbox.
-- Release signing secrets and key ownership remain with the repository owner. Signed releases `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.6.0`, `v0.7.0`, `v0.8.0` and `v0.8.1` were published by CI; local builds without `key.properties` still fall back to debug signing and must never be distributed.
+- Release signing secrets and key ownership remain with the repository owner. Signed releases `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.1` and `v0.8.2` were published by CI; local builds without `key.properties` still fall back to debug signing and must never be distributed.
 
 Unresolved decisions (see audit §12 for the full list):
 - Fix or preserve original bugs.

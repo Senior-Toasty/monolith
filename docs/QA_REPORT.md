@@ -2,7 +2,7 @@
 
 Status: **Automated acceptance complete. Hardware acceptance and licensing acceptance remain open blockers.**
 Date: 2026-12-20
-Release candidate: `0.8.2+8002` (release CI pending); previous signed release `v0.8.1`
+Published: `0.8.2+8002`, signed release `v0.8.2`; previous signed release `v0.8.1`
 Reference: `docs/ORIGINAL_GAME_AUDIT.md`
 
 This report separates evidence that was actually produced from work that could not be performed in this environment. No device, thermal, or licensing result is marked as passed without evidence.
@@ -188,7 +188,7 @@ No physical device or KVM runner was available. Every item below is **not perfor
 
 ### Install and lifecycle
 
-- [ ] Install `v0.8.1` on a clean device.
+- [ ] Install `v0.8.2` on a clean device.
 - [ ] Upgrade from `v0.6.0`, `v0.7.0` or `v0.8.0` without uninstalling; confirm settings survive.
 - [ ] Cold start, background, foreground and process death.
 - [ ] Back gesture opens pause; resume returns to play.
@@ -271,12 +271,12 @@ Targets from `docs/TESTING.md`:
 | Documentation reflects final state | **Complete for this phase** |
 | Licensing resolved | **Blocked** — owner decision required |
 | APK/AAB distribution decision | **Resolved and documented** (section 4) |
-| Signed release published and verified | **Passed for `v0.8.1`** — run `50686804770`; signature and checksums verified. `v0.8.2` candidate pending release CI. |
+| Signed release published and verified | **Passed** — `v0.8.2`, run `50691173751`; signature and checksums verified. `v0.8.1` remains the previous QA release. |
 | Visual fidelity regression | **Passed** — background modulation, anchor and tile order fixed and covered by `game_view_test.dart`; full Godot side-by-side not performed |
 
 ## 9. Exit criteria
 
-Phase 9 automated acceptance is complete and signed `v0.8.1` is published and verified; `v0.8.2` is the current tile-order candidate. Phase 9 cannot be marked fully accepted until:
+Phase 9 automated acceptance is complete and signed `v0.8.2` is published and verified. Phase 9 cannot be marked fully accepted until:
 
 - a clean-device install and upgrade have passed;
 - the full loop has been played twice on a device;
@@ -289,7 +289,22 @@ These are external blockers recorded in `HANDOFF.md`. They are not code defects 
 
 ## 10. Signed release evidence
 
-`v0.8.1` was published by the tag-triggered release workflow:
+`v0.8.2` was published by the tag-triggered release workflow:
+
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.2
+- Workflow run: https://github.com/Senior-Toasty/monolith/actions/runs/50691173751 — **success**
+- Commit: `3b9e52224777e5e7fb569fc518fc1596866e916f`
+- Universal APK: `Monolith-v0.8.2-release.apk`, 68,740,254 bytes, SHA-256 `c6c9af7ef10f4afd00078efa9bbc020b18e188541d115f4a8dd07983a2f99902`
+- `arm64-v8a` APK: 26,055,660 bytes, SHA-256 `00f5dfecd8705fb67be6d012bc9edf237bb4d82e0a1c3c73f9dee19f01362251`
+- `armeabi-v7a` APK: 22,770,252 bytes, SHA-256 `ecd55462a7406b3598b2c5baa67cd3eeceb4ffedc2510d71c43b0b80f02500c6`
+- `x86_64` APK: 27,860,344 bytes, SHA-256 `c0a5f6512a451c0429758eea88e6b2563b2d08b4bf045038fd4806fbf2398eac`
+- Signing certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`
+- Signature: APK Signature Scheme v2 verified for all four APKs.
+- Checksums: both `Monolith-v0.8.2-release.apk.sha256` and `Monolith-v0.8.2-checksums.sha256` pass `sha256sum -c` on the downloaded assets.
+- Metadata: `aapt` reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.2`, version codes `8002`, `9002`, `10002` and `12002`, min SDK 24 and target SDK 36.
+- Contents: the universal APK contains `libapp.so` and `libmonolith_core.so` for all three ABIs, 207 game assets, 11 MP3 files (seven stems and four SFX) and the Bebas Neue OFL licence. No game content was removed from any artifact.
+
+Previous release: `v0.8.1` was published by the tag-triggered release workflow:
 
 - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.1
 - Workflow run: https://github.com/Senior-Toasty/monolith/actions/runs/50686804770 — **success**
@@ -305,7 +320,6 @@ These are external blockers recorded in `HANDOFF.md`. They are not code defects 
 - Contents: the universal APK contains `libapp.so` and `libmonolith_core.so` for all three ABIs, 207 game assets, 11 MP3 files (seven stems and four SFX) and the Bebas Neue OFL licence. No game content was removed from any artifact.
 
 Previous release: `v0.8.0` was published by the tag-triggered release workflow:
-
 
 - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.0
 - Workflow run: https://github.com/Senior-Toasty/monolith/actions/runs/50675010838 — **success**
@@ -345,9 +359,9 @@ bash tool/verify_apk.sh release-split app/build/app/outputs/flutter-apk/app-arm6
 For the signed release, use the `Release` workflow and verify:
 
 ```bash
-sha256sum -c Monolith-v0.8.1-release.apk.sha256
-sha256sum -c Monolith-v0.8.1-checksums.sha256
-apksigner verify --verbose --print-certs Monolith-v0.8.1-release.apk
-apksigner verify --verbose --print-certs Monolith-v0.8.1-arm64-v8a.apk
-aapt dump badging Monolith-v0.8.1-release.apk
+sha256sum -c Monolith-v0.8.2-release.apk.sha256
+sha256sum -c Monolith-v0.8.2-checksums.sha256
+apksigner verify --verbose --print-certs Monolith-v0.8.2-release.apk
+apksigner verify --verbose --print-certs Monolith-v0.8.2-arm64-v8a.apk
+aapt dump badging Monolith-v0.8.2-release.apk
 ```

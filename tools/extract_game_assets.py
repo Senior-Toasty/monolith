@@ -42,6 +42,14 @@ SHRINE_SCENE = SOURCE / "assets" / "environment" / "skill_shrine" / "skill_shrin
 GROUND_SWORD_SCENE = SOURCE / "assets" / "sword" / "ground_sword.tscn"
 ROOM_SCENE = SOURCE / "assets" / "environment" / "tile_sections" / "intro_section.tscn"
 LEVEL_SCENE = SOURCE / "levels" / "test_level.tscn"
+INTRO_COMBAT_SCENE = SOURCE / "assets" / "environment" / "tile_sections" / "intro_combat.tscn"
+INTRO_GAME_LOOP_SCENE = (
+    SOURCE / "assets" / "environment" / "tile_sections" / "intro_game_loop.tscn"
+)
+HALL_SCENE = SOURCE / "assets" / "environment" / "dynamic_tile_wall" / "hall_section.tscn"
+HALL_2_SCENE = SOURCE / "assets" / "environment" / "dynamic_tile_wall" / "hall_section_2.tscn"
+COMBAT_1_SCENE = SOURCE / "assets" / "environment" / "tile_sections" / "combat_section_1.tscn"
+COMBAT_2_SCENE = SOURCE / "assets" / "environment" / "tile_sections" / "combat_section_2.tscn"
 
 PLAYER_ANIMATIONS = ("idle", "walk", "dash", "awaken", "fallen")
 SWORD_ANIMATIONS = ("cleanse", "idle")
@@ -228,6 +236,347 @@ def parse_room(tiles: dict[str, tuple[float, float]]) -> dict:
     }
 
 
+def parse_scene_nodes(scene: str) -> list[dict]:
+    nodes = []
+    for block in re.split(r"\n(?=\[node )", scene):
+        header = re.match(
+            r'\[node name="([^"]+)"(?: type="([^"]+)")?'
+            r'(?: parent="([^"]*)")?(?: index="(\d+)")?'
+            r'(?: instance=ExtResource\( (\d+) \))?',
+            block,
+        )
+        if not header:
+            continue
+        properties: dict[str, str] = {}
+        for line in block.splitlines()[1:]:
+            if " = " in line:
+                key, value = line.split(" = ", 1)
+                properties[key.strip()] = value.strip()
+        nodes.append(
+            {
+                "name": header.group(1),
+                "type": header.group(2),
+                "parent": header.group(3),
+                "props": properties,
+            }
+        )
+    return nodes
+
+
+def node_position(node: dict) -> tuple[float, float] | None:
+    match = re.match(
+        r"Vector2\( ([\d.-]+), ([\d.-]+) \)", node["props"].get("position", "")
+    )
+    if not match:
+        return None
+    return float(match.group(1)), float(match.group(2))
+
+
+def parse_color(value: str) -> list[float]:
+    match = re.search(
+        r"Color\( ([\d.-]+), ([\d.-]+), ([\d.-]+), ([\d.-]+) \)", value
+    )
+    if not match:
+        raise SystemExit(f"invalid Color: {value}")
+    return [float(part) for part in match.groups()]
+
+
+def parse_audio_settings(value: str) -> list[bool]:
+    pairs = re.findall(r'\[ "([^"]+)", (true|false) \]', value)
+    if len(pairs) != 7:
+        raise SystemExit(f"expected seven audio stems, got {pairs}")
+    return [muted == "true" for _, muted in pairs]
+
+
+def parse_section(scene_path: Path) -> dict:
+    scene = scene_path.read_text()
+    nodes = parse_scene_nodes(scene)
+    root = nodes[0]
+    props = root["props"]
+    tiles = []
+    shops = []
+    shrines = []
+    for node in nodes:
+        if node["parent"] != "tile_container":
+            continue
+        position = node_position(node)
+        if position is None:
+            continue
+        tiles.append({"x": position[0], "y": position[1]})
+        if node["props"].get("shop_tile") == "true":
+            # shop.tscn sits 26 px above the tile; its interaction capsule is
+            # 19 px below the shop root with the default 10 px radius.
+            shops.append(
+                {
+                    "x": position[0],
+                    "y": position[1] - 26.0 + 19.0,
+                    "radius": 10.0,
+                }
+            )
+        if node["props"].get("shrine_tile") == "true":
+            shrines.append({"x": position[0] + 1.0, "y": position[1] - 19.0})
+
+    next_level_pos = next(
+        (
+            position
+            for node in nodes
+            if node["name"] == "next_level_pos"
+            for position in [node_position(node)]
+            if position
+        ),
+        (0.0, 0.0),
+    )
+    reset_pos = next(
+        (
+            position
+            for node in nodes
+            if node["name"] == "player_reset_pos"
+            for position in [node_position(node)]
+            if position
+        ),
+        None,
+    )
+    gate = next(
+        (node for node in nodes if node["name"] == "next_level_button"), None
+    )
+    gate_position = node_position(gate) if gate else None
+    gate_cost = 1
+    if gate and "cost" in gate["props"]:
+        gate_cost = int(gate["props"]["cost"])
+    enter = next(
+        (node for node in nodes if node["name"] == "enter_level_area"), None
+    )
+    enter_position = (node_position(enter) if enter else None) or (0.0, 0.0)
+
+    spawn_positions = [
+        node_position(node)
+        for node in nodes
+        if node["parent"] == "wave_spawner/spawn_positions"
+    ]
+    spawn_positions = [position for position in spawn_positions if position]
+    if not spawn_positions and props.get("wave_section") == "true":
+        # hall_section and hall_section_2 keep the wave_spawner scene defaults.
+        spawn_positions = [
+            (0.0, 0.0),
+            (40.0, 1.0),
+            (79.0, 1.0),
+            (121.0, 1.0),
+            (172.0, 1.0),
+            (212.0, 1.0),
+            (254.0, 1.0),
+            (295.0, 6.0),
+            (337.0, 5.0),
+            (381.0, 7.0),
+        ]
+    wave_spawner = next(
+        (node for node in nodes if node["name"] == "wave_spawner"), None
+    )
+    max_enemies = 16
+    if wave_spawner and "max_enemies" in wave_spawner["props"]:
+        max_enemies = int(wave_spawner["props"]["max_enemies"])
+    zoom = props.get("camera_zoom_level", "Vector2( 0.4, 0.4 )")
+    zoom_match = re.match(r"Vector2\( ([\d.]+), ([\d.]+) \)", zoom)
+    if not zoom_match:
+        raise SystemExit(f"invalid camera zoom in {scene_path}")
+
+    return {
+        "name": root["name"],
+        "tiles": tiles,
+        "dashPickups": [],
+        "sword": None,
+        "shops": shops,
+        "shrines": shrines,
+        "spawn": {
+            "x": (reset_pos or (0.0, 0.0))[0],
+            "y": (reset_pos or (0.0, 0.0))[1],
+        },
+        "gate": {
+            "x": (gate_position or (0.0, 0.0))[0],
+            "y": (gate_position or (0.0, 0.0))[1],
+            "cost": gate_cost,
+            "exitRadius": 32.0,
+        },
+        "exit": {"x": next_level_pos[0], "y": next_level_pos[1]},
+        "enterArea": {"x": enter_position[0], "y": enter_position[1]},
+        "cameraZoom": float(zoom_match.group(1)),
+        "canvasColor": parse_color(
+            props.get("canvas_mod_color", "Color( 0.310, 0.651, 0.580, 1 )")
+        ),
+        "backgroundColor": parse_color(
+            props.get("background_color", "Color( 1, 1, 1, 1 )")
+        ),
+        "audioMutes": parse_audio_settings(
+            props.get(
+                "audio_settings",
+                '[ [ "drums", true ], [ "drums_light", true ], '
+                '[ "guitar_rhythm", true ], [ "guitar_background", true ], '
+                '[ "guitar_melody", true ], [ "piano_chords", false ], '
+                '[ "piano_melody", true ] ]',
+            )
+        ),
+        "wave": {
+            "enabled": props.get("wave_section") == "true",
+            "maxEnemies": max_enemies,
+            "baseSpawnAmount": 2,
+            "maxIterations": 6,
+            "intervalSeconds": 16.0,
+            "spawnPositions": [
+                {"x": position[0], "y": position[1]} for position in spawn_positions
+            ],
+        },
+        "nextScene": props.get("new_level_load", ""),
+    }
+
+
+def build_sections() -> dict:
+    intro = parse_section(ROOM_SCENE)
+    intro_combat = parse_section(INTRO_COMBAT_SCENE)
+    intro_game_loop = parse_section(INTRO_GAME_LOOP_SCENE)
+    hall = parse_section(HALL_SCENE)
+    hall_2 = parse_section(HALL_2_SCENE)
+    combat_1 = parse_section(COMBAT_1_SCENE)
+    combat_2 = parse_section(COMBAT_2_SCENE)
+    intro_game_loop["name"] = "intro_game_loop"
+    hall["name"] = "hall_section"
+    hall_2["name"] = "hall_section_2"
+    # Both halls contain a wave_spawner and the audit records them as wave
+    # sections; the scene omits the exported override, so restore the intent.
+    hall["wave"]["enabled"] = True
+    hall_2["wave"]["enabled"] = True
+    hall["wave"]["maxEnemies"] = 16
+    hall_2["wave"]["maxEnemies"] = 16
+    # The halls start their floor at the first tile, 57 px above the scene
+    # origin. The original player enters at the origin and would fall; spawn
+    # on that first tile. The authored gate sits at the off-floor origin, so
+    # move it to the adjacent tile: reachable, but not paid on spawn.
+    for section in (hall, hall_2):
+        first_tile = min(
+            section["tiles"],
+            key=lambda tile: tile["x"] * tile["x"] + tile["y"] * tile["y"],
+        )
+        second_tile = min(
+            (tile for tile in section["tiles"] if tile != first_tile),
+            key=lambda tile: (tile["x"] - first_tile["x"]) ** 2
+            + (tile["y"] - first_tile["y"]) ** 2,
+        )
+        section["spawn"] = {"x": first_tile["x"], "y": first_tile["y"]}
+        section["gate"] = {
+            **section["gate"],
+            "x": second_tile["x"],
+            "y": second_tile["y"],
+        }
+    combat_1["name"] = "combat_section_1"
+    combat_2["name"] = "combat_section_2"
+
+    offset = (-22.0, 14.0)
+    level = LEVEL_SCENE.read_text()
+    ysort = parse_node_positions(level, "ysort")
+    intro["name"] = "intro_section"
+    intro["tiles"].extend(
+        {"x": tile["x"] + offset[0], "y": tile["y"] + offset[1]}
+        for tile in intro_combat["tiles"]
+    )
+    intro["spawn"] = {"x": ysort["main_player"][0], "y": ysort["main_player"][1]}
+    intro["dashPickups"] = [
+        {"x": ysort[name][0], "y": ysort[name][1]}
+        for name in ("ground_dash", "ground_dash2")
+        if name in ysort
+    ]
+    ground_sword_radius = capsule_radius(GROUND_SWORD_SCENE.read_text(), "1")
+    player_body_radius = capsule_radius(PLAYER_SCENE.read_text(), "2")
+    intro["sword"] = {
+        "x": ysort["ground_sword"][0],
+        "y": ysort["ground_sword"][1],
+        "pickupRadius": ground_sword_radius + player_body_radius,
+    }
+    intro["gate"] = {
+        "x": intro_combat["gate"]["x"] + offset[0],
+        "y": intro_combat["gate"]["y"] + offset[1],
+        "cost": intro_combat["gate"]["cost"],
+        "exitRadius": intro_combat["gate"]["exitRadius"],
+    }
+    intro["exit"] = {
+        "x": intro_combat["exit"]["x"] + offset[0],
+        "y": intro_combat["exit"]["y"] + offset[1],
+    }
+    intro["cameraZoom"] = 0.4
+    intro["canvasColor"] = intro_combat["canvasColor"]
+    intro["backgroundColor"] = intro_combat["backgroundColor"]
+    intro["audioMutes"] = intro_combat["audioMutes"]
+    intro["wave"] = {
+        "enabled": False,
+        "maxEnemies": 0,
+        "baseSpawnAmount": 2,
+        "maxIterations": 6,
+        "intervalSeconds": 16.0,
+        "spawnPositions": [],
+    }
+    intro["gateEnemies"] = [
+        {"x": position[0] + offset[0], "y": position[1] + offset[1]}
+        for position in (
+            node_position(node)
+            for node in parse_scene_nodes(INTRO_COMBAT_SCENE.read_text())
+            if node["name"] in ("Position2D", "Position2D2")
+        )
+        if position
+    ]
+    intro["nextScene"] = intro_combat["nextScene"]
+
+    sections = [intro, intro_game_loop, hall, combat_1, hall_2, combat_2]
+    for section in sections:
+        if section["spawn"] == {"x": 0.0, "y": 0.0}:
+            section["spawn"] = {"x": 29.0, "y": -17.0}
+        tiles = section["tiles"]
+        gate = section["gate"]
+        if not any(
+            tile["x"] == gate["x"] and tile["y"] == gate["y"] for tile in tiles
+        ):
+            candidates = sorted(
+                tiles,
+                key=lambda tile: (tile["x"] - gate["x"]) ** 2
+                + (tile["y"] - gate["y"]) ** 2,
+            )
+            if gate["cost"] > 0:
+                candidates = [
+                    tile
+                    for tile in candidates
+                    if tile != section["spawn"]
+                ] or candidates
+            gate["x"] = candidates[0]["x"]
+            gate["y"] = candidates[0]["y"]
+    names = {section["name"]: index for index, section in enumerate(sections)}
+    for index, section in enumerate(sections):
+        if section["name"] == "combat_section_2":
+            section["nextIndex"] = names["hall_section"]
+        else:
+            target = Path(section["nextScene"]).stem
+            if target not in names:
+                raise SystemExit(f"missing next section {target}")
+            section["nextIndex"] = names[target]
+        section["nextIndex"] = int(section["nextIndex"])
+
+    mumford_scene = MUMFORD_SCENE.read_text()
+    hurt_area = parse_node_positions(mumford_scene, ".")["hurt_area"]
+    hurt_collision = parse_node_positions(mumford_scene, "hurt_area")["hurt_collision"]
+    body_collision = parse_node_positions(mumford_scene, ".")["CollisionShape2D"]
+    max_health = re.search(r"max_health = (\d+)", mumford_scene)
+    template = {
+        "type": "mumford",
+        "maxHealth": int(max_health.group(1)) if max_health else 5,
+        "bodyOffsetX": body_collision[0],
+        "bodyOffsetY": body_collision[1],
+        "bodyRadius": capsule_radius(mumford_scene, "3"),
+        "hurtOffsetX": hurt_area[0] + hurt_collision[0],
+        "hurtOffsetY": hurt_area[1] + hurt_collision[1],
+        "hurtRadius": capsule_radius(mumford_scene, "1"),
+    }
+    return {
+        "order": [section["name"] for section in sections],
+        "sections": sections,
+        "enemyTemplate": template,
+    }
+
+
 def main() -> None:
     DEST.mkdir(parents=True, exist_ok=True)
 
@@ -338,6 +687,26 @@ def main() -> None:
     ):
         copy_asset(source, destination)
 
+    for source, destination in (
+        ("assets/environment/next_level_button/button_up.png", "gate/button_up.png"),
+        ("assets/environment/next_level_button/button_down.png", "gate/button_down.png"),
+    ):
+        copy_asset(source, destination)
+    for index in range(1, 13):
+        copy_asset(
+            f"assets/environment/next_level_button/show_cost_{index}.png",
+            f"gate/show_cost_{index}.png",
+        )
+    for index in range(1, 5):
+        copy_asset(
+            "assets/environment/check_point_ruin/"
+            f"check_point_waterfall_{index}.png",
+            f"shop/floor_{index}.png",
+        )
+
+    sections = build_sections()
+    (DEST / "sections.json").write_text(json.dumps(sections, indent=2) + "\n")
+
     intro = ROOM_SCENE.read_text()
     tiles = parse_node_positions(intro, "tile_container")
     tiles.update(
@@ -356,7 +725,8 @@ def main() -> None:
         f"{sum(len(a['frames']) for a in slash['animations'].values())} slash frames, "
         f"{sum(len(a['frames']) for a in beam_start['animations'].values())} beam frames, "
         f"{sum(len(a['frames']) for a in spear_landing['animations'].values())} "
-        f"landing-effect frames, {len(spear_landed['animations'])} landed spear variants"
+        f"landing-effect frames, {len(spear_landed['animations'])} landed spear variants, "
+        f"{len(sections['sections'])} sections"
     )
 
 

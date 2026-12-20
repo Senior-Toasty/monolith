@@ -10,3 +10,4 @@ pub mod rng;
 pub mod room;
 pub mod shrine;
 pub mod sword;
+pub mod wave;

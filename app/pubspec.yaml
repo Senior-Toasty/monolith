@@ -1,7 +1,7 @@
 name: monolith
 description: "Monolith: a Flutter + Rust Android port of the original Godot action game."
 publish_to: none
-version: 0.2.0+2000
+version: 0.3.0+3000
 
 environment:
   sdk: ^3.14.3
@@ -51,5 +51,7 @@ flutter:
     - assets/game/enemies/spear/landed/3/
     - assets/game/enemies/spear/landed/4/
     - assets/game/environment/
+    - assets/game/gate/
+    - assets/game/shop/
     - assets/game/hud/
     - assets/game/tiles/

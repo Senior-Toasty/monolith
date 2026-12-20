@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1470826569;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1857094461;
 
 // Section: executor
 
@@ -97,6 +97,56 @@ fn wire__crate__api__core__GameCore_advance_impl(
                     std::result::Result::Ok(output_ok)
                 })(),
             )
+        },
+    )
+}
+fn wire__crate__api__core__GameCore_buy_upgrade_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "GameCore_buy_upgrade",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<GameCore>,
+            >>::sse_decode(&mut deserializer);
+            let api_kind = <crate::api::core::UpgradeKind>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>(crate::api::core::GameCore::buy_upgrade(
+                    &mut *api_that_guard,
+                    api_kind,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -336,6 +386,60 @@ fn wire__crate__api__core__GameCore_load_room_impl(
                 })?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__core__GameCore_load_sections_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "GameCore_load_sections",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<GameCore>,
+            >>::sse_decode(&mut deserializer);
+            let api_data = <crate::api::core::SectionsDefinition>::sse_decode(&mut deserializer);
+            let api_start_index = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, true,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let mut api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::core::GameCore::load_sections(
+                        &mut *api_that_guard,
+                        api_data,
+                        api_start_index,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -1107,6 +1211,7 @@ impl SseDecode for crate::api::core::GameSnapshot {
             <Vec<crate::api::core::BeamStartSnapshot>>::sse_decode(deserializer);
         let mut var_spears = <Vec<crate::api::core::SpearSnapshot>>::sse_decode(deserializer);
         let mut var_hud = <crate::api::core::HudSnapshot>::sse_decode(deserializer);
+        let mut var_section = <crate::api::core::SectionSnapshot>::sse_decode(deserializer);
         return crate::api::core::GameSnapshot {
             api_version: var_apiVersion,
             tick: var_tick,
@@ -1123,6 +1228,51 @@ impl SseDecode for crate::api::core::GameSnapshot {
             telegraphs: var_telegraphs,
             spears: var_spears,
             hud: var_hud,
+            section: var_section,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::GateDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        let mut var_cost = <u32>::sse_decode(deserializer);
+        let mut var_nextIndex = <u32>::sse_decode(deserializer);
+        let mut var_exitX = <f64>::sse_decode(deserializer);
+        let mut var_exitY = <f64>::sse_decode(deserializer);
+        let mut var_exitRadius = <f64>::sse_decode(deserializer);
+        return crate::api::core::GateDefinition {
+            x: var_x,
+            y: var_y,
+            cost: var_cost,
+            next_index: var_nextIndex,
+            exit_x: var_exitX,
+            exit_y: var_exitY,
+            exit_radius: var_exitRadius,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::GateSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        let mut var_cost = <u32>::sse_decode(deserializer);
+        let mut var_nextIndex = <u32>::sse_decode(deserializer);
+        let mut var_paid = <bool>::sse_decode(deserializer);
+        let mut var_near = <bool>::sse_decode(deserializer);
+        let mut var_canPay = <bool>::sse_decode(deserializer);
+        return crate::api::core::GateSnapshot {
+            x: var_x,
+            y: var_y,
+            cost: var_cost,
+            next_index: var_nextIndex,
+            paid: var_paid,
+            near: var_near,
+            can_pay: var_canPay,
         };
     }
 }
@@ -1141,6 +1291,13 @@ impl SseDecode for crate::api::core::HudSnapshot {
         let mut var_cleanseMax = <f64>::sse_decode(deserializer);
         let mut var_dead = <bool>::sse_decode(deserializer);
         let mut var_hitStop = <bool>::sse_decode(deserializer);
+        let mut var_damagePower = <f64>::sse_decode(deserializer);
+        let mut var_cleansePower = <f64>::sse_decode(deserializer);
+        let mut var_damagePrice = <u32>::sse_decode(deserializer);
+        let mut var_cleansePrice = <u32>::sse_decode(deserializer);
+        let mut var_healthPrice = <u32>::sse_decode(deserializer);
+        let mut var_dashPrice = <u32>::sse_decode(deserializer);
+        let mut var_activeShop = <i32>::sse_decode(deserializer);
         return crate::api::core::HudSnapshot {
             health: var_health,
             max_health: var_maxHealth,
@@ -1153,6 +1310,13 @@ impl SseDecode for crate::api::core::HudSnapshot {
             cleanse_max: var_cleanseMax,
             dead: var_dead,
             hit_stop: var_hitStop,
+            damage_power: var_damagePower,
+            cleanse_power: var_cleansePower,
+            damage_price: var_damagePrice,
+            cleanse_price: var_cleansePrice,
+            health_price: var_healthPrice,
+            dash_price: var_dashPrice,
+            active_shop: var_activeShop,
         };
     }
 }
@@ -1199,6 +1363,18 @@ impl SseDecode for Vec<crate::api::core::BeamStartSnapshot> {
             ans_.push(<crate::api::core::BeamStartSnapshot>::sse_decode(
                 deserializer,
             ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<bool>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -1294,6 +1470,58 @@ impl SseDecode for Vec<crate::api::core::RoomTile> {
     }
 }
 
+impl SseDecode for Vec<crate::api::core::SectionDefinition> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::core::SectionDefinition>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::core::ShopDefinition> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::core::ShopDefinition>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::core::ShopItemSnapshot> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::core::ShopItemSnapshot>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::core::ShopSnapshot> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::core::ShopSnapshot>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::core::ShrineDefinition> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1341,6 +1569,19 @@ impl SseDecode for Vec<crate::api::core::SpearSnapshot> {
             ans_.push(<crate::api::core::SpearSnapshot>::sse_decode(deserializer));
         }
         return ans_;
+    }
+}
+
+impl SseDecode for Option<crate::api::core::SwordDefinition> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::core::SwordDefinition>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
     }
 }
 
@@ -1442,6 +1683,103 @@ impl SseDecode for crate::api::core::RoomTile {
     }
 }
 
+impl SseDecode for crate::api::core::SectionColor {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_r = <f64>::sse_decode(deserializer);
+        let mut var_g = <f64>::sse_decode(deserializer);
+        let mut var_b = <f64>::sse_decode(deserializer);
+        let mut var_a = <f64>::sse_decode(deserializer);
+        return crate::api::core::SectionColor {
+            r: var_r,
+            g: var_g,
+            b: var_b,
+            a: var_a,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::SectionDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_spawnX = <f64>::sse_decode(deserializer);
+        let mut var_spawnY = <f64>::sse_decode(deserializer);
+        let mut var_tiles = <Vec<crate::api::core::RoomTile>>::sse_decode(deserializer);
+        let mut var_dashPickups =
+            <Vec<crate::api::core::DashPickupDefinition>>::sse_decode(deserializer);
+        let mut var_sword = <Option<crate::api::core::SwordDefinition>>::sse_decode(deserializer);
+        let mut var_shrines = <Vec<crate::api::core::ShrineDefinition>>::sse_decode(deserializer);
+        let mut var_shops = <Vec<crate::api::core::ShopDefinition>>::sse_decode(deserializer);
+        let mut var_gate = <crate::api::core::GateDefinition>::sse_decode(deserializer);
+        let mut var_wave = <crate::api::core::WaveDefinition>::sse_decode(deserializer);
+        let mut var_gateEnemies = <Vec<crate::api::core::RoomTile>>::sse_decode(deserializer);
+        let mut var_cameraZoom = <f64>::sse_decode(deserializer);
+        let mut var_canvasColor = <crate::api::core::SectionColor>::sse_decode(deserializer);
+        let mut var_backgroundColor = <crate::api::core::SectionColor>::sse_decode(deserializer);
+        let mut var_audioMutes = <Vec<bool>>::sse_decode(deserializer);
+        return crate::api::core::SectionDefinition {
+            name: var_name,
+            spawn_x: var_spawnX,
+            spawn_y: var_spawnY,
+            tiles: var_tiles,
+            dash_pickups: var_dashPickups,
+            sword: var_sword,
+            shrines: var_shrines,
+            shops: var_shops,
+            gate: var_gate,
+            wave: var_wave,
+            gate_enemies: var_gateEnemies,
+            camera_zoom: var_cameraZoom,
+            canvas_color: var_canvasColor,
+            background_color: var_backgroundColor,
+            audio_mutes: var_audioMutes,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::SectionSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_index = <u32>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_cameraZoom = <f64>::sse_decode(deserializer);
+        let mut var_canvasColor = <crate::api::core::SectionColor>::sse_decode(deserializer);
+        let mut var_backgroundColor = <crate::api::core::SectionColor>::sse_decode(deserializer);
+        let mut var_audioMutes = <Vec<bool>>::sse_decode(deserializer);
+        let mut var_gate = <crate::api::core::GateSnapshot>::sse_decode(deserializer);
+        let mut var_shops = <Vec<crate::api::core::ShopSnapshot>>::sse_decode(deserializer);
+        let mut var_wave = <crate::api::core::WaveSnapshot>::sse_decode(deserializer);
+        let mut var_activeShop = <i32>::sse_decode(deserializer);
+        let mut var_transitionSeconds = <f64>::sse_decode(deserializer);
+        return crate::api::core::SectionSnapshot {
+            index: var_index,
+            name: var_name,
+            camera_zoom: var_cameraZoom,
+            canvas_color: var_canvasColor,
+            background_color: var_backgroundColor,
+            audio_mutes: var_audioMutes,
+            gate: var_gate,
+            shops: var_shops,
+            wave: var_wave,
+            active_shop: var_activeShop,
+            transition_seconds: var_transitionSeconds,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::SectionsDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sections = <Vec<crate::api::core::SectionDefinition>>::sse_decode(deserializer);
+        let mut var_enemyTemplate = <crate::api::core::EnemyDefinition>::sse_decode(deserializer);
+        return crate::api::core::SectionsDefinition {
+            sections: var_sections,
+            enemy_template: var_enemyTemplate,
+        };
+    }
+}
+
 impl SseDecode for crate::api::core::SelfTestReport {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1456,6 +1794,52 @@ impl SseDecode for crate::api::core::SelfTestReport {
             simulated_seconds: var_simulatedSeconds,
             checksum: var_checksum,
             passed: var_passed,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::ShopDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        let mut var_radius = <f64>::sse_decode(deserializer);
+        return crate::api::core::ShopDefinition {
+            x: var_x,
+            y: var_y,
+            radius: var_radius,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::ShopItemSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::core::UpgradeKind>::sse_decode(deserializer);
+        let mut var_price = <u32>::sse_decode(deserializer);
+        let mut var_affordable = <bool>::sse_decode(deserializer);
+        return crate::api::core::ShopItemSnapshot {
+            kind: var_kind,
+            price: var_price,
+            affordable: var_affordable,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::ShopSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <u32>::sse_decode(deserializer);
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        let mut var_open = <bool>::sse_decode(deserializer);
+        let mut var_items = <Vec<crate::api::core::ShopItemSnapshot>>::sse_decode(deserializer);
+        return crate::api::core::ShopSnapshot {
+            id: var_id,
+            x: var_x,
+            y: var_y,
+            open: var_open,
+            items: var_items,
         };
     }
 }
@@ -1706,10 +2090,62 @@ impl SseDecode for () {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
 }
 
+impl SseDecode for crate::api::core::UpgradeKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::core::UpgradeKind::Damage,
+            1 => crate::api::core::UpgradeKind::Cleanse,
+            2 => crate::api::core::UpgradeKind::Health,
+            3 => crate::api::core::UpgradeKind::Dash,
+            _ => unreachable!("Invalid variant for UpgradeKind: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for usize {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u64::<NativeEndian>().unwrap() as _
+    }
+}
+
+impl SseDecode for crate::api::core::WaveDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_enabled = <bool>::sse_decode(deserializer);
+        let mut var_maxEnemies = <u32>::sse_decode(deserializer);
+        let mut var_baseSpawnAmount = <u32>::sse_decode(deserializer);
+        let mut var_maxIterations = <u32>::sse_decode(deserializer);
+        let mut var_intervalSeconds = <f64>::sse_decode(deserializer);
+        let mut var_spawnPositions = <Vec<crate::api::core::RoomTile>>::sse_decode(deserializer);
+        return crate::api::core::WaveDefinition {
+            enabled: var_enabled,
+            max_enemies: var_maxEnemies,
+            base_spawn_amount: var_baseSpawnAmount,
+            max_iterations: var_maxIterations,
+            interval_seconds: var_intervalSeconds,
+            spawn_positions: var_spawnPositions,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::WaveSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_enabled = <bool>::sse_decode(deserializer);
+        let mut var_activeEnemies = <u32>::sse_decode(deserializer);
+        let mut var_maxEnemies = <u32>::sse_decode(deserializer);
+        let mut var_iterations = <u32>::sse_decode(deserializer);
+        let mut var_secondsUntilSpawn = <f64>::sse_decode(deserializer);
+        return crate::api::core::WaveSnapshot {
+            enabled: var_enabled,
+            active_enemies: var_activeEnemies,
+            max_enemies: var_maxEnemies,
+            iterations: var_iterations,
+            seconds_until_spawn: var_secondsUntilSpawn,
+        };
     }
 }
 
@@ -1722,8 +2158,8 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        15 => wire__crate__api__core__init_app_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__core__input_frame_default_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__core__init_app_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__core__input_frame_default_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1737,20 +2173,22 @@ fn pde_ffi_dispatcher_sync_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         1 => wire__crate__api__core__GameCore_advance_impl(ptr, rust_vec_len, data_len),
-        2 => wire__crate__api__core__GameCore_damage_player_impl(ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__core__GameCore_game_snapshot_impl(ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__core__GameCore_health_impl(ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__core__GameCore_is_paused_impl(ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__core__GameCore_load_room_impl(ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__core__GameCore_new_impl(ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__core__GameCore_reset_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__core__GameCore_seed_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__core__GameCore_set_paused_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__core__GameCore_snapshot_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__core__GameCore_tick_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__core__core_info_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__core__echo_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__core__self_test_impl(ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__core__GameCore_buy_upgrade_impl(ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__core__GameCore_damage_player_impl(ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__core__GameCore_game_snapshot_impl(ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__core__GameCore_health_impl(ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__core__GameCore_is_paused_impl(ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__core__GameCore_load_room_impl(ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__core__GameCore_load_sections_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__core__GameCore_new_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__core__GameCore_reset_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__core__GameCore_seed_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__core__GameCore_set_paused_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__core__GameCore_snapshot_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__core__GameCore_tick_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__core__core_info_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__core__echo_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__core__self_test_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2120,6 +2558,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::core::GameSnapshot {
             self.telegraphs.into_into_dart().into_dart(),
             self.spears.into_into_dart().into_dart(),
             self.hud.into_into_dart().into_dart(),
+            self.section.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2132,6 +2571,58 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::core::GameSnapshot>
     for crate::api::core::GameSnapshot
 {
     fn into_into_dart(self) -> crate::api::core::GameSnapshot {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::GateDefinition {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.cost.into_into_dart().into_dart(),
+            self.next_index.into_into_dart().into_dart(),
+            self.exit_x.into_into_dart().into_dart(),
+            self.exit_y.into_into_dart().into_dart(),
+            self.exit_radius.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::GateDefinition
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::GateDefinition>
+    for crate::api::core::GateDefinition
+{
+    fn into_into_dart(self) -> crate::api::core::GateDefinition {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::GateSnapshot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.cost.into_into_dart().into_dart(),
+            self.next_index.into_into_dart().into_dart(),
+            self.paid.into_into_dart().into_dart(),
+            self.near.into_into_dart().into_dart(),
+            self.can_pay.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::GateSnapshot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::GateSnapshot>
+    for crate::api::core::GateSnapshot
+{
+    fn into_into_dart(self) -> crate::api::core::GateSnapshot {
         self
     }
 }
@@ -2150,6 +2641,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::core::HudSnapshot {
             self.cleanse_max.into_into_dart().into_dart(),
             self.dead.into_into_dart().into_dart(),
             self.hit_stop.into_into_dart().into_dart(),
+            self.damage_power.into_into_dart().into_dart(),
+            self.cleanse_power.into_into_dart().into_dart(),
+            self.damage_price.into_into_dart().into_dart(),
+            self.cleanse_price.into_into_dart().into_dart(),
+            self.health_price.into_into_dart().into_dart(),
+            self.dash_price.into_into_dart().into_dart(),
+            self.active_shop.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2294,6 +2792,114 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::core::RoomTile> for crate::ap
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::SectionColor {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.r.into_into_dart().into_dart(),
+            self.g.into_into_dart().into_dart(),
+            self.b.into_into_dart().into_dart(),
+            self.a.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::SectionColor
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::SectionColor>
+    for crate::api::core::SectionColor
+{
+    fn into_into_dart(self) -> crate::api::core::SectionColor {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::SectionDefinition {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.spawn_x.into_into_dart().into_dart(),
+            self.spawn_y.into_into_dart().into_dart(),
+            self.tiles.into_into_dart().into_dart(),
+            self.dash_pickups.into_into_dart().into_dart(),
+            self.sword.into_into_dart().into_dart(),
+            self.shrines.into_into_dart().into_dart(),
+            self.shops.into_into_dart().into_dart(),
+            self.gate.into_into_dart().into_dart(),
+            self.wave.into_into_dart().into_dart(),
+            self.gate_enemies.into_into_dart().into_dart(),
+            self.camera_zoom.into_into_dart().into_dart(),
+            self.canvas_color.into_into_dart().into_dart(),
+            self.background_color.into_into_dart().into_dart(),
+            self.audio_mutes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::SectionDefinition
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::SectionDefinition>
+    for crate::api::core::SectionDefinition
+{
+    fn into_into_dart(self) -> crate::api::core::SectionDefinition {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::SectionSnapshot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.index.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.camera_zoom.into_into_dart().into_dart(),
+            self.canvas_color.into_into_dart().into_dart(),
+            self.background_color.into_into_dart().into_dart(),
+            self.audio_mutes.into_into_dart().into_dart(),
+            self.gate.into_into_dart().into_dart(),
+            self.shops.into_into_dart().into_dart(),
+            self.wave.into_into_dart().into_dart(),
+            self.active_shop.into_into_dart().into_dart(),
+            self.transition_seconds.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::SectionSnapshot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::SectionSnapshot>
+    for crate::api::core::SectionSnapshot
+{
+    fn into_into_dart(self) -> crate::api::core::SectionSnapshot {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::SectionsDefinition {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.sections.into_into_dart().into_dart(),
+            self.enemy_template.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::SectionsDefinition
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::SectionsDefinition>
+    for crate::api::core::SectionsDefinition
+{
+    fn into_into_dart(self) -> crate::api::core::SectionsDefinition {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::core::SelfTestReport {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2314,6 +2920,74 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::core::SelfTestReport>
     for crate::api::core::SelfTestReport
 {
     fn into_into_dart(self) -> crate::api::core::SelfTestReport {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::ShopDefinition {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.radius.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::ShopDefinition
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::ShopDefinition>
+    for crate::api::core::ShopDefinition
+{
+    fn into_into_dart(self) -> crate::api::core::ShopDefinition {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::ShopItemSnapshot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.price.into_into_dart().into_dart(),
+            self.affordable.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::ShopItemSnapshot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::ShopItemSnapshot>
+    for crate::api::core::ShopItemSnapshot
+{
+    fn into_into_dart(self) -> crate::api::core::ShopItemSnapshot {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::ShopSnapshot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.open.into_into_dart().into_dart(),
+            self.items.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::ShopSnapshot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::ShopSnapshot>
+    for crate::api::core::ShopSnapshot
+{
+    fn into_into_dart(self) -> crate::api::core::ShopSnapshot {
         self
     }
 }
@@ -2600,6 +3274,75 @@ impl flutter_rust_bridge::IntoIntoDart<crate::sim::clock::TickReport>
         self
     }
 }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::UpgradeKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Damage => 0.into_dart(),
+            Self::Cleanse => 1.into_dart(),
+            Self::Health => 2.into_dart(),
+            Self::Dash => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::core::UpgradeKind {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::UpgradeKind>
+    for crate::api::core::UpgradeKind
+{
+    fn into_into_dart(self) -> crate::api::core::UpgradeKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::WaveDefinition {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.enabled.into_into_dart().into_dart(),
+            self.max_enemies.into_into_dart().into_dart(),
+            self.base_spawn_amount.into_into_dart().into_dart(),
+            self.max_iterations.into_into_dart().into_dart(),
+            self.interval_seconds.into_into_dart().into_dart(),
+            self.spawn_positions.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::WaveDefinition
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::WaveDefinition>
+    for crate::api::core::WaveDefinition
+{
+    fn into_into_dart(self) -> crate::api::core::WaveDefinition {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::WaveSnapshot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.enabled.into_into_dart().into_dart(),
+            self.active_enemies.into_into_dart().into_dart(),
+            self.max_enemies.into_into_dart().into_dart(),
+            self.iterations.into_into_dart().into_dart(),
+            self.seconds_until_spawn.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::WaveSnapshot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::WaveSnapshot>
+    for crate::api::core::WaveSnapshot
+{
+    fn into_into_dart(self) -> crate::api::core::WaveSnapshot {
+        self
+    }
+}
 
 impl SseEncode for flutter_rust_bridge::for_generated::anyhow::Error {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -2842,6 +3585,33 @@ impl SseEncode for crate::api::core::GameSnapshot {
         <Vec<crate::api::core::BeamStartSnapshot>>::sse_encode(self.telegraphs, serializer);
         <Vec<crate::api::core::SpearSnapshot>>::sse_encode(self.spears, serializer);
         <crate::api::core::HudSnapshot>::sse_encode(self.hud, serializer);
+        <crate::api::core::SectionSnapshot>::sse_encode(self.section, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::GateDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
+        <u32>::sse_encode(self.cost, serializer);
+        <u32>::sse_encode(self.next_index, serializer);
+        <f64>::sse_encode(self.exit_x, serializer);
+        <f64>::sse_encode(self.exit_y, serializer);
+        <f64>::sse_encode(self.exit_radius, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::GateSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
+        <u32>::sse_encode(self.cost, serializer);
+        <u32>::sse_encode(self.next_index, serializer);
+        <bool>::sse_encode(self.paid, serializer);
+        <bool>::sse_encode(self.near, serializer);
+        <bool>::sse_encode(self.can_pay, serializer);
     }
 }
 
@@ -2859,6 +3629,13 @@ impl SseEncode for crate::api::core::HudSnapshot {
         <f64>::sse_encode(self.cleanse_max, serializer);
         <bool>::sse_encode(self.dead, serializer);
         <bool>::sse_encode(self.hit_stop, serializer);
+        <f64>::sse_encode(self.damage_power, serializer);
+        <f64>::sse_encode(self.cleanse_power, serializer);
+        <u32>::sse_encode(self.damage_price, serializer);
+        <u32>::sse_encode(self.cleanse_price, serializer);
+        <u32>::sse_encode(self.health_price, serializer);
+        <u32>::sse_encode(self.dash_price, serializer);
+        <i32>::sse_encode(self.active_shop, serializer);
     }
 }
 
@@ -2890,6 +3667,16 @@ impl SseEncode for Vec<crate::api::core::BeamStartSnapshot> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::core::BeamStartSnapshot>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <bool>::sse_encode(item, serializer);
         }
     }
 }
@@ -2964,6 +3751,46 @@ impl SseEncode for Vec<crate::api::core::RoomTile> {
     }
 }
 
+impl SseEncode for Vec<crate::api::core::SectionDefinition> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::core::SectionDefinition>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::core::ShopDefinition> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::core::ShopDefinition>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::core::ShopItemSnapshot> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::core::ShopItemSnapshot>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::core::ShopSnapshot> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::core::ShopSnapshot>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::core::ShrineDefinition> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3000,6 +3827,16 @@ impl SseEncode for Vec<crate::api::core::SpearSnapshot> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::core::SpearSnapshot>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::core::SwordDefinition> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::core::SwordDefinition>::sse_encode(value, serializer);
         }
     }
 }
@@ -3071,6 +3908,62 @@ impl SseEncode for crate::api::core::RoomTile {
     }
 }
 
+impl SseEncode for crate::api::core::SectionColor {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.r, serializer);
+        <f64>::sse_encode(self.g, serializer);
+        <f64>::sse_encode(self.b, serializer);
+        <f64>::sse_encode(self.a, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::SectionDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <f64>::sse_encode(self.spawn_x, serializer);
+        <f64>::sse_encode(self.spawn_y, serializer);
+        <Vec<crate::api::core::RoomTile>>::sse_encode(self.tiles, serializer);
+        <Vec<crate::api::core::DashPickupDefinition>>::sse_encode(self.dash_pickups, serializer);
+        <Option<crate::api::core::SwordDefinition>>::sse_encode(self.sword, serializer);
+        <Vec<crate::api::core::ShrineDefinition>>::sse_encode(self.shrines, serializer);
+        <Vec<crate::api::core::ShopDefinition>>::sse_encode(self.shops, serializer);
+        <crate::api::core::GateDefinition>::sse_encode(self.gate, serializer);
+        <crate::api::core::WaveDefinition>::sse_encode(self.wave, serializer);
+        <Vec<crate::api::core::RoomTile>>::sse_encode(self.gate_enemies, serializer);
+        <f64>::sse_encode(self.camera_zoom, serializer);
+        <crate::api::core::SectionColor>::sse_encode(self.canvas_color, serializer);
+        <crate::api::core::SectionColor>::sse_encode(self.background_color, serializer);
+        <Vec<bool>>::sse_encode(self.audio_mutes, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::SectionSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.index, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <f64>::sse_encode(self.camera_zoom, serializer);
+        <crate::api::core::SectionColor>::sse_encode(self.canvas_color, serializer);
+        <crate::api::core::SectionColor>::sse_encode(self.background_color, serializer);
+        <Vec<bool>>::sse_encode(self.audio_mutes, serializer);
+        <crate::api::core::GateSnapshot>::sse_encode(self.gate, serializer);
+        <Vec<crate::api::core::ShopSnapshot>>::sse_encode(self.shops, serializer);
+        <crate::api::core::WaveSnapshot>::sse_encode(self.wave, serializer);
+        <i32>::sse_encode(self.active_shop, serializer);
+        <f64>::sse_encode(self.transition_seconds, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::SectionsDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::core::SectionDefinition>>::sse_encode(self.sections, serializer);
+        <crate::api::core::EnemyDefinition>::sse_encode(self.enemy_template, serializer);
+    }
+}
+
 impl SseEncode for crate::api::core::SelfTestReport {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3079,6 +3972,35 @@ impl SseEncode for crate::api::core::SelfTestReport {
         <f64>::sse_encode(self.simulated_seconds, serializer);
         <u64>::sse_encode(self.checksum, serializer);
         <bool>::sse_encode(self.passed, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::ShopDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
+        <f64>::sse_encode(self.radius, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::ShopItemSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::core::UpgradeKind>::sse_encode(self.kind, serializer);
+        <u32>::sse_encode(self.price, serializer);
+        <bool>::sse_encode(self.affordable, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::ShopSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.id, serializer);
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
+        <bool>::sse_encode(self.open, serializer);
+        <Vec<crate::api::core::ShopItemSnapshot>>::sse_encode(self.items, serializer);
     }
 }
 
@@ -3279,6 +4201,24 @@ impl SseEncode for () {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {}
 }
 
+impl SseEncode for crate::api::core::UpgradeKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::core::UpgradeKind::Damage => 0,
+                crate::api::core::UpgradeKind::Cleanse => 1,
+                crate::api::core::UpgradeKind::Health => 2,
+                crate::api::core::UpgradeKind::Dash => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for usize {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3286,6 +4226,29 @@ impl SseEncode for usize {
             .cursor
             .write_u64::<NativeEndian>(self as _)
             .unwrap();
+    }
+}
+
+impl SseEncode for crate::api::core::WaveDefinition {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.enabled, serializer);
+        <u32>::sse_encode(self.max_enemies, serializer);
+        <u32>::sse_encode(self.base_spawn_amount, serializer);
+        <u32>::sse_encode(self.max_iterations, serializer);
+        <f64>::sse_encode(self.interval_seconds, serializer);
+        <Vec<crate::api::core::RoomTile>>::sse_encode(self.spawn_positions, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::WaveSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.enabled, serializer);
+        <u32>::sse_encode(self.active_enemies, serializer);
+        <u32>::sse_encode(self.max_enemies, serializer);
+        <u32>::sse_encode(self.iterations, serializer);
+        <f64>::sse_encode(self.seconds_until_spawn, serializer);
     }
 }
 

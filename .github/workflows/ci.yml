@@ -83,6 +83,45 @@ jobs:
           test -s app/assets/game/environment/shrine.png
           test -s app/assets/game/hud/health_full.png
 
+      - name: Verify Phase 4 section chain and assets
+        run: |
+          set -eu
+          test -s app/assets/game/sections.json
+          test -s app/assets/game/gate/button_up.png
+          test -s app/assets/game/gate/button_down.png
+          test -s app/assets/game/shop/floor_1.png
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          data = json.loads(Path("app/assets/game/sections.json").read_text())
+          sections = data["sections"]
+          names = [section["name"] for section in sections]
+          expected = [
+              "intro_section",
+              "intro_game_loop",
+              "hall_section",
+              "combat_section_1",
+              "hall_section_2",
+              "combat_section_2",
+          ]
+          assert names == expected, names
+          for index, section in enumerate(sections):
+              assert section["tiles"], section["name"]
+              assert len(section["audioMutes"]) == 7, section["name"]
+              assert 0 <= section["nextIndex"] < len(sections), section["name"]
+              assert section["gate"]["nextIndex"] < len(sections), section["name"]
+          assert sections[0]["gate"]["cost"] == 1
+          assert sections[0]["sword"] is not None
+          assert len(sections[0]["dashPickups"]) == 2
+          assert sections[2]["wave"]["enabled"] is True
+          assert len(sections[2]["shops"]) == 1
+          assert sections[2]["shops"][0]["radius"] == 10
+          assert sections[2]["gate"]["cost"] == 1
+          assert data["enemyTemplate"]["maxHealth"] == 5
+          print("section chain validated:", names)
+          PY
+
       - name: Reject committed signing material
         run: |
           set -eu

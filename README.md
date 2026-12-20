@@ -6,9 +6,9 @@ This repository is a preservation port of the original Godot 3.5 game recovered 
 
 ## Status
 
-**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Phase 1B — player vertical slice — complete. Phase 2 — sword, combat and cleansing — complete. Phase 3 — enemies and hazards — implemented and CI-verified. Signed release `v0.2.0` — published with the Phase 3 gameplay slice. Signed `v0.1.0` predates gameplay.**
+**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Phase 1B — player vertical slice — complete. Phase 2 — sword, combat and cleansing — complete. Phase 3 — enemies and hazards — complete and CI-verified. Phase 4 — sections, waves, shops and progression — implemented and locally validated. Signed release `v0.2.0` contains the Phase 3 gameplay slice; `v0.1.0` predates gameplay.**
 
-The repository now contains a real Flutter application, a real Rust `monolith_core`, generated `flutter_rust_bridge` bindings, a playable intro-chamber slice, real tests, debug/release APK build paths, and GitHub Actions CI/release workflows. The slice has original player movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, two Mumford test targets with the original idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage and awaken, cleansing shrines, coins, health/damage, the health/dash/currency HUD, game over and touch/keyboard controls. Waves, sections, shops, audio and progression are not implemented yet.
+The repository now contains a real Flutter application, a real Rust `monolith_core`, generated `flutter_rust_bridge` bindings, a playable intro-chamber slice, real tests, debug/release APK build paths, and GitHub Actions CI/release workflows. The slice has original player movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage and awaken, cleansing shrines, coins, health/damage, the health/dash/currency HUD, game over and touch/keyboard controls. Phase 4 adds the six original sections, wave spawners, shops with four upgrades, next-level gates, section transitions and run-persistent progression. Audio, final VFX, run saves and Android runtime acceptance remain.
 
 ## Documentation
 
@@ -85,9 +85,9 @@ The recovered project contains no license or attribution file. The art, music an
 
 ## Current limitations
 
-- The playable slice has movement, dash, pickups, camera, pause, sword pickup, a three-hit combo, two Mumford test targets with idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD and game over. It has no waves, sections, shops, audio playback or progression.
+- The playable slice has movement, dash, pickups, camera, pause, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops and gates. It has no audio playback, final VFX, transition tweens or run saves.
 - Android runtime validation is manual and has not passed; the hosted software-emulated run booted but failed at `adb install`. A physical device or KVM runner is required before device acceptance.
 - The launcher icon is still the Flutter default.
-- `v0.2.0` is the published Phase 3 gameplay slice; `v0.1.0` predates gameplay.
+- `v0.2.0` is the published Phase 3 gameplay slice; Phase 4 is not published yet. `v0.1.0` predates gameplay.
 - The release workflow publishes a universal APK, not an Android App Bundle; Play Store work remains.
 - The original game has known defects (coin leak, health-upgrade mismatch, unreachable intro gate, no restart, no ending). These are documented in the audit and require decisions before implementation.

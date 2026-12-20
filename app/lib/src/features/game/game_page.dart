@@ -53,7 +53,11 @@ class _GamePageState extends State<GamePage>
       if (!mounted) {
         return;
       }
-      widget.core.loadRoom(room: assets.room);
+      if (assets.sections.sections.isEmpty) {
+        widget.core.loadRoom(room: assets.room);
+      } else {
+        widget.core.loadSections(data: assets.sections, startIndex: 0);
+      }
       final snapshot = widget.core.gameSnapshot();
       _assets = assets;
       _snapshot.value = snapshot;
@@ -96,6 +100,11 @@ class _GamePageState extends State<GamePage>
       _ticker?.stop();
       setState(() => _error = error);
     }
+  }
+
+  void _buyUpgrade(UpgradeKind kind) {
+    widget.core.buyUpgrade(kind: kind);
+    _snapshot.value = widget.core.gameSnapshot();
   }
 
   void _togglePause() {
@@ -263,7 +272,13 @@ class _GamePageState extends State<GamePage>
           fit: StackFit.expand,
           children: [
             GameView(snapshot: snapshot, assets: assets),
-            _GameHud(snapshot: snapshot, assets: assets),
+            _GameHud(
+              snapshot: snapshot,
+              assets: assets,
+              onBuyUpgrade: _buyUpgrade,
+            ),
+            if (snapshot.section.activeShop >= 0)
+              _ShopOverlay(snapshot: snapshot, onBuy: _buyUpgrade),
             Positioned(
               left: 18,
               bottom: 18,
@@ -332,10 +347,15 @@ class _GamePageState extends State<GamePage>
 }
 
 class _GameHud extends StatelessWidget {
-  const _GameHud({required this.snapshot, required this.assets});
+  const _GameHud({
+    required this.snapshot,
+    required this.assets,
+    required this.onBuyUpgrade,
+  });
 
   final GameSnapshot snapshot;
   final GameAssets assets;
+  final void Function(UpgradeKind kind) onBuyUpgrade;
 
   @override
   Widget build(BuildContext context) {
@@ -438,6 +458,39 @@ class _GameHud extends StatelessWidget {
                   ),
                 ),
               ),
+            if (snapshot.section.wave.enabled)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'WAVE ${snapshot.section.wave.iterations}  •  '
+                  'ENEMIES ${snapshot.section.wave.activeEnemies}/'
+                  '${snapshot.section.wave.maxEnemies}',
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ),
+            if (snapshot.section.gate.near)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  snapshot.section.gate.paid
+                      ? 'GATE OPEN — REACH THE EXIT'
+                      : snapshot.section.gate.canPay
+                      ? 'NEXT SECTION [${snapshot.section.gate.cost} COIN]'
+                      : 'NEED ${snapshot.section.gate.cost} COIN FOR THE GATE',
+                  style: TextStyle(
+                    color: snapshot.section.gate.canPay
+                        ? const Color(0xFFFFD166)
+                        : const Color(0xFFFF8A80),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
             const Spacer(),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -517,6 +570,77 @@ class _GameHud extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _ShopOverlay extends StatelessWidget {
+  const _ShopOverlay({required this.snapshot, required this.onBuy});
+
+  final GameSnapshot snapshot;
+  final void Function(UpgradeKind kind) onBuy;
+
+  @override
+  Widget build(BuildContext context) {
+    final shop = snapshot.section.shops.firstWhere(
+      (candidate) => candidate.id == snapshot.section.activeShop,
+    );
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: SafeArea(
+        child: Card(
+          margin: const EdgeInsets.only(bottom: 96),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'SHOP',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 3,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final item in shop.items)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: FilledButton.tonal(
+                          onPressed: item.affordable
+                              ? () => onBuy(item.kind)
+                              : null,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(_upgradeName(item.kind)),
+                              Text(
+                                '${item.price}',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _upgradeName(UpgradeKind kind) {
+    return switch (kind) {
+      UpgradeKind.damage => 'DAMAGE',
+      UpgradeKind.cleanse => 'CLEANSE',
+      UpgradeKind.health => 'HEALTH',
+      UpgradeKind.dash => 'DASH',
+    };
   }
 }
 

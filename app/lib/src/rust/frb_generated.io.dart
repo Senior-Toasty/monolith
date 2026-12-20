@@ -70,6 +70,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomDefinition dco_decode_box_autoadd_room_definition(dynamic raw);
 
   @protected
+  SectionsDefinition dco_decode_box_autoadd_sections_definition(dynamic raw);
+
+  @protected
+  SwordDefinition dco_decode_box_autoadd_sword_definition(dynamic raw);
+
+  @protected
   CameraSnapshot dco_decode_camera_snapshot(dynamic raw);
 
   @protected
@@ -115,6 +121,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GameSnapshot dco_decode_game_snapshot(dynamic raw);
 
   @protected
+  GateDefinition dco_decode_gate_definition(dynamic raw);
+
+  @protected
+  GateSnapshot dco_decode_gate_snapshot(dynamic raw);
+
+  @protected
   HudSnapshot dco_decode_hud_snapshot(dynamic raw);
 
   @protected
@@ -125,6 +137,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BeamStartSnapshot> dco_decode_list_beam_start_snapshot(dynamic raw);
+
+  @protected
+  List<bool> dco_decode_list_bool(dynamic raw);
 
   @protected
   List<CoinSnapshot> dco_decode_list_coin_snapshot(dynamic raw);
@@ -150,6 +165,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RoomTile> dco_decode_list_room_tile(dynamic raw);
 
   @protected
+  List<SectionDefinition> dco_decode_list_section_definition(dynamic raw);
+
+  @protected
+  List<ShopDefinition> dco_decode_list_shop_definition(dynamic raw);
+
+  @protected
+  List<ShopItemSnapshot> dco_decode_list_shop_item_snapshot(dynamic raw);
+
+  @protected
+  List<ShopSnapshot> dco_decode_list_shop_snapshot(dynamic raw);
+
+  @protected
   List<ShrineDefinition> dco_decode_list_shrine_definition(dynamic raw);
 
   @protected
@@ -160,6 +187,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SpearSnapshot> dco_decode_list_spear_snapshot(dynamic raw);
+
+  @protected
+  SwordDefinition? dco_decode_opt_box_autoadd_sword_definition(dynamic raw);
 
   @protected
   PlayerAnimation dco_decode_player_animation(dynamic raw);
@@ -174,7 +204,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomTile dco_decode_room_tile(dynamic raw);
 
   @protected
+  SectionColor dco_decode_section_color(dynamic raw);
+
+  @protected
+  SectionDefinition dco_decode_section_definition(dynamic raw);
+
+  @protected
+  SectionSnapshot dco_decode_section_snapshot(dynamic raw);
+
+  @protected
+  SectionsDefinition dco_decode_sections_definition(dynamic raw);
+
+  @protected
   SelfTestReport dco_decode_self_test_report(dynamic raw);
+
+  @protected
+  ShopDefinition dco_decode_shop_definition(dynamic raw);
+
+  @protected
+  ShopItemSnapshot dco_decode_shop_item_snapshot(dynamic raw);
+
+  @protected
+  ShopSnapshot dco_decode_shop_snapshot(dynamic raw);
 
   @protected
   ShrineDefinition dco_decode_shrine_definition(dynamic raw);
@@ -225,7 +276,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  UpgradeKind dco_decode_upgrade_kind(dynamic raw);
+
+  @protected
   BigInt dco_decode_usize(dynamic raw);
+
+  @protected
+  WaveDefinition dco_decode_wave_definition(dynamic raw);
+
+  @protected
+  WaveSnapshot dco_decode_wave_snapshot(dynamic raw);
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
@@ -270,6 +330,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RoomDefinition sse_decode_box_autoadd_room_definition(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SectionsDefinition sse_decode_box_autoadd_sections_definition(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SwordDefinition sse_decode_box_autoadd_sword_definition(
     SseDeserializer deserializer,
   );
 
@@ -323,6 +393,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GameSnapshot sse_decode_game_snapshot(SseDeserializer deserializer);
 
   @protected
+  GateDefinition sse_decode_gate_definition(SseDeserializer deserializer);
+
+  @protected
+  GateSnapshot sse_decode_gate_snapshot(SseDeserializer deserializer);
+
+  @protected
   HudSnapshot sse_decode_hud_snapshot(SseDeserializer deserializer);
 
   @protected
@@ -335,6 +411,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<BeamStartSnapshot> sse_decode_list_beam_start_snapshot(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<bool> sse_decode_list_bool(SseDeserializer deserializer);
 
   @protected
   List<CoinSnapshot> sse_decode_list_coin_snapshot(
@@ -368,6 +447,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RoomTile> sse_decode_list_room_tile(SseDeserializer deserializer);
 
   @protected
+  List<SectionDefinition> sse_decode_list_section_definition(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ShopDefinition> sse_decode_list_shop_definition(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ShopItemSnapshot> sse_decode_list_shop_item_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ShopSnapshot> sse_decode_list_shop_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ShrineDefinition> sse_decode_list_shrine_definition(
     SseDeserializer deserializer,
   );
@@ -388,6 +487,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SwordDefinition? sse_decode_opt_box_autoadd_sword_definition(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PlayerAnimation sse_decode_player_animation(SseDeserializer deserializer);
 
   @protected
@@ -400,7 +504,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomTile sse_decode_room_tile(SseDeserializer deserializer);
 
   @protected
+  SectionColor sse_decode_section_color(SseDeserializer deserializer);
+
+  @protected
+  SectionDefinition sse_decode_section_definition(SseDeserializer deserializer);
+
+  @protected
+  SectionSnapshot sse_decode_section_snapshot(SseDeserializer deserializer);
+
+  @protected
+  SectionsDefinition sse_decode_sections_definition(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SelfTestReport sse_decode_self_test_report(SseDeserializer deserializer);
+
+  @protected
+  ShopDefinition sse_decode_shop_definition(SseDeserializer deserializer);
+
+  @protected
+  ShopItemSnapshot sse_decode_shop_item_snapshot(SseDeserializer deserializer);
+
+  @protected
+  ShopSnapshot sse_decode_shop_snapshot(SseDeserializer deserializer);
 
   @protected
   ShrineDefinition sse_decode_shrine_definition(SseDeserializer deserializer);
@@ -451,7 +578,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  UpgradeKind sse_decode_upgrade_kind(SseDeserializer deserializer);
+
+  @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
+
+  @protected
+  WaveDefinition sse_decode_wave_definition(SseDeserializer deserializer);
+
+  @protected
+  WaveSnapshot sse_decode_wave_snapshot(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
@@ -508,6 +644,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_room_definition(
     RoomDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sections_definition(
+    SectionsDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sword_definition(
+    SwordDefinition self,
     SseSerializer serializer,
   );
 
@@ -572,6 +720,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_game_snapshot(GameSnapshot self, SseSerializer serializer);
 
   @protected
+  void sse_encode_gate_definition(
+    GateDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_gate_snapshot(GateSnapshot self, SseSerializer serializer);
+
+  @protected
   void sse_encode_hud_snapshot(HudSnapshot self, SseSerializer serializer);
 
   @protected
@@ -585,6 +742,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<BeamStartSnapshot> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_coin_snapshot(
@@ -626,6 +786,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_room_tile(List<RoomTile> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_section_definition(
+    List<SectionDefinition> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_shop_definition(
+    List<ShopDefinition> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_shop_item_snapshot(
+    List<ShopItemSnapshot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_shop_snapshot(
+    List<ShopSnapshot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_shrine_definition(
     List<ShrineDefinition> self,
     SseSerializer serializer,
@@ -646,6 +830,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_spear_snapshot(
     List<SpearSnapshot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_sword_definition(
+    SwordDefinition? self,
     SseSerializer serializer,
   );
 
@@ -671,10 +861,46 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_room_tile(RoomTile self, SseSerializer serializer);
 
   @protected
+  void sse_encode_section_color(SectionColor self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_section_definition(
+    SectionDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_section_snapshot(
+    SectionSnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sections_definition(
+    SectionsDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_self_test_report(
     SelfTestReport self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_shop_definition(
+    ShopDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_shop_item_snapshot(
+    ShopItemSnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_shop_snapshot(ShopSnapshot self, SseSerializer serializer);
 
   @protected
   void sse_encode_shrine_definition(
@@ -740,7 +966,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unit(void self, SseSerializer serializer);
 
   @protected
+  void sse_encode_upgrade_kind(UpgradeKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_wave_definition(
+    WaveDefinition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_wave_snapshot(WaveSnapshot self, SseSerializer serializer);
 }
 
 // Section: wire_class

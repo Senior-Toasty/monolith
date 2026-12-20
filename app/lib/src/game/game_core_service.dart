@@ -21,6 +21,13 @@ abstract interface class GameCoreService {
 
   void loadRoom({required RoomDefinition room});
 
+  void loadSections({
+    required SectionsDefinition data,
+    required int startIndex,
+  });
+
+  bool buyUpgrade({required UpgradeKind kind});
+
   void setPaused({required bool paused});
 
   SelfTestReport runSelfTest({required int iterations});

@@ -96,6 +96,10 @@ impl Mumford {
         matches!(self.state, EnemyState::Dying | EnemyState::Dead)
     }
 
+    pub fn finished(&self) -> bool {
+        self.state == EnemyState::Dead
+    }
+
     pub fn take_damage(&mut self, amount: f64) -> bool {
         if self.dead() {
             return false;

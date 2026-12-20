@@ -1,6 +1,6 @@
 # Monolith — Migration Roadmap
 
-Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) complete. Phase 2 (sword, combat and cleansing) complete. Phase 3 (enemies and hazards) implemented, CI-verified and published as `v0.2.0`; Android runtime acceptance pending. Phase 4 not started.
+Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) complete. Phase 2 (sword, combat and cleansing) complete. Phase 3 (enemies and hazards) implemented, CI-verified and published as `v0.2.0`; Android runtime acceptance pending. Phase 4 (sections, waves, shops and progression) implemented and locally validated; CI and device acceptance pending.
 
 Guiding rule: preserve working gameplay before adding polish. A phase is complete only when its acceptance criteria are met, its tests pass, and `PROGRESS.md` and `HANDOFF.md` are updated.
 
@@ -13,7 +13,7 @@ Guiding rule: preserve working gameplay before adding polish. A phase is complet
 | 1B | Player vertical slice | Real player movement and dash in a real room | Complete (implementation); device runtime pending |
 | 2 | Sword, cleansing and core HUD | Three-hit combo, damage, shrines, currency, health/dash/currency HUD | Complete (implementation); device runtime pending |
 | 3 | Enemies and hazards | Mumford AI, telegraphs, spears, player damage/invuln/fall | Complete (implementation); device runtime pending |
-| 4 | Sections, waves, shops and progression | Section loading, transitions, wave spawner, shops, upgrades | Not started |
+| 4 | Sections, waves, shops and progression | Section loading, transitions, wave spawner, shops, upgrades | Complete (implementation); device runtime pending |
 | 5 | Presentation and audio | Lighting, particles, VFX, camera shake, layered music, SFX | Not started |
 | 6 | Android UX and platform | Touch controls, gamepad, lifecycle, haptics, performance | Not started |
 | 7 | Settings, accessibility and persistence | Settings only; no run save; accessibility options | Not started |
@@ -93,7 +93,7 @@ Establish the smallest end-to-end Flutter + Rust + Android foundation that can b
   - Idempotent native library initialization and a Dart-side API contract check.
   - Real host boundary test that loads the Rust library and exercises the API.
 - Android host:
-  - Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.2.0+2000`.
+  - Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.3.0+3000`.
   - NDK 28.2.13676358, Cargokit Rust builds, debug and release APK paths.
   - Release signing reads `android/key.properties` when present; secrets are never committed.
 - Tooling and CI:
@@ -341,66 +341,59 @@ Implement Mumford's full state machine, attack telegraph, vertical spears, playe
 
 ---
 
-## Phase 4 — Sections, waves, shops and progression
+## Phase 4 — Sections, waves, shops and progression (complete, device runtime pending)
 
 ### Scope and objectives
-Rebuild the section flow, wave spawner, shops, upgrades and next-level gates from the original scene data.
+Rebuild the section flow, wave spawner, shops, upgrades and next-level gates from the original scene data. Implemented without adding new mechanics.
 
-### Systems being implemented
-- Section JSON converter and generated section data.
-- Additive section loading and fading.
-- `next_level_button` gate: cost, prompt, forced dash, full heal, `show_level`.
-- `enter_level_area` transitions: mood colors, camera zoom, audio mutes, level effect, sibling fade.
-- Wave spawner: 16 s timer, 2 + iterations, caps, spawn positions, local difficulty.
-- Shops: four upgrades, prices, affordability, show/hide, attack lock.
-- Currency persistence across sections.
-- Section loop and `thanks for playing!` label (as original; no forced ending).
-- Checkpoint decision: omit dead checkpoint content or implement only if the user asks.
+### Systems implemented
+- `tools/extract_game_assets.py` now emits `app/assets/game/sections.json` and extracts gate/shop art.
+- Section chain: `intro_section -> intro_game_loop -> hall_section -> combat_section_1 -> hall_section_2 -> combat_section_2 -> hall_section`.
+- Section data: tiles, spawn, gate, exit radius, next index, wave positions, shops, shrines, sword, dash pickups, camera zoom, canvas/background colors and seven audio mutes.
+- Rust section loading, transition state, gate cost, full heal, forced dash and invalid-next-section protection.
+- Rust wave spawner: immediate first wave, 16 s interval, 2 + iterations, 6-iteration growth cap, hall cap 16, intro cap 2, shuffled spawn positions and seeded determinism.
+- Rust shops: four upgrades, price 1, +1 escalation, atomic purchase, persistent effects and attack/cleanse lock while open.
+- Original upgrade effects: damage +0.2, cleanse +1.5, max health +1 (cap only), max dash +1 and refill.
+- Flutter section tiles, gate button/cost frames, shop floor, section tint, gate/wave HUD and shop overlay.
 
 ### Dependencies
-- Phase 3 enemies.
-- Section converter tool.
-- Decision on old-block fade bug (recommended: fade the triggering block too, or free it after the new section is active).
-- Decision on health upgrade mismatch (recommended: keep `GlobalStats.health` consistent and heal the new heart).
-- Decision on intro area off-map gate (recommended: omit the unreachable gate; keep the effective intro_combat gate).
-- Decision on `intro_combat` transparent mood (recommended: set sensible colors or skip the tween).
+- Phase 3 enemies and combat.
+- Section extractor.
+- Original scene data.
 
-### Required tests
-- Rust:
-  - Section chain matches the audit.
-  - Costs and full heal.
-  - Wave counts/caps/timing.
-  - Shop prices and upgrade effects.
-  - Health upgrade consistency.
-  - Section transition cleanup (no duplicate actors, no lingering old block).
-  - Currency carries across sections.
-- Dart:
-  - Shop UI values and affordability.
-  - Transition prompts.
-  - Mood/audio transitions.
-- Boundary:
-  - Scripted full loop through at least two sections.
-- Manual:
-  - Section pacing and transition feel.
+### Required tests and results
+- Rust: **83 passed**, including section load/mood, transition, gate payment/refusal, missing next section, shop purchase, wave cap and disabled spawner.
+- Dart/Flutter: **54 passed, 2 skipped**, including the six-section asset chain and the shop/gate widget.
+- Real boundary: **15 passed**, including a section transition and a shop purchase that raises max health.
+- Android debug APK: built and verified.
+- Original project and asset drift checks: pass.
 
 ### Acceptance criteria
-- The section chain matches the original (with documented deviations).
-- Waves spawn at the correct counts and caps.
-- Shops sell all four upgrades at escalating prices.
-- Currency and upgrades persist across sections.
-- No duplicate or lingering level geometry after transitions.
-- No new progression system was added.
+- [x] Section chain matches the original.
+- [x] Waves spawn at the correct counts and caps.
+- [x] Shops sell all four upgrades at escalating prices.
+- [x] Currency and upgrades persist across sections.
+- [x] Gate costs currency, heals and advances.
+- [x] No duplicate or lingering level geometry after transitions.
+- [x] No new progression system was added.
+- [ ] Android runtime acceptance on a physical device or KVM runner.
+- [ ] CI and release verification for the Phase 4 commit.
 
-### Risks
-- Parsing .tscn tile/section data correctly.
+### Risks and deviations
+- Parsing `.tscn` tile/section data correctly.
 - Isometric tile collision and edge walls.
-- Transition cleanup order.
-- Shop UI input on touch.
+- Hall spawn moved to the first floor tile because the original entrance origin is off the floor; off-floor gates moved to the nearest reachable tile, with paid hall gates on the adjacent tile.
+- Shops and shrines are retained after gate payment; the original frees them, which would erase the hall shop.
+- Gate trigger is 8 px; prompt uses the original 39 px player area.
+- Section mood changes are immediate; the original tween is deferred to Phase 5.
+- Wave shuffle clones positions; exact Godot shuffle order may differ.
+- Health upgrade raises the cap only, matching `GlobalStats._increase_max_health`.
 
 ### Deliverables
-- Section converter and generated JSON.
-- Section/wave/shop systems.
-- Tests and a section-flow diagram.
+- Section extractor and `sections.json`.
+- Rust sections/waves/shops/gates and tests.
+- Flutter section/shop/gate presentation and tests.
+- Updated documentation.
 
 ---
 

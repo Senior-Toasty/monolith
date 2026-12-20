@@ -1,95 +1,70 @@
-# HANDOFF — Monolith Phase 3
+# HANDOFF — Monolith Phase 4
 
 Date: 2026-12-19
-Phase: 3 — Enemies and hazards
-Status: Implemented, CI-verified and published as `v0.2.0`. Rust, Dart, widget, renderer and real Dart–Rust boundary tests pass. CI built and verified the debug APK and the signed release APK. Android runtime acceptance and profile-mode performance still need a physical device or KVM runner.
-
-The published `v0.2.0` APK is the Phase 3 gameplay slice. `v0.1.0` remains published but predates gameplay.
+Phase: 4 — Sections, waves, shops and progression
+Status: Implemented and locally validated. Rust, Dart, widget and real Dart–Rust boundary tests pass. A debug APK builds and verifies. The latest published release remains `v0.2.0` (Phase 3); Phase 4 has not been published yet.
 
 ## 1. What was done in this handoff
 
-- Re-read the original Mumford, beam-start, spear and player-fall scripts and scenes.
-- Extended `tools/extract_game_assets.py` to extract, without modifying `original-godot/`:
-  - Mumford idle, walk, attack and stun frames.
-  - Beam-start frames.
-  - Spear travel, shadow, landing-effect and four landed variants.
-  - Player `awaken` and `fallen` frames (already present in the manifest; now wired to the API).
-- Extended `app/assets/game/intro_room.json` with two Mumford test targets on original floor tiles and generated the Phase 3 parts of `combat_manifest.json`.
-- Implemented the Rust gameplay systems:
-  - `sim/rng.rs`: deterministic seeded RNG.
-  - `sim/enemy.rs`: Mumford spawn, idle, walk-to-player, wander, attack, damage, death and fade.
-  - `sim/hazard.rs`: beam-start telegraph, vertical spear travel, shadow, landing, one-shot damage, variants and fade.
-  - `sim/player.rs`: fall damage and the 5-frame `awaken` animation.
-  - `api/core.rs`: enemy animation/facing/scale, beam and spear snapshots, hazard ids, fall damage and API tests.
-- Extended the FRB API:
-  - `PlayerAnimation` now includes `fallen` and `awaken`.
-  - `EnemySnapshot` now carries animation, facing and scale.
-  - `GameSnapshot` now carries `telegraphs` and `spears`.
-  - `GameCore` keeps one hazard id sequence across telegraphs and spears.
-- Implemented the Flutter presentation:
-  - Mumford animation states, facing flip, spawn scale, hit flash and death fade.
-  - Beam-start telegraphs with additive blending.
-  - Spear shadows, falling spear, landing effect and four landed variants.
-  - `SPEARS INCOMING` HUD warning while a spear is falling.
-  - Player `fallen`/`awaken` animation playback.
-- Added tests:
-  - Rust: 70 tests, including AI state/timers, wander bounce, three-spear offsets, spear damage once, landing variants, death fade, fall damage, ids and API snapshots.
-  - Dart: 65 tests, including asset manifests, renderer, HUD and input.
-  - Real boundary: 13 tests, including Mumford telegraphs → three spears, fall damage → awaken, sword pickup → slash damage, cleanse → coin → currency, and damage → invulnerability → death.
-- Repaired the release workflow:
-  - Manual dispatch now requires an existing tag and has a `prerelease` input.
-  - The workflow refuses to run when the tag does not exist or a GitHub Release already exists.
-  - Prerelease runs are marked on the release and are not marked latest.
-- Built and verified a debug APK containing the Phase 3 assets and Rust libraries.
+- Re-read the original section scenes, gate, shop, wave spawner, camera/mood and audio-mute data.
+- Extended `tools/extract_game_assets.py` to emit `app/assets/game/sections.json` and extract gate/shop art without modifying `original-godot/`.
+- Preserved the original chain:
+  `intro_section -> intro_game_loop -> hall_section -> combat_section_1 -> hall_section_2 -> combat_section_2 -> hall_section`.
+- Added Rust section loading, transitions, gate payment, full heal, forced dash, exit radius and invalid-next-section protection.
+- Added the Rust wave spawner: 2 + iteration spawn count, 16 s interval, 6-iteration growth cap, 16-enemy hall cap, 2-enemy intro cap and shuffled spawn positions.
+- Added Rust shops with the original four upgrades, starting prices of 1, +1 escalation and run-persistent effects.
+- Matched original upgrade effects: damage +0.2, cleanse +1.5, max health +1 without healing, max dash +1 and refill.
+- Added section mood data (camera zoom, canvas/background colors, audio mutes) to the snapshot; Flutter applies camera zoom and color tint.
+- Added Flutter gate button/cost frames, shop floor animation and a real shop overlay. Purchases call Rust; Dart does not calculate prices.
+- Added Rust, Dart, widget and real boundary tests for sections, gates, waves, shops and upgrades.
+- Added a CI foundation check for the six-section chain and its assets.
+- Updated `PROGRESS.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `README.md`, `docs/TESTING.md` and `docs/CI_CD.md`.
 
 ## 2. What exists now
 
 ```
 app/
-  assets/game/                        original player, Mumford, beam, spear, sword, shrine, HUD, tile assets
-  assets/game/combat_manifest.json    sword/slash/cleanse/Mumford/beam/spear clips
-  assets/game/intro_room.json         tiles, spawn, dash pickups, sword, shrines, two Mumfords, interaction
-  lib/src/features/game/game_page.dart game page, HUD, hazard warning, controls, pause, game over, restart
-  lib/src/game/game_assets.dart       asset loading and room construction
-  lib/src/game/game_view.dart         isometric renderer for all Phase 2/3 actors
-  lib/src/game/game_input.dart        movement, dash, attack, cleanse, return, aim
-  lib/src/game/virtual_controls.dart  joystick, dash, attack and action buttons
-  lib/src/rust/                       FRB-generated bindings (do not edit)
-  test/                               Dart unit, widget, renderer and real boundary tests
-  integration_test/                   Android native-core and game integration test
+  assets/game/sections.json           six original sections, enemy template and section metadata
+  assets/game/gate/                   gate button up/down and 12 show-cost frames
+  assets/game/shop/                   four shop floor frames
+  lib/src/game/game_assets.dart       section parsing and gate/shop asset loading
+  lib/src/game/game_core_service.dart loadSections and buyUpgrade contract
+  lib/src/game/rust_game_core_service.dart real FRB implementation
+  lib/src/game/game_view.dart         section tiles, gate, shop floor and section tint
+  lib/src/features/game/game_page.dart shop overlay and gate/wave HUD
+  lib/src/rust/                       regenerated FRB bindings (do not edit)
 rust/
-  monolith_core/src/api/core.rs       API, snapshots and API-level gameplay tests
-  monolith_core/src/sim/math.rs       Vec2
-  monolith_core/src/sim/collision.rs  polygon/circle collision
-  monolith_core/src/sim/sword.rs      sword state machine and slash spawning
-  monolith_core/src/sim/shrine.rs     cleansing
-  monolith_core/src/sim/enemy.rs      Mumford AI and death
-  monolith_core/src/sim/hazard.rs     beam telegraph and vertical spear
-  monolith_core/src/sim/rng.rs        deterministic seeded RNG
-  monolith_core/src/sim/coin.rs       coin attraction and pickup
-  monolith_core/src/sim/player.rs     movement, dash, health, invulnerability, death, fall damage, awaken
-  monolith_core/src/sim/room.rs       floor and room data
-  monolith_core/src/sim/camera.rs     follow, zoom, lean and shake
-  monolith_core/src/frb_generated.rs  generated bridge (do not edit)
+  monolith_core/src/sim/wave.rs       original wave spawner
+  monolith_core/src/sim/player.rs     place_at for section spawns without losing upgrades
+  monolith_core/src/sim/sword.rs      damage power and place_at
+  monolith_core/src/api/core.rs       sections, gates, shops, upgrades, wave snapshots and tests
 tools/
-  extract_game_assets.py              reproducible original-asset extraction
-  validate_original_project.py        original ZIP/reference validation
-tool/
-  test_integration.sh                 host Rust library + real Dart boundary tests
-  verify_apk.sh                       APK ABI, package, label and version checks
+  extract_game_assets.py              extracts section data and gate/shop assets
 ```
+
+The section data preserves tile positions, spawn, gate, exit radius, next index, wave positions, shops, shrines, sword, dash pickups, camera zoom, canvas/background colors and seven audio mutes.
 
 ## 3. What does not exist yet
 
-- Waves, sections, section transitions, shops, upgrades, prices and progression.
-- Audio playback, music stems, enemy hit SFX, haptics and final VFX.
-- Run saves or meta-progression. `shared_preferences` stores presentation settings only.
-- A title screen beyond the home page.
-- Android runtime evidence on a physical device or KVM runner.
+- Audio playback, section music-stem mutes, transition fades and final VFX (Phase 5).
+- Android UX polish, lifecycle handling and controller support (Phase 6).
+- Run saves, meta-progression and settings persistence beyond presentation settings (Phase 7).
+- A published Phase 4 release or Android runtime evidence on a physical device or KVM runner.
 - Profile-mode performance and memory measurements.
-- A signed `v0.2.0` release, published through the release workflow (run `50564149439`).
 
 ## 4. Validation performed
+
+### Original project and assets
+
+```bash
+python3 tools/validate_original_project.py
+python3 tools/extract_game_assets.py
+git diff --exit-code -- app/assets/game
+```
+
+- Original ZIP and extraction: pass, 619 files verified.
+- Asset extraction: deterministic; `sections.json` hash is stable across runs.
+- `original-godot/` was not modified.
 
 ### Rust
 
@@ -102,29 +77,29 @@ cargo test --workspace --all-features
 
 - `cargo fmt`: pass.
 - `cargo clippy`: pass.
-- `cargo test`: **70 passed, 0 failed**.
+- `cargo test`: **83 passed, 0 failed**.
 
 ### Dart and Flutter
 
 ```bash
 cd app
-flutter pub get
 dart format --output=none --set-exit-if-changed lib test integration_test
 flutter analyze
-MONOLITH_CORE_LIB=/workspace/project/monolith/rust/target/release/libmonolith_core.so flutter test
+flutter test
 ```
 
 - `dart format`: pass.
 - `flutter analyze`: no issues.
-- `flutter test`: **65 passed, 0 failed**, including the real host Rust boundary tests.
+- `flutter test`: **54 passed, 0 failed, 2 skipped** (the two skips require `MONOLITH_CORE_LIB`).
 
-### Boundary
+### Dart–Rust boundary
 
 ```bash
 bash tool/test_integration.sh
 ```
 
-The host library is built, then `test/rust_boundary_test.dart` and `test/gameplay_boundary_test.dart` run against it. Result: **13 passed** (6 core + 7 gameplay). The gameplay tests cover movement, pickup, dash, pause, reset, sword pickup, slash damage, Mumford telegraphs and three spears, fall damage and awaken, cleansing, coin collection, damage, invulnerability, hit-stop and death.
+- **15 passed** (6 core + 9 gameplay).
+- Includes a real section load/transition and a real shop purchase that raises max health from 3 to 4.
 
 ### Android debug build
 
@@ -135,51 +110,40 @@ cd ..
 bash tool/verify_apk.sh debug
 ```
 
-Result: **pass**.
-- APK: `app/build/app/outputs/flutter-apk/app-debug.apk`.
-- Package `com.seniortoasty.monolith`, label `Monolith`, version `0.2.0`.
-- Size: about 189 MB (debug, four ABIs).
-- SHA-256: `2dbf7c8ad354817e7a2ba40451ab332b123b61d88e90b35ef7795afc51c1db5c`.
+- Pass.
+- Package `com.seniortoasty.monolith`, label `Monolith`, version `0.3.0`.
+- Size: about 189 MB.
+- SHA-256: `ab8fcc9d4833097c590896b3b86492cf35dade892e612c356818628e64d9a1bb`.
 - Contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`.
-- Contains the Phase 3 assets under `assets/flutter_assets/assets/game/` (Mumford walk/attack/stun, beam, spear travel/shadow/landing/landed).
+- Contains the Phase 4 section, gate and shop assets.
 
-### Android release build
+A local release build was not rebuilt in this phase; CI signing and release publication remain Phase 8 work.
 
-A local release build is recorded in `PROGRESS.md`. It uses the Android debug key because no release keystore is present in this sandbox; it is not distributable. CI signing requires the four repository secrets.
+## 5. Deliberate deviations and risks
 
-### Original project validation
+- The hall scenes place the first floor tile at `(29, -49)` while the player enters at `(0, 0)`. The migration spawns the player on the first tile. Gates that were authored off the floor are moved to the nearest reachable tile; a paid hall gate goes to the adjacent tile so it is not paid automatically on spawn. Documented in the extractor.
+- The original gate payment frees every object in the section, including the hall shop. The migration keeps shops and shrines after payment so the four upgrades remain usable. This is a deliberate playability correction.
+- The intro gate's two authored enemies spawn when the player comes within 180 px, approximating `intro_combat._level_effect` instead of spawning at the start of the merged intro section.
+- The shop overlay uses Flutter buttons; the original card sprites, shop building and waterfall animation are Phase 5 presentation work.
+- Gate payment triggers at 8 px, matching the original 4 px button area plus player body; the prompt uses the original 39 px player area.
+- Section mood colors and camera zoom are applied immediately from the snapshot. The original 0.3–0.5 s tween is deferred to Phase 5 presentation work.
+- The wave shuffle clones the position list instead of mutating it. Spawn counts, timing, cap and deterministic seeding match; the exact shuffle sequence may differ from Godot.
+- Health upgrade raises the cap only, matching `GlobalStats._increase_max_health`; the original HUD mismatch is documented in the audit.
+- Audio mutes are carried in section data but not yet played; audio is Phase 5.
+- Licensing remains unresolved and blocks public distribution.
 
-`python3 tools/validate_original_project.py` passed. `tools/extract_game_assets.py` only reads `original-godot/` and writes into `app/assets/game/`.
+## 6. Exact objectives for Phase 5
 
-## 5. Open questions / blockers
+Phase 5 is presentation and audio. Do not add new gameplay systems.
 
-Blocking a public release:
-- Asset/music/SFX licensing. The repository has no license. Confirm rights for the art, music and SFX.
-- Whether the original defects in `docs/ORIGINAL_GAME_AUDIT.md` §8 should be preserved or fixed.
-
-Before Phase 3 is accepted:
-- Run `integration_test/android_boundary_test.dart` on a physical device or KVM runner.
-- Measure profile-mode frame time and memory on a mid-range device.
-- Review Mumford telegraph readability, spear hit feel and fall respawn against the original.
-
-Before Phase 4:
-- Decide how waves reuse the current room/enemy APIs.
-- Decide how section data will be converted from the original scenes.
-- Decide whether audio arrives with sections in Phase 4 or waits for Phase 5. The current plan keeps audio in Phase 5.
-
-## 6. Exact objectives for Phase 4
-
-Phase 4 is sections, waves, shops and progression. Do not add audio, new enemies or new mechanics.
-
-1. Convert the original section scenes into reproducible JSON data.
-2. Implement additive section loading, transitions, camera/mood changes and cleanup.
-3. Implement the original wave spawner: timing, counts, cap and shuffled spawn positions.
-4. Implement shops with the original four upgrades and escalating prices.
-5. Implement the next-level gate and currency cost.
-6. Preserve the existing Mumford, spear, sword and shrine behaviour inside sections.
-7. Add Rust tests for waves, shops, prices, section transitions and cleanup.
-8. Add boundary tests for a full section transition and a shop purchase.
-9. Keep all Phase 3 tests green. Update `PROGRESS.md`, `HANDOFF.md`, `ROADMAP.md` and `ARCHITECTURE.md`.
+1. Add the seven synchronized original music stems and the section audio-mute rules from `sections.json`.
+2. Add sword, hit, spear, cleanse, coin, gate, shop and player SFX using the original files.
+3. Add section transition fades, mood tweening and camera easing.
+4. Add level particles, shrine/shop ambience and final visual effects.
+5. Add haptics on damage, spear landing, gate payment and purchases.
+6. Preserve the Rust-authoritative state; audio is driven by snapshots/events, not duplicated gameplay rules.
+7. Add audio tests for stem mute state and asset availability; keep all Phase 1B–4 tests green.
+8. Update `PROGRESS.md`, `HANDOFF.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `docs/TESTING.md` and `docs/CI_CD.md`.
 
 ## 7. Environment notes
 
@@ -188,7 +152,7 @@ Phase 4 is sections, waves, shops and progression. Do not add audio, new enemies
 - FRB codegen at `/workspace/toolchains/frb/flutter_rust_bridge_codegen`.
 - Android SDK at `/workspace/toolchains/android-sdk`.
 - NDK 28.2.13676358 at `/workspace/toolchains/android-sdk/ndk/28.2.13676358`.
-- Java 21 at `/usr/lib/jvm/java-21-openjdk-amd64` (installed with `openjdk-21-jdk-headless` in this sandbox).
+- Java 21 at `/usr/lib/jvm/java-21-openjdk-amd64`.
 - Toolchain environment file: `/workspace/toolchains/env.sh`.
 - No KVM; the Android emulator was not started locally.
 
@@ -204,32 +168,24 @@ cd app && flutter build apk --debug
 
 ## 8. Published release
 
-`v0.2.0` is the Phase 3 gameplay slice, published from commit `904deb4018c1426ceb153f59160d73bc1426fedf` by release run `50564149439`:
-
+`v0.2.0` remains the Phase 3 gameplay slice:
 - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.2.0
-- APK: https://github.com/Senior-Toasty/monolith/releases/download/v0.2.0/Monolith-v0.2.0-release.apk
-- Checksum: https://github.com/Senior-Toasty/monolith/releases/download/v0.2.0/Monolith-v0.2.0-release.apk.sha256
-- Version: `0.2.0`, versionCode `2000`.
+- Commit: `904deb4018c1426ceb153f59160d73bc1426fedf`
 - APK SHA-256: `bd18a5aa4ffc16a956f8da53ca0e7c6c4c43b32ce086173dd068ca2d8507fddb`.
-- Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
-- Downloaded asset passes checksum and `apksigner` v2 verification.
 
-`v0.1.0` remains published from commit `12b5cb3b4189f7d624f37e244af9796fcdd7ab85` but predates gameplay. Do not describe it as a gameplay release.
+`v0.1.0` predates gameplay. Do not describe either as containing Phase 4.
 
 ## 9. Handoff checklist
 
-- [x] Repository docs and original project re-read.
-- [x] Phase 3 assets extracted without modifying `original-godot/`.
-- [x] Mumford AI, beam telegraphs, vertical spears and fall damage implemented and tested.
-- [x] FRB gameplay boundary regenerated and committed.
-- [x] Flutter enemy/hazard renderer and HUD warning implemented.
-- [x] Dart unit/widget/renderer/asset tests added.
-- [x] Real enemy/hazard/fall boundary tests added and passed.
-- [x] Debug APK built and verified with Phase 3 assets.
-- [x] Release workflow repaired for existing-tag and prerelease testing.
-- [x] `v0.2.0` release built, signed, verified and published by CI.
+- [x] Original section, gate, shop and wave data inspected.
+- [x] Section JSON and gate/shop assets extracted reproducibly.
+- [x] Rust sections, waves, shops, upgrades and gates implemented and tested.
+- [x] Flutter section rendering, shop overlay and gate/wave HUD implemented.
+- [x] FRB bindings regenerated.
+- [x] Rust, Dart, widget and real boundary tests pass.
+- [x] Debug APK builds and verifies.
 - [x] Documentation updated.
 - [ ] Android runtime test observed on a physical device or KVM runner.
 - [ ] Profile-mode performance measured on a mid-range device.
-- [ ] Phase 3 reviewed and accepted.
-- [ ] Phase 4 started.
+- [ ] Phase 4 reviewed and accepted.
+- [ ] Phase 4 committed and pushed to `main`.

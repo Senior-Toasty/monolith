@@ -13,6 +13,8 @@ pub enum CoreError {
     InvalidIterations { requested: u32, maximum: u32 },
     /// The fixed-step clock could not advance because its configuration is invalid.
     InvalidClockConfiguration,
+    /// A section load referenced an empty chain or an out-of-range index.
+    InvalidSection { index: u32, count: u32 },
 }
 
 impl CoreError {
@@ -21,6 +23,7 @@ impl CoreError {
             Self::InvalidDelta => "invalid_delta",
             Self::InvalidIterations { .. } => "invalid_iterations",
             Self::InvalidClockConfiguration => "invalid_clock_configuration",
+            Self::InvalidSection { .. } => "invalid_section",
         }
     }
 }
@@ -38,6 +41,10 @@ impl fmt::Display for CoreError {
             Self::InvalidClockConfiguration => {
                 write!(formatter, "fixed-step clock configuration is invalid")
             }
+            Self::InvalidSection { index, count } => write!(
+                formatter,
+                "section index {index} is outside the loaded chain of {count} sections"
+            ),
         }
     }
 }
@@ -66,6 +73,10 @@ mod tests {
         assert_eq!(
             CoreError::InvalidDelta.to_string(),
             "frame delta must be finite and non-negative"
+        );
+        assert_eq!(
+            CoreError::InvalidSection { index: 2, count: 1 }.code(),
+            "invalid_section"
         );
         assert!(CoreError::InvalidIterations {
             requested: 0,

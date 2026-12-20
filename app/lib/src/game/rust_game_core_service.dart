@@ -84,6 +84,19 @@ class RustGameCoreService implements GameCoreService {
   }
 
   @override
+  void loadSections({
+    required SectionsDefinition data,
+    required int startIndex,
+  }) {
+    _core.loadSections(data: data, startIndex: startIndex);
+  }
+
+  @override
+  bool buyUpgrade({required UpgradeKind kind}) {
+    return _core.buyUpgrade(kind: kind);
+  }
+
+  @override
   void setPaused({required bool paused}) {
     _core.setPaused(paused: paused);
   }

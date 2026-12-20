@@ -116,6 +116,45 @@ impl Player {
         *self = Self::new(spawn_x, spawn_y);
     }
 
+    /// Moves a surviving run into a new section without resetting upgrades.
+    pub fn place_at(&mut self, x: f64, y: f64) {
+        self.position = Vec2::new(x, y);
+        self.velocity = Vec2::ZERO;
+        self.dashing = false;
+        self.dash_time = 0.0;
+        self.dash_direction = Vec2::ZERO;
+        self.dash_speed = 0.0;
+        self.falling = false;
+        self.on_floor = true;
+        self.swinging = false;
+        self.swing_speed = 0.0;
+        self.swing_direction = Vec2::ZERO;
+        self.invulnerable_seconds = 0.0;
+        self.animation = PlayerAnimation::Idle;
+        self.animation_time = 0.0;
+        self.last_safe = self.position;
+        self.health = self.health.clamp(0, self.max_health);
+    }
+
+    pub fn heal_full(&mut self) {
+        self.health = self.max_health;
+    }
+
+    pub fn force_dash(&mut self, direction: Vec2) -> bool {
+        if self.dash_charges == 0 || self.falling || self.dead {
+            return false;
+        }
+        self.dash_charges -= 1;
+        self.recharging.push(DASH_RECHARGE_SECONDS);
+        self.dashing = true;
+        self.dash_time = 0.0;
+        self.dash_direction = direction.normalized();
+        self.dash_speed = DASH_SPEED;
+        self.last_safe = self.position;
+        self.set_animation(PlayerAnimation::Dash);
+        true
+    }
+
     pub fn animation(&self) -> PlayerAnimation {
         self.animation
     }

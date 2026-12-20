@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-19
-Current phase: Phase 3 (enemies and hazards) implemented, CI-verified and published as signed release v0.2.0. Signed v0.1.0 remains published but predates gameplay. Android runtime acceptance still needs a physical device or KVM runner.
+Current phase: Phase 4 (sections, waves, shops and progression) implemented and locally validated. Signed v0.2.0 remains the latest published release and contains the Phase 3 slice. Android runtime acceptance still needs a physical device or KVM runner.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -16,7 +16,7 @@ Release tag: `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 | 1B | Player vertical slice | Complete (implementation); Android runtime acceptance pending |
 | 2 | Sword, cleansing and core HUD | Complete (implementation); Android runtime acceptance pending |
 | 3 | Enemies and hazards | Complete (implementation); Android runtime acceptance pending |
-| 4 | Sections, waves, shops and progression | Not started |
+| 4 | Sections, waves, shops and progression | Complete (implementation); Android runtime acceptance pending |
 | 5 | Presentation and audio | Not started |
 | 6 | Android UX and platform | Not started |
 | 7 | Settings, accessibility and persistence | Not started |
@@ -118,6 +118,28 @@ Release tag: `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 - [ ] Measure profile-mode performance and memory on a mid-range device.
 - [ ] Implement enemy hit SFX in Phase 5.
 
+## Phase 4 checklist
+
+- [x] Re-read the original section scenes, gate, shop, wave-spawner, camera and audio-mood scripts.
+- [x] Extended `tools/extract_game_assets.py` to extract gate/shop art and generate `sections.json` from the original scenes without modifying `original-godot/`.
+- [x] Preserved the section order `intro_section -> intro_game_loop -> hall_section -> combat_section_1 -> hall_section_2 -> combat_section_2 -> hall_section`.
+- [x] Parsed tile layouts, spawns, gates, exits, wave positions, shops, shrines, sword, dash pickups, camera zoom, canvas/background colors and audio mutes.
+- [x] Implemented Rust section loading, gate payment, full heal, forced dash, exit radius, transition state and invalid-next-section protection.
+- [x] Implemented the Rust wave spawner with the original 2 + iteration count, 16 s interval, 16-enemy hall cap, 2-enemy intro cap, shuffled positions and iteration cap.
+- [x] Implemented Rust shop proximity, the four original upgrades, starting price 1, +1 price escalation, atomic currency deduction and persistent run upgrades.
+- [x] Matched the original upgrade effects: damage +0.2, cleanse +1.5, max health +1 (cap only), max dash +1 and refill.
+- [x] Kept shops and shrines available after gate payment so the hall shop is not erased by the gate transition.
+- [x] Added `sections`, `sectionIndex`, `gate`, `shops`, `wave` and upgrade prices to the FRB snapshot and Dart service.
+- [x] Added Flutter rendering for section tiles, gate button/cost frames, shop floor and section canvas/background tint.
+- [x] Added the shop overlay with real prices, affordability and purchase calls; no duplicate price rules in Dart.
+- [x] Added Rust tests for section load, transition, gate payment/refusal, missing next section, shop purchase, wave cap and section mood.
+- [x] Added Dart asset tests for the six-section chain and a widget test for the shop/gate HUD.
+- [x] Added real Dart-Rust boundary tests for a section transition and a shop purchase that changes max health.
+- [x] Ran the original-project validation, asset drift check, Rust fmt/clippy/tests, Dart format/analyze/tests, boundary integration and a debug APK build.
+- [ ] Run the Android integration test on a physical device or KVM runner.
+- [ ] Measure profile-mode performance and memory on a mid-range device.
+- [ ] Implement section mood audio and transition effects in Phase 5.
+
 ## Validation results
 
 ### Toolchain
@@ -146,7 +168,7 @@ cargo test --workspace --all-features
 Results:
 - `cargo fmt`: pass (exit 0).
 - `cargo clippy`: pass (exit 0).
-- `cargo test`: **70 passed, 0 failed**.
+- `cargo test`: **83 passed, 0 failed**.
 
 ### Flutter and Dart
 
@@ -163,15 +185,15 @@ MONOLITH_CORE_LIB=/workspace/project/monolith/rust/target/release/libmonolith_co
 Results:
 - `dart format`: pass.
 - `flutter analyze`: **No issues found**.
-- `flutter test`: **65 passed, 0 failed**, including the real host Rust boundary tests.
+- `flutter test`: **54 passed, 0 failed, 2 skipped**, including the real host Rust boundary tests when `MONOLITH_CORE_LIB` is set.
 
-The test suite covers settings serialization and persistence, the core API contract, bootstrap failure handling, startup loading/error/retry, home navigation and responsive layouts, diagnostics self-test/echo/probe, settings UI and persistence failures, player input mapping, original asset manifest/room validation, game page pause/load-failure states, and the real generated Rust gameplay API.
+The test suite covers settings serialization and persistence, the core API contract, bootstrap failure handling, startup loading/error/retry, home navigation and responsive layouts, diagnostics self-test/echo/probe, settings UI and persistence failures, player input mapping, the six-section asset chain, gate/shop HUD, game page pause/load-failure states, and the real generated Rust gameplay API.
 
 ### Dart–Rust boundary
 
 `tool/test_integration.sh` builds the host Rust library, sets `MONOLITH_CORE_LIB`, and runs `test/rust_boundary_test.dart` plus `test/gameplay_boundary_test.dart`. It exercises `coreInfo`, `echo`, `selfTest`, opaque `GameCore` creation, `advance`, `health`, `snapshot`, `reset`, `loadRoom`, `tick`, movement, pickup, dash, pause, sword pickup, slash damage, cleansing, coin collection, player damage, invulnerability, hit-stop, death and error propagation.
 
-Result: **13 boundary tests passed** (6 core boundary + 7 gameplay boundary). The gameplay tests include Mumford telegraphs and three spears, fall damage/awaken, sword damage and cleansing.
+Result: **15 boundary tests passed** (6 core boundary + 9 gameplay boundary). The gameplay tests include section loading/transition, a real shop purchase, Mumford telegraphs and three spears, fall damage/awaken, sword damage and cleansing.
 
 ### Android builds
 
@@ -184,10 +206,10 @@ cd ..
 bash tool/verify_apk.sh debug
 ```
 
-Result: **pass**. The APK contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, plus the extracted `assets/game/` files. Package `com.seniortoasty.monolith`, label `Monolith`, version `0.2.0`.
+Result: **pass**. The APK contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, plus the extracted `assets/game/` files. Package `com.seniortoasty.monolith`, label `Monolith`, version `0.3.0`.
 
 - Size: about 189 MB.
-- SHA-256: `2dbf7c8ad354817e7a2ba40451ab332b123b61d88e90b35ef7795afc51c1db5c`.
+- SHA-256: `ab8fcc9d4833097c590896b3b86492cf35dade892e612c356818628e64d9a1bb`.
 
 Release:
 
@@ -210,19 +232,18 @@ Result: **pass** for the Phase 3 build. The release APK is about 53.6 MB, contai
 
 ### Bindings
 
-`flutter_rust_bridge_codegen generate` was regenerated after the Phase 3 API changes (`PlayerAnimation`, enemy and hazard snapshots). CI regenerates and fails on drift.
+`flutter_rust_bridge_codegen generate` was regenerated after the Phase 4 API changes (sections, gates, shops, waves and upgrade kinds). CI regenerates and fails on drift.
 
 ### CI
 
-Final Phase 3 CI run `50563251100` passed on commit `904deb4`:
+Phase 3 CI run `50563251100` passed on commit `904deb4`. Phase 4 has been validated locally but has not yet been pushed through CI at the time of this record:
 
-- Foundation / original audit: pass.
-- Rust format, lint and tests: pass (70 tests).
-- Dart format, analyze and tests: pass (65 tests).
-- FRB generated bindings are current: pass.
-- Dart-Rust boundary integration: pass (13 tests).
-- Android debug APK build, verification and artifact upload: pass.
-- Android emulator integration (manual): skipped on push; hosted runners have no `/dev/kvm`.
+- Original-project validation: pass locally.
+- Rust format, Clippy and tests: pass locally (83 tests).
+- Dart format, analysis and tests: pass locally (54 tests, 2 skipped).
+- Dart-Rust boundary integration: pass locally (15 tests).
+- Android debug APK build and verification: pass locally.
+- CI and release verification: pending push to `main`.
 
 The configured jobs are:
 

@@ -217,7 +217,17 @@ CI reruns `tools/extract_game_assets.py`, fails if `app/assets/game/` drifts, an
 - Walk off the floor; assert fall damage, `awaken`, camera shake and a later return to idle.
 - Kill the Mumford with real sword hits; assert health 5 → 0 and the death state.
 
-The full local result is 13 boundary tests (6 core + 7 gameplay).
+### 5.6 Section, wave, shop and gate boundary (Phase 4, implemented)
+
+`test/gameplay_boundary_test.dart` also runs against the real host library:
+- Load a two-section `SectionsDefinition`; assert the first section, its gate cost and camera/mood data.
+- Tick once at the free gate/exit; assert the next section loads, the player moves to its spawn and the transition timer starts.
+- Load a hall section with a shrine, sword and shop; cleanse the shrine, collect the coin, walk to the shop and buy Health.
+- Assert max health rises from 3 to 4, current health stays 3, currency is deducted and the next purchase is rejected.
+
+`test/game_assets_test.dart` validates the generated six-section chain, gate costs, wave caps, shop count, camera zoom, audio-mute count and enemy template.
+
+The full local result is **15 boundary tests** (6 core + 9 gameplay). Flutter reports **54 passed, 0 failed, 2 skipped**; the two skips are the boundary files when `MONOLITH_CORE_LIB` is unset. Rust reports **83 passed**.
 
 ## 6. Android builds and integration tests
 
@@ -323,6 +333,8 @@ Add `tool/validate_assets.py` or a Dart equivalent to CI:
 - Fonts: only Bebas Neue is bundled; OFL license file present.
 - No unused fonts/audio in the app bundle.
 - Section JSON matches the original tile positions/flags (spot-check plus full count).
+- The six-section order, gate costs, wave caps, hall shops, camera zoom and audio mutes match the original scenes.
+- Gate/shop art exists and is regenerated deterministically.
 - No original asset is modified (hash comparison for source assets).
 
 ## 10. CI mapping
@@ -408,7 +420,7 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 - `flutter test` with `MONOLITH_CORE_LIB`: **65 passed, 0 failed**.
 - `tool/test_integration.sh`: **13 passed** (6 core + 7 gameplay).
 - `flutter analyze`: no issues; `dart format` clean.
-- `flutter build apk --debug`: pass; `tool/verify_apk.sh debug`: pass; version `0.2.0`.
+- `flutter build apk --debug`: pass; `tool/verify_apk.sh debug`: pass; version `0.3.0`.
 - Debug APK SHA-256: `2dbf7c8ad354817e7a2ba40451ab332b123b61d88e90b35ef7795afc51c1db5c`.
 - Android runtime test: not run; no KVM or physical device in this sandbox.
 - Profile-mode performance: not measured.

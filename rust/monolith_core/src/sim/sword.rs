@@ -137,6 +137,7 @@ pub(crate) struct Sword {
     cleanse_timer: f64,
     cleanse_progress: f64,
     shake: f64,
+    damage_power: f64,
 }
 
 impl Sword {
@@ -161,11 +162,28 @@ impl Sword {
             cleanse_timer: 0.0,
             cleanse_progress: 0.0,
             shake: 0.0,
+            damage_power: 1.0,
         }
     }
 
     pub fn owned(&self) -> bool {
         self.owned
+    }
+
+    pub fn set_damage_power(&mut self, damage_power: f64) {
+        self.damage_power = damage_power.max(0.0);
+    }
+
+    pub fn place_at(&mut self, x: f64, y: f64) {
+        self.position = Vec2::new(x, y);
+        self.animation_time = 0.0;
+        self.attack_iteration = -1;
+        self.currently_attacking = false;
+        self.queue_attack = false;
+        if self.owned {
+            self.state = SwordState::Idle;
+            self.animation = SwordAnimation::Idle;
+        }
     }
 
     pub fn pickup(&mut self, x: f64, y: f64) {
@@ -211,7 +229,7 @@ impl Sword {
             if self.state == SwordState::Attacking {
                 self.queue_attack = true;
             } else if self.state == SwordState::Idle {
-                return self.start_attack(input.aim_x, input.aim_y, player, 1.0);
+                return self.start_attack(input.aim_x, input.aim_y, player, self.damage_power);
             }
         }
         None
@@ -240,7 +258,12 @@ impl Sword {
                     self.currently_attacking = false;
                     if input.attack_held {
                         self.queue_attack = false;
-                        return self.start_attack_from_state(input.aim_x, input.aim_y, player, 1.0);
+                        return self.start_attack_from_state(
+                            input.aim_x,
+                            input.aim_y,
+                            player,
+                            self.damage_power,
+                        );
                     }
                 }
                 self.attack_timeout_timer -= dt;

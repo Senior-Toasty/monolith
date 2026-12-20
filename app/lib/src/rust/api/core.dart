@@ -8,8 +8,8 @@ import '../sim/clock.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `checksum`, `empty`, `spawn_enemy_action`, `step_gameplay`, `update_cleanse_targets`, `update_coins`, `update_hazards`, `update_shrines`, `update_slashes`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `checksum`, `default_enemy_definition`, `empty`, `load_section`, `pay_gate`, `price_for`, `section_snapshot`, `spawn_enemy_action`, `spawn_mumford`, `spawn_wave_enemies`, `step_gameplay`, `update_cleanse_targets`, `update_coins`, `update_gate_and_exit`, `update_hazards`, `update_shop_proximity`, `update_shrines`, `update_slashes`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 CoreInfo coreInfo() => RustLib.instance.api.crateApiCoreCoreInfo();
 
@@ -23,6 +23,8 @@ SelfTestReport selfTest({required int iterations}) =>
 abstract class GameCore implements RustOpaqueInterface {
   TickReport advance({required double deltaSeconds});
 
+  bool buyUpgrade({required UpgradeKind kind});
+
   bool damagePlayer({required int amount});
 
   GameSnapshot gameSnapshot();
@@ -33,6 +35,12 @@ abstract class GameCore implements RustOpaqueInterface {
 
   /// Replaces the active room and resets the run.
   void loadRoom({required RoomDefinition room});
+
+  /// Replaces the run with the original section chain.
+  void loadSections({
+    required SectionsDefinition data,
+    required int startIndex,
+  });
 
   factory GameCore({required BigInt seed}) =>
       RustLib.instance.api.crateApiCoreGameCoreNew(seed: seed);
@@ -469,6 +477,7 @@ class GameSnapshot {
   final List<BeamStartSnapshot> telegraphs;
   final List<SpearSnapshot> spears;
   final HudSnapshot hud;
+  final SectionSnapshot section;
 
   const GameSnapshot({
     required this.apiVersion,
@@ -486,6 +495,7 @@ class GameSnapshot {
     required this.telegraphs,
     required this.spears,
     required this.hud,
+    required this.section,
   });
 
   @override
@@ -504,7 +514,8 @@ class GameSnapshot {
       coins.hashCode ^
       telegraphs.hashCode ^
       spears.hashCode ^
-      hud.hashCode;
+      hud.hashCode ^
+      section.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -525,7 +536,94 @@ class GameSnapshot {
           coins == other.coins &&
           telegraphs == other.telegraphs &&
           spears == other.spears &&
-          hud == other.hud;
+          hud == other.hud &&
+          section == other.section;
+}
+
+class GateDefinition {
+  final double x;
+  final double y;
+  final int cost;
+  final int nextIndex;
+  final double exitX;
+  final double exitY;
+  final double exitRadius;
+
+  const GateDefinition({
+    required this.x,
+    required this.y,
+    required this.cost,
+    required this.nextIndex,
+    required this.exitX,
+    required this.exitY,
+    required this.exitRadius,
+  });
+
+  @override
+  int get hashCode =>
+      x.hashCode ^
+      y.hashCode ^
+      cost.hashCode ^
+      nextIndex.hashCode ^
+      exitX.hashCode ^
+      exitY.hashCode ^
+      exitRadius.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GateDefinition &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          cost == other.cost &&
+          nextIndex == other.nextIndex &&
+          exitX == other.exitX &&
+          exitY == other.exitY &&
+          exitRadius == other.exitRadius;
+}
+
+class GateSnapshot {
+  final double x;
+  final double y;
+  final int cost;
+  final int nextIndex;
+  final bool paid;
+  final bool near;
+  final bool canPay;
+
+  const GateSnapshot({
+    required this.x,
+    required this.y,
+    required this.cost,
+    required this.nextIndex,
+    required this.paid,
+    required this.near,
+    required this.canPay,
+  });
+
+  @override
+  int get hashCode =>
+      x.hashCode ^
+      y.hashCode ^
+      cost.hashCode ^
+      nextIndex.hashCode ^
+      paid.hashCode ^
+      near.hashCode ^
+      canPay.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GateSnapshot &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          cost == other.cost &&
+          nextIndex == other.nextIndex &&
+          paid == other.paid &&
+          near == other.near &&
+          canPay == other.canPay;
 }
 
 class HudSnapshot {
@@ -540,6 +638,13 @@ class HudSnapshot {
   final double cleanseMax;
   final bool dead;
   final bool hitStop;
+  final double damagePower;
+  final double cleansePower;
+  final int damagePrice;
+  final int cleansePrice;
+  final int healthPrice;
+  final int dashPrice;
+  final int activeShop;
 
   const HudSnapshot({
     required this.health,
@@ -553,6 +658,13 @@ class HudSnapshot {
     required this.cleanseMax,
     required this.dead,
     required this.hitStop,
+    required this.damagePower,
+    required this.cleansePower,
+    required this.damagePrice,
+    required this.cleansePrice,
+    required this.healthPrice,
+    required this.dashPrice,
+    required this.activeShop,
   });
 
   @override
@@ -567,7 +679,14 @@ class HudSnapshot {
       cleanseProgress.hashCode ^
       cleanseMax.hashCode ^
       dead.hashCode ^
-      hitStop.hashCode;
+      hitStop.hashCode ^
+      damagePower.hashCode ^
+      cleansePower.hashCode ^
+      damagePrice.hashCode ^
+      cleansePrice.hashCode ^
+      healthPrice.hashCode ^
+      dashPrice.hashCode ^
+      activeShop.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -584,7 +703,14 @@ class HudSnapshot {
           cleanseProgress == other.cleanseProgress &&
           cleanseMax == other.cleanseMax &&
           dead == other.dead &&
-          hitStop == other.hitStop;
+          hitStop == other.hitStop &&
+          damagePower == other.damagePower &&
+          cleansePower == other.cleansePower &&
+          damagePrice == other.damagePrice &&
+          cleansePrice == other.cleansePrice &&
+          healthPrice == other.healthPrice &&
+          dashPrice == other.dashPrice &&
+          activeShop == other.activeShop;
 }
 
 class InputFrame {
@@ -803,6 +929,188 @@ class RoomTile {
           y == other.y;
 }
 
+class SectionColor {
+  final double r;
+  final double g;
+  final double b;
+  final double a;
+
+  const SectionColor({
+    required this.r,
+    required this.g,
+    required this.b,
+    required this.a,
+  });
+
+  @override
+  int get hashCode => r.hashCode ^ g.hashCode ^ b.hashCode ^ a.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SectionColor &&
+          runtimeType == other.runtimeType &&
+          r == other.r &&
+          g == other.g &&
+          b == other.b &&
+          a == other.a;
+}
+
+class SectionDefinition {
+  final String name;
+  final double spawnX;
+  final double spawnY;
+  final List<RoomTile> tiles;
+  final List<DashPickupDefinition> dashPickups;
+  final SwordDefinition? sword;
+  final List<ShrineDefinition> shrines;
+  final List<ShopDefinition> shops;
+  final GateDefinition gate;
+  final WaveDefinition wave;
+  final List<RoomTile> gateEnemies;
+  final double cameraZoom;
+  final SectionColor canvasColor;
+  final SectionColor backgroundColor;
+  final List<bool> audioMutes;
+
+  const SectionDefinition({
+    required this.name,
+    required this.spawnX,
+    required this.spawnY,
+    required this.tiles,
+    required this.dashPickups,
+    this.sword,
+    required this.shrines,
+    required this.shops,
+    required this.gate,
+    required this.wave,
+    required this.gateEnemies,
+    required this.cameraZoom,
+    required this.canvasColor,
+    required this.backgroundColor,
+    required this.audioMutes,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      spawnX.hashCode ^
+      spawnY.hashCode ^
+      tiles.hashCode ^
+      dashPickups.hashCode ^
+      sword.hashCode ^
+      shrines.hashCode ^
+      shops.hashCode ^
+      gate.hashCode ^
+      wave.hashCode ^
+      gateEnemies.hashCode ^
+      cameraZoom.hashCode ^
+      canvasColor.hashCode ^
+      backgroundColor.hashCode ^
+      audioMutes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SectionDefinition &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          spawnX == other.spawnX &&
+          spawnY == other.spawnY &&
+          tiles == other.tiles &&
+          dashPickups == other.dashPickups &&
+          sword == other.sword &&
+          shrines == other.shrines &&
+          shops == other.shops &&
+          gate == other.gate &&
+          wave == other.wave &&
+          gateEnemies == other.gateEnemies &&
+          cameraZoom == other.cameraZoom &&
+          canvasColor == other.canvasColor &&
+          backgroundColor == other.backgroundColor &&
+          audioMutes == other.audioMutes;
+}
+
+class SectionSnapshot {
+  final int index;
+  final String name;
+  final double cameraZoom;
+  final SectionColor canvasColor;
+  final SectionColor backgroundColor;
+  final List<bool> audioMutes;
+  final GateSnapshot gate;
+  final List<ShopSnapshot> shops;
+  final WaveSnapshot wave;
+  final int activeShop;
+  final double transitionSeconds;
+
+  const SectionSnapshot({
+    required this.index,
+    required this.name,
+    required this.cameraZoom,
+    required this.canvasColor,
+    required this.backgroundColor,
+    required this.audioMutes,
+    required this.gate,
+    required this.shops,
+    required this.wave,
+    required this.activeShop,
+    required this.transitionSeconds,
+  });
+
+  @override
+  int get hashCode =>
+      index.hashCode ^
+      name.hashCode ^
+      cameraZoom.hashCode ^
+      canvasColor.hashCode ^
+      backgroundColor.hashCode ^
+      audioMutes.hashCode ^
+      gate.hashCode ^
+      shops.hashCode ^
+      wave.hashCode ^
+      activeShop.hashCode ^
+      transitionSeconds.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SectionSnapshot &&
+          runtimeType == other.runtimeType &&
+          index == other.index &&
+          name == other.name &&
+          cameraZoom == other.cameraZoom &&
+          canvasColor == other.canvasColor &&
+          backgroundColor == other.backgroundColor &&
+          audioMutes == other.audioMutes &&
+          gate == other.gate &&
+          shops == other.shops &&
+          wave == other.wave &&
+          activeShop == other.activeShop &&
+          transitionSeconds == other.transitionSeconds;
+}
+
+class SectionsDefinition {
+  final List<SectionDefinition> sections;
+  final EnemyDefinition enemyTemplate;
+
+  const SectionsDefinition({
+    required this.sections,
+    required this.enemyTemplate,
+  });
+
+  @override
+  int get hashCode => sections.hashCode ^ enemyTemplate.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SectionsDefinition &&
+          runtimeType == other.runtimeType &&
+          sections == other.sections &&
+          enemyTemplate == other.enemyTemplate;
+}
+
 class SelfTestReport {
   final int iterations;
   final BigInt ticks;
@@ -836,6 +1144,85 @@ class SelfTestReport {
           simulatedSeconds == other.simulatedSeconds &&
           checksum == other.checksum &&
           passed == other.passed;
+}
+
+class ShopDefinition {
+  final double x;
+  final double y;
+  final double radius;
+
+  const ShopDefinition({
+    required this.x,
+    required this.y,
+    required this.radius,
+  });
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode ^ radius.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ShopDefinition &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          radius == other.radius;
+}
+
+class ShopItemSnapshot {
+  final UpgradeKind kind;
+  final int price;
+  final bool affordable;
+
+  const ShopItemSnapshot({
+    required this.kind,
+    required this.price,
+    required this.affordable,
+  });
+
+  @override
+  int get hashCode => kind.hashCode ^ price.hashCode ^ affordable.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ShopItemSnapshot &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          price == other.price &&
+          affordable == other.affordable;
+}
+
+class ShopSnapshot {
+  final int id;
+  final double x;
+  final double y;
+  final bool open;
+  final List<ShopItemSnapshot> items;
+
+  const ShopSnapshot({
+    required this.id,
+    required this.x,
+    required this.y,
+    required this.open,
+    required this.items,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ x.hashCode ^ y.hashCode ^ open.hashCode ^ items.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ShopSnapshot &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          x == other.x &&
+          y == other.y &&
+          open == other.open &&
+          items == other.items;
 }
 
 class ShrineDefinition {
@@ -1127,3 +1514,79 @@ class SwordSnapshot {
 }
 
 enum SwordState { unarmed, idle, attacking, cleansing }
+
+enum UpgradeKind { damage, cleanse, health, dash }
+
+class WaveDefinition {
+  final bool enabled;
+  final int maxEnemies;
+  final int baseSpawnAmount;
+  final int maxIterations;
+  final double intervalSeconds;
+  final List<RoomTile> spawnPositions;
+
+  const WaveDefinition({
+    required this.enabled,
+    required this.maxEnemies,
+    required this.baseSpawnAmount,
+    required this.maxIterations,
+    required this.intervalSeconds,
+    required this.spawnPositions,
+  });
+
+  @override
+  int get hashCode =>
+      enabled.hashCode ^
+      maxEnemies.hashCode ^
+      baseSpawnAmount.hashCode ^
+      maxIterations.hashCode ^
+      intervalSeconds.hashCode ^
+      spawnPositions.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WaveDefinition &&
+          runtimeType == other.runtimeType &&
+          enabled == other.enabled &&
+          maxEnemies == other.maxEnemies &&
+          baseSpawnAmount == other.baseSpawnAmount &&
+          maxIterations == other.maxIterations &&
+          intervalSeconds == other.intervalSeconds &&
+          spawnPositions == other.spawnPositions;
+}
+
+class WaveSnapshot {
+  final bool enabled;
+  final int activeEnemies;
+  final int maxEnemies;
+  final int iterations;
+  final double secondsUntilSpawn;
+
+  const WaveSnapshot({
+    required this.enabled,
+    required this.activeEnemies,
+    required this.maxEnemies,
+    required this.iterations,
+    required this.secondsUntilSpawn,
+  });
+
+  @override
+  int get hashCode =>
+      enabled.hashCode ^
+      activeEnemies.hashCode ^
+      maxEnemies.hashCode ^
+      iterations.hashCode ^
+      secondsUntilSpawn.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WaveSnapshot &&
+          runtimeType == other.runtimeType &&
+          enabled == other.enabled &&
+          activeEnemies == other.activeEnemies &&
+          maxEnemies == other.maxEnemies &&
+          iterations == other.iterations &&
+          secondsUntilSpawn == other.secondsUntilSpawn;
+}

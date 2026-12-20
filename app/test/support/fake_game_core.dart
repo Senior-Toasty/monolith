@@ -26,6 +26,15 @@ class FakeGameCoreService implements GameCoreService {
   RoomDefinition? room;
   SwordSnapshot? swordOverride;
   HudSnapshot? hudOverride;
+  SectionSnapshot? sectionOverride;
+  SectionsDefinition? sections;
+  int sectionIndex = 0;
+  int currency = 0;
+  int damagePrice = 1;
+  int cleansePrice = 1;
+  int healthPrice = 1;
+  int dashPrice = 1;
+  int buyUpgradeCalls = 0;
   InputFrame? lastInput;
   PlayerSnapshot player = const PlayerSnapshot(
     x: 0,
@@ -145,7 +154,59 @@ class FakeGameCoreService implements GameCoreService {
             cleanseMax: 2000,
             dead: player.dead,
             hitStop: false,
+            damagePower: 1,
+            cleansePower: 1.5,
+            damagePrice: damagePrice,
+            cleansePrice: cleansePrice,
+            healthPrice: healthPrice,
+            dashPrice: dashPrice,
+            activeShop: -1,
           ),
+      section: _sectionSnapshot(),
+    );
+  }
+
+  SectionSnapshot _sectionSnapshot() {
+    final override = sectionOverride;
+    if (override != null) {
+      return override;
+    }
+    final loaded = sections?.sections;
+    final section = loaded != null && sectionIndex < loaded.length
+        ? loaded[sectionIndex]
+        : null;
+    return SectionSnapshot(
+      index: sectionIndex,
+      name: section?.name ?? room?.name ?? 'empty',
+      cameraZoom: section?.cameraZoom ?? 0.4,
+      canvasColor:
+          section?.canvasColor ??
+          const SectionColor(r: 0.31, g: 0.65, b: 0.58, a: 1),
+      backgroundColor:
+          section?.backgroundColor ??
+          const SectionColor(r: 1, g: 1, b: 1, a: 1),
+      audioMutes:
+          section?.audioMutes ??
+          const [false, false, false, false, false, false, false],
+      gate: GateSnapshot(
+        x: section?.gate.x ?? 0,
+        y: section?.gate.y ?? 0,
+        cost: section?.gate.cost ?? 0,
+        nextIndex: section?.gate.nextIndex ?? 0,
+        paid: true,
+        near: false,
+        canPay: false,
+      ),
+      shops: const [],
+      wave: const WaveSnapshot(
+        enabled: false,
+        activeEnemies: 0,
+        maxEnemies: 0,
+        iterations: 0,
+        secondsUntilSpawn: 0,
+      ),
+      activeShop: -1,
+      transitionSeconds: 0,
     );
   }
 
@@ -207,6 +268,45 @@ class FakeGameCoreService implements GameCoreService {
       canCleanse: player.canCleanse,
       swinging: player.swinging,
     );
+    return true;
+  }
+
+  @override
+  void loadSections({
+    required SectionsDefinition data,
+    required int startIndex,
+  }) {
+    sections = data;
+    sectionIndex = startIndex;
+    final section = data.sections[startIndex];
+    loadRoom(
+      room: RoomDefinition(
+        name: section.name,
+        spawnX: section.spawnX,
+        spawnY: section.spawnY,
+        tiles: section.tiles,
+        dashPickups: section.dashPickups,
+        sword:
+            section.sword ??
+            SwordDefinition(
+              x: section.spawnX,
+              y: section.spawnY,
+              pickupRadius: 5,
+            ),
+        shrines: section.shrines,
+        shrineInteraction: const ShrineInteraction(
+          offsetX: 0,
+          offsetY: 15,
+          radius: 27,
+        ),
+        enemies: const [],
+      ),
+    );
+  }
+
+  @override
+  bool buyUpgrade({required UpgradeKind kind}) {
+    buyUpgradeCalls += 1;
     return true;
   }
 

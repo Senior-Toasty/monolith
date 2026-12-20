@@ -52,7 +52,12 @@ class GameAssets {
     required this.hudHealthEmpty,
     required this.hudDashIcon,
     required this.hudCurrencyIcon,
+    required this.gateButtonUp,
+    required this.gateButtonDown,
+    required this.gateShowCost,
+    required this.shopFloor,
     required this.room,
+    required this.sections,
   });
 
   final Map<PlayerAnimation, AnimationClip> animations;
@@ -77,7 +82,12 @@ class GameAssets {
   final ui.Image? hudHealthEmpty;
   final ui.Image? hudDashIcon;
   final ui.Image? hudCurrencyIcon;
+  final ui.Image? gateButtonUp;
+  final ui.Image? gateButtonDown;
+  final List<ui.Image> gateShowCost;
+  final AnimationClip? shopFloor;
   final RoomDefinition room;
+  final SectionsDefinition sections;
 
   static Future<GameAssets> load({AssetBundle? bundle}) async {
     final assets = bundle ?? rootBundle;
@@ -251,6 +261,32 @@ class GameAssets {
       ],
     );
 
+    final sectionsJson = jsonDecode(
+      await assets.loadString('assets/game/sections.json'),
+    ) as Map<String, dynamic>;
+    final sections = SectionsDefinition(
+      sections: [
+        for (final section in sectionsJson['sections'] as List)
+          _parseSection(section as Map<String, dynamic>),
+      ],
+      enemyTemplate: _parseEnemy(
+        sectionsJson['enemyTemplate'] as Map<String, dynamic>,
+      ),
+    );
+
+    final gateShowCost = <ui.Image>[];
+    for (var index = 1; index <= 12; index++) {
+      gateShowCost.add(
+        await _loadImage(assets, 'assets/game/gate/show_cost_$index.png'),
+      );
+    }
+    final shopFloorFrames = <ui.Image>[];
+    for (var index = 1; index <= 4; index++) {
+      shopFloorFrames.add(
+        await _loadImage(assets, 'assets/game/shop/floor_$index.png'),
+      );
+    }
+
     return GameAssets(
       animations: animations,
       swordAnimations: swordAnimations,
@@ -286,7 +322,15 @@ class GameAssets {
         assets,
         'assets/game/hud/currency_icon.png',
       ),
+      gateButtonUp: await _loadImage(assets, 'assets/game/gate/button_up.png'),
+      gateButtonDown: await _loadImage(
+        assets,
+        'assets/game/gate/button_down.png',
+      ),
+      gateShowCost: gateShowCost,
+      shopFloor: AnimationClip(fps: 16, loop: true, frames: shopFloorFrames),
       room: room,
+      sections: sections,
     );
   }
 
@@ -314,6 +358,11 @@ class GameAssets {
       hudHealthEmpty: null,
       hudDashIcon: null,
       hudCurrencyIcon: null,
+      gateButtonUp: null,
+      gateButtonDown: null,
+      gateShowCost: const [],
+      shopFloor: null,
+      sections: _emptySections,
       room:
           room ??
           const RoomDefinition(
@@ -331,6 +380,121 @@ class GameAssets {
             ),
             enemies: [],
           ),
+    );
+  }
+
+  static const SectionsDefinition _emptySections = SectionsDefinition(
+    sections: [],
+    enemyTemplate: EnemyDefinition(
+      kind: 'mumford',
+      x: 0,
+      y: 0,
+      maxHealth: 5,
+      bodyOffsetX: 5,
+      bodyOffsetY: 10,
+      bodyRadius: 3,
+      hurtOffsetX: 5,
+      hurtOffsetY: 3,
+      hurtRadius: 7,
+    ),
+  );
+
+  static SectionDefinition _parseSection(Map<String, dynamic> json) {
+    final gate = json['gate'] as Map<String, dynamic>;
+    final wave = json['wave'] as Map<String, dynamic>;
+    final swordJson = json['sword'] as Map<String, dynamic>?;
+    return SectionDefinition(
+      name: json['name'] as String,
+      spawnX: (json['spawn'] as Map<String, dynamic>)['x'] as double,
+      spawnY: (json['spawn'] as Map<String, dynamic>)['y'] as double,
+      tiles: _tiles(json['tiles'] as List),
+      dashPickups: [
+        for (final pickup in json['dashPickups'] as List)
+          DashPickupDefinition(
+            x: ((pickup as Map<String, dynamic>)['x'] as num).toDouble(),
+            y: (pickup['y'] as num).toDouble(),
+          ),
+      ],
+      sword: swordJson == null
+          ? null
+          : SwordDefinition(
+              x: (swordJson['x'] as num).toDouble(),
+              y: (swordJson['y'] as num).toDouble(),
+              pickupRadius: (swordJson['pickupRadius'] as num).toDouble(),
+            ),
+      shrines: [
+        for (final shrine in json['shrines'] as List)
+          ShrineDefinition(
+            x: ((shrine as Map<String, dynamic>)['x'] as num).toDouble(),
+            y: (shrine['y'] as num).toDouble(),
+          ),
+      ],
+      shops: [
+        for (final shop in json['shops'] as List)
+          ShopDefinition(
+            x: ((shop as Map<String, dynamic>)['x'] as num).toDouble(),
+            y: (shop['y'] as num).toDouble(),
+            radius: (shop['radius'] as num?)?.toDouble() ?? 10,
+          ),
+      ],
+      gate: GateDefinition(
+        x: (gate['x'] as num).toDouble(),
+        y: (gate['y'] as num).toDouble(),
+        cost: gate['cost'] as int,
+        nextIndex: json['nextIndex'] as int,
+        exitX: (json['exit'] as Map<String, dynamic>)['x'] as double,
+        exitY: (json['exit'] as Map<String, dynamic>)['y'] as double,
+        exitRadius: (gate['exitRadius'] as num).toDouble(),
+      ),
+      wave: WaveDefinition(
+        enabled: wave['enabled'] as bool,
+        maxEnemies: wave['maxEnemies'] as int,
+        baseSpawnAmount: wave['baseSpawnAmount'] as int,
+        maxIterations: wave['maxIterations'] as int,
+        intervalSeconds: (wave['intervalSeconds'] as num).toDouble(),
+        spawnPositions: _tiles(wave['spawnPositions'] as List),
+      ),
+      gateEnemies: _tiles(json['gateEnemies'] as List? ?? const []),
+      cameraZoom: (json['cameraZoom'] as num).toDouble(),
+      canvasColor: _parseColor(json['canvasColor'] as List<dynamic>),
+      backgroundColor: _parseColor(json['backgroundColor'] as List<dynamic>),
+      audioMutes: [
+        for (final muted in json['audioMutes'] as List) muted as bool,
+      ],
+    );
+  }
+
+  static List<RoomTile> _tiles(List<dynamic> values) {
+    return [
+      for (final tile in values)
+        RoomTile(
+          x: ((tile as Map<String, dynamic>)['x'] as num).toDouble(),
+          y: (tile['y'] as num).toDouble(),
+        ),
+    ];
+  }
+
+  static SectionColor _parseColor(List<dynamic> values) {
+    return SectionColor(
+      r: (values[0] as num).toDouble(),
+      g: (values[1] as num).toDouble(),
+      b: (values[2] as num).toDouble(),
+      a: (values[3] as num).toDouble(),
+    );
+  }
+
+  static EnemyDefinition _parseEnemy(Map<String, dynamic> json) {
+    return EnemyDefinition(
+      kind: json['type'] as String,
+      x: 0,
+      y: 0,
+      maxHealth: (json['maxHealth'] as num).toDouble(),
+      bodyOffsetX: (json['bodyOffsetX'] as num).toDouble(),
+      bodyOffsetY: (json['bodyOffsetY'] as num).toDouble(),
+      bodyRadius: (json['bodyRadius'] as num).toDouble(),
+      hurtOffsetX: (json['hurtOffsetX'] as num).toDouble(),
+      hurtOffsetY: (json['hurtOffsetY'] as num).toDouble(),
+      hurtRadius: (json['hurtRadius'] as num).toDouble(),
     );
   }
 

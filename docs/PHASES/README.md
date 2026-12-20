@@ -2,18 +2,17 @@
 
 ## Current starting point
 
-**Resume at Phase 4.** Phases 0, 1A, 1B, 2, and 3 are recorded as completed implementation phases in the current repository documentation. Do not rerun or overwrite them unless a later phase discovers a concrete regression or missing prerequisite.
+**Phase 4 implementation is complete and locally validated; verify CI and device acceptance, then resume at Phase 5.** Phases 0, 1A, 1B, 2, 3 and 4 are recorded as completed implementation phases in the current repository documentation. Do not rerun or overwrite them unless a later phase discovers a concrete regression or missing prerequisite.
 
 Read this file and the current phase prompt before starting work.
 
 ## Execution order
 
-1. Phase 4 — Sections, waves, shops, and progression
-2. Phase 5 — Presentation and audio
-3. Phase 6 — Android UX and platform
-4. Phase 7 — Settings, accessibility, and persistence
-5. Phase 8 — Release engineering
-6. Phase 9 — QA and gameplay regression
+1. Phase 5 — Presentation and audio
+2. Phase 6 — Android UX and platform
+3. Phase 7 — Settings, accessibility, and persistence
+4. Phase 8 — Release engineering
+5. Phase 9 — QA and gameplay regression
 
 Historical prompt records for Phases 0–3 are retained in this directory for traceability only.
 
@@ -61,4 +60,4 @@ When blocked:
 
 ## Starting instruction
 
-The next phase is Phase 4. Read PHASE_04_SECTIONS_WAVES_SHOPS_PROGRESSION.md and execute it completely. When it passes its acceptance criteria, continue with Phase 5, then Phase 6, Phase 7, Phase 8, and Phase 9 in order.
+Phase 4 is implemented; read HANDOFF.md and PROGRESS.md for its evidence and remaining CI/device checks. The next implementation phase is Phase 5 (presentation and audio), followed by Phase 6, Phase 7, Phase 8, and Phase 9 in order.

@@ -29,16 +29,24 @@ class _GamePainter extends CustomPainter {
   final GameSnapshot snapshot;
   final GameAssets assets;
 
-  static const Color _worldTint = Color(0xFF4FA694);
-
   @override
   void paint(Canvas canvas, Size size) {
+    final section = snapshot.section;
     final background = assets.background;
     if (background != null) {
       _drawImage(
         canvas,
         background,
         Rect.fromLTWH(0, 0, size.width, size.height),
+        filter: ColorFilter.mode(
+          Color.fromRGBO(
+            (section.backgroundColor.r * 255).round(),
+            (section.backgroundColor.g * 255).round(),
+            (section.backgroundColor.b * 255).round(),
+            1,
+          ),
+          BlendMode.modulate,
+        ),
       );
     }
 
@@ -46,7 +54,15 @@ class _GamePainter extends CustomPainter {
     canvas.saveLayer(
       Offset.zero & size,
       Paint()
-        ..colorFilter = const ColorFilter.mode(_worldTint, BlendMode.modulate),
+        ..colorFilter = ColorFilter.mode(
+          Color.fromRGBO(
+            (section.canvasColor.r * 255).round(),
+            (section.canvasColor.g * 255).round(),
+            (section.canvasColor.b * 255).round(),
+            1,
+          ),
+          BlendMode.modulate,
+        ),
     );
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(scale);
@@ -55,7 +71,11 @@ class _GamePainter extends CustomPainter {
       -snapshot.camera.y + snapshot.camera.shakeY,
     );
 
-    _drawTiles(canvas);
+    final sectionDefinition = section.index < assets.sections.sections.length
+        ? assets.sections.sections[section.index]
+        : null;
+    _drawTiles(canvas, sectionDefinition?.tiles ?? assets.room.tiles);
+    _drawGateAndShops(canvas, sectionDefinition);
     _drawPickups(canvas);
     _drawActors(canvas);
     _drawSlashes(canvas);
@@ -63,11 +83,11 @@ class _GamePainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _drawTiles(Canvas canvas) {
+  void _drawTiles(Canvas canvas, List<RoomTile> roomTiles) {
     final top = assets.tileTop;
     final wall = assets.tileWall;
     final pillar = assets.tilePillar;
-    final tiles = [...assets.room.tiles]..sort((a, b) => a.y.compareTo(b.y));
+    final tiles = [...roomTiles]..sort((a, b) => a.y.compareTo(b.y));
 
     for (final tile in tiles) {
       if (wall != null) {
@@ -91,6 +111,56 @@ class _GamePainter extends CustomPainter {
           Rect.fromLTWH(tile.x + 1 - 64, tile.y + 49 - 64, 128, 128),
         );
       }
+    }
+  }
+
+  void _drawGateAndShops(Canvas canvas, SectionDefinition? section) {
+    final gate = snapshot.section.gate;
+    final button = gate.paid ? assets.gateButtonDown : assets.gateButtonUp;
+    if (button != null) {
+      _drawImage(
+        canvas,
+        button,
+        Rect.fromLTWH(gate.x - 32, gate.y - 32, 64, 64),
+      );
+    }
+    if (!gate.paid && gate.near && assets.gateShowCost.isNotEmpty) {
+      final frame =
+          assets.gateShowCost[(snapshot.tick.toInt() ~/ 2) %
+              assets.gateShowCost.length];
+      _drawImage(
+        canvas,
+        frame,
+        Rect.fromLTWH(gate.x - 32, gate.y - 64, 64, 64),
+        blendMode: BlendMode.plus,
+      );
+    }
+
+    final floor = assets.shopFloor;
+    if (floor != null && floor.frames.isNotEmpty) {
+      final seconds = snapshot.tick.toDouble() / 60.0;
+      final frame = floor.frames[floor.frameIndex(seconds)];
+      for (final shop in snapshot.section.shops) {
+        _drawImage(
+          canvas,
+          frame,
+          Rect.fromLTWH(shop.x - 64, shop.y - 64 - 19, 128, 128),
+        );
+      }
+    }
+
+    if (gate.paid && section != null) {
+      final exit = section.gate;
+      canvas.drawCircle(
+        Offset(exit.exitX, exit.exitY),
+        10,
+        Paint()..color = const Color(0xFFFFD166).withValues(alpha: 0.5),
+      );
+      canvas.drawCircle(
+        Offset(exit.exitX, exit.exitY),
+        4,
+        Paint()..color = const Color(0xFFFFD166),
+      );
     }
   }
 
@@ -349,6 +419,7 @@ class _GamePainter extends CustomPainter {
     double opacity = 1.0,
     bool white = false,
     BlendMode blendMode = BlendMode.srcOver,
+    ColorFilter? filter,
   }) {
     final source = Rect.fromLTWH(
       0,
@@ -363,6 +434,8 @@ class _GamePainter extends CustomPainter {
       ..color = Colors.white.withValues(alpha: opacity);
     if (white) {
       paint.colorFilter = const ColorFilter.mode(Colors.white, BlendMode.srcIn);
+    } else if (filter != null) {
+      paint.colorFilter = filter;
     }
     canvas.drawImageRect(image, source, destination, paint);
   }

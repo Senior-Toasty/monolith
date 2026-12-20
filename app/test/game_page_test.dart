@@ -180,6 +180,13 @@ void main() {
       cleanseMax: 2000,
       dead: false,
       hitStop: false,
+      damagePower: 1,
+      cleansePower: 1.5,
+      damagePrice: 1,
+      cleansePrice: 1,
+      healthPrice: 1,
+      dashPrice: 1,
+      activeShop: -1,
     );
     const room = RoomDefinition(
       name: 'test',
@@ -211,5 +218,117 @@ void main() {
     await tester.tap(find.text('CLEANSE'));
     await tester.pump(const Duration(milliseconds: 16));
     expect(core.lastInput?.cleansePressed, isTrue);
+  });
+
+  testWidgets('shop overlay shows real prices and sends purchases', (
+    tester,
+  ) async {
+    final core = FakeGameCoreService();
+    core.hudOverride = const HudSnapshot(
+      health: 3,
+      maxHealth: 3,
+      currency: 5,
+      dashCharges: 0,
+      maxDashes: 0,
+      swordOwned: true,
+      canCleanse: false,
+      cleanseProgress: 0,
+      cleanseMax: 2000,
+      dead: false,
+      hitStop: false,
+      damagePower: 1,
+      cleansePower: 1.5,
+      damagePrice: 1,
+      cleansePrice: 1,
+      healthPrice: 1,
+      dashPrice: 1,
+      activeShop: 0,
+    );
+    core.sectionOverride = const SectionSnapshot(
+      index: 2,
+      name: 'hall_section',
+      cameraZoom: 0.4,
+      canvasColor: SectionColor(r: 0.31, g: 0.65, b: 0.58, a: 1),
+      backgroundColor: SectionColor(r: 1, g: 1, b: 1, a: 1),
+      audioMutes: [false, false, false, false, false, false, false],
+      gate: GateSnapshot(
+        x: 0,
+        y: 0,
+        cost: 1,
+        nextIndex: 3,
+        paid: false,
+        near: true,
+        canPay: false,
+      ),
+      shops: [
+        ShopSnapshot(
+          id: 0,
+          x: 0,
+          y: 0,
+          open: true,
+          items: [
+            ShopItemSnapshot(
+              kind: UpgradeKind.damage,
+              price: 1,
+              affordable: true,
+            ),
+            ShopItemSnapshot(
+              kind: UpgradeKind.cleanse,
+              price: 1,
+              affordable: true,
+            ),
+            ShopItemSnapshot(
+              kind: UpgradeKind.health,
+              price: 1,
+              affordable: true,
+            ),
+            ShopItemSnapshot(
+              kind: UpgradeKind.dash,
+              price: 1,
+              affordable: true,
+            ),
+          ],
+        ),
+      ],
+      wave: WaveSnapshot(
+        enabled: true,
+        activeEnemies: 2,
+        maxEnemies: 16,
+        iterations: 1,
+        secondsUntilSpawn: 12,
+      ),
+      activeShop: 0,
+      transitionSeconds: 0,
+    );
+    const room = RoomDefinition(
+      name: 'test',
+      spawnX: 10,
+      spawnY: 20,
+      tiles: [RoomTile(x: 0, y: 0)],
+      dashPickups: [],
+      sword: SwordDefinition(x: 10, y: 20, pickupRadius: 5),
+      shrines: [],
+      shrineInteraction: ShrineInteraction(offsetX: 0, offsetY: 15, radius: 27),
+      enemies: [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          core: core,
+          assets: GameAssets.empty(room: room),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    expect(find.text('SHOP'), findsOneWidget);
+    expect(find.text('NEED 1 COIN FOR THE GATE'), findsOneWidget);
+    expect(find.text('WAVE 1  •  ENEMIES 2/16'), findsOneWidget);
+
+    await tester.tap(find.text('DAMAGE'));
+    await tester.pump();
+    expect(core.buyUpgradeCalls, 1);
   });
 }

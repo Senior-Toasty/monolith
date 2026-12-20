@@ -1,12 +1,12 @@
 # Monolith — CI/CD
 
-Status: Phase 3 implemented and CI-verified. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Final Phase 3 CI run `50563251100` passed every required job, and release run `50564149439` published `v0.2.0`.
+Status: Phase 4 implemented and locally validated. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 3 CI run `50563251100` passed every required job, and release run `50564149439` published `v0.2.0`. The Phase 4 commit still needs its first CI run and has not been released.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
 - `.github/workflows/release.yml` — signed release APK, signature verification, checksum and GitHub Release.
 
-The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Phase 2 and Phase 3 add asset validation, combat and enemy/hazard boundary tests. The manual emulator job is skipped on push and is advisory.
+The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Phase 2 and Phase 3 add asset validation, combat and enemy/hazard boundary tests. Phase 4 adds section/gate/shop asset validation, section/wave/shop Rust tests, Flutter section/shop tests and real boundary coverage for a section transition and a shop purchase. The manual emulator job is skipped on push and is advisory.
 
 ## 1. CI workflow (`ci.yml`)
 
@@ -50,8 +50,9 @@ Runs on every push/PR.
    - `project.godot` main scene/autoload/global class paths.
    - Every `res://` reference in scenes, resources and scripts.
    - Required documentation.
-6. Rerun `python3 tools/extract_game_assets.py` and fail on `git diff --exit-code -- app/assets/game` drift. Verify the Phase 2 combat manifests and the Phase 3 Mumford/beam/spear assets.
-7. Fail if signing material is tracked (`key.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pem`, `*.key`).
+6. Rerun `python3 tools/extract_game_assets.py` and fail on `git diff --exit-code -- app/assets/game` drift. Verify the Phase 2 combat manifests, the Phase 3 Mumford/beam/spear assets and the Phase 4 section/gate/shop assets.
+7. Validate `sections.json`: six-section order, non-empty tiles, seven audio mutes, valid next indices, intro gate cost 1, intro sword and two dash pickups, hall wave/shop data and the Mumford template health.
+8. Fail if signing material is tracked (`key.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pem`, `*.key`).
 
 #### `rust`
 Runs after `foundation`.
@@ -167,7 +168,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 18. Cleanup in an `if: always()` step: delete the keystore, CSR and `key.properties`.
 
 ### Versioning
-- `app/pubspec.yaml` currently declares `version: 0.2.0+2000`.
+- `app/pubspec.yaml` currently declares `version: 0.3.0+3000`.
 - The release tag must be `vMAJOR.MINOR.PATCH` and its version name must match `app/pubspec.yaml` exactly. For example, tag `v0.2.0` requires pubspec `0.2.0`.
 - Release `versionCode` is derived deterministically from the tag:
   `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`.

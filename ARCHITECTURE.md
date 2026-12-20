@@ -1,6 +1,6 @@
 # Monolith — Architecture
 
-Status: Phase 3 implemented. The Flutter application shell, Rust core foundation, FRB gameplay boundary, Android build, CI, the playable intro chamber, sword pickup, three-hit combo, two Mumford test targets with AI, beam telegraphs, vertical spears, fall damage/awaken, cleansing shrines, coins, health/damage and the health/dash/currency HUD exist. Waves, sections, shops, audio and progression are not implemented. This document is both a decision record and a description of the current implementation.
+Status: Phase 4 implemented. The Flutter application shell, Rust core foundation, FRB gameplay boundary, Android build, CI, the playable intro chamber, sword pickup, three-hit combo, Mumford AI, beam telegraphs, vertical spears, fall damage/awaken, cleansing shrines, coins, health/damage, the health/dash/currency HUD, the six-section chain, wave spawners, shops, four upgrades and next-level gates exist. Audio, final VFX, run saves and Android runtime acceptance remain. This document is both a decision record and a description of the current implementation.
 
 Source of truth for original behaviour: [`docs/ORIGINAL_GAME_AUDIT.md`](docs/ORIGINAL_GAME_AUDIT.md).
 
@@ -172,9 +172,9 @@ tool/
   verify_apk.sh                       APK ABI, package, label and version checks
 ```
 
-### 3.3 Phase 2 and Phase 3 implementation status
+### 3.3 Phase 2, Phase 3 and Phase 4 implementation status
 
-Phase 2 extends the slice with the first complete combat loop. Phase 3 adds the original enemy and hazard loop:
+Phase 2 extends the slice with the first complete combat loop. Phase 3 adds the original enemy and hazard loop. Phase 4 adds the section chain, waves, shops, upgrades and gates:
 
 ```
 rust/monolith_core/src/sim/sword.rs     pickup, idle follow, combo, slash, cleanse
@@ -182,19 +182,22 @@ rust/monolith_core/src/sim/shrine.rs    interaction, flight/plunge, progress, re
 rust/monolith_core/src/sim/enemy.rs     Mumford spawn/idle/walk/attack/death AI
 rust/monolith_core/src/sim/hazard.rs    beam telegraph, vertical spear, landing and fade
 rust/monolith_core/src/sim/rng.rs       deterministic seeded RNG
+rust/monolith_core/src/sim/wave.rs      original wave spawner and deterministic shuffling
 rust/monolith_core/src/sim/coin.rs      attraction, pickup, currency, fade
 rust/monolith_core/src/sim/collision.rs real slash polygons and circle overlap
 rust/monolith_core/src/sim/math.rs      Vec2 math shared by simulation systems
-app/lib/src/game/game_assets.dart       combat manifest, player/enemy/hazard/shrine/HUD assets
-app/lib/src/game/game_view.dart         player, sword, slash, Mumford, spear, telegraph, shrine, coin rendering
-app/lib/src/features/game/game_page.dart HUD, hazard warning, attack/cleanse/return controls, game-over overlay
+app/lib/src/game/game_assets.dart       combat manifest, sections, gate/shop and player/enemy/hazard/shrine/HUD assets
+app/lib/src/game/game_view.dart         section tiles, gate, shop, player, sword, slash, Mumford, spear, telegraph, shrine, coin rendering
+app/lib/src/features/game/game_page.dart HUD, gate/wave status, shop overlay, hazard warning, attack/cleanse/return controls, game-over overlay
 ```
 
 The original sword tuning is preserved: 32 px sprite, idle follow/bob/lean, three attack variants with 0.2 s, 0.2 s and 0.4 s recovery, lunge decay, slash spawn offsets and rotations, 1 damage per hit, Mumford's 5 health, shrine interaction offset `(0, 15)` and radius 27, cleanse 2000 units at 91 units/s, and one coin reward.
 
 Phase 3 preserves the original Mumford timings and attack geometry: 0.46 s spawn, 1.0 s idle, 3.0 s walk, 1.5 s attack, 20 px/s walk speed, 600 px/s² acceleration, 241 px attack area, 0.583 s telegraph before three spears, spear travel 1.0 s, 6 damage frames at 16 fps, 3.0 s fade delay and 0.2 s fade. Fall respawn now applies 1 damage, camera shake, hit-stop and the 5-frame `awaken` animation.
 
-What is deliberately absent: waves, sections, shops, audio playback, progression and run saves. Stun and the unused horizontal spear are omitted because the original has no reachable transition and no use. There are no fake gameplay buttons: the attack button appears only after the sword is owned, the cleanse button only when a shrine is in range, and the return button only while cleansing.
+Phase 4 preserves the original section order and per-section data. The intro gate costs 1 coin; halls cost 1 coin; combat sections use a free gate. Paying heals to full, forces the original dash, clears hazards and advances. Shops use the original four upgrades, starting prices of 1 and +1 escalation. Wave spawners use the original 16 s timer, 2 + iterations, 6-iteration growth cap and per-section enemy caps.
+
+What is deliberately absent: audio playback, section audio mutes, transition fades, final VFX and run saves. Stun and the unused horizontal spear are omitted because the original has no reachable transition and no use. There are no fake gameplay buttons: the attack button appears only after the sword is owned, the cleanse button only when a shrine is in range, and the return button only while cleansing.
 
 ## 4. Responsibility split
 
@@ -252,7 +255,8 @@ impl GameCore {
 
 - `GameCore` is an opaque Rust object held by Dart (`RustOpaque`/generated handle).
 - `load_room`, `game_snapshot`, `set_paused` and `tick` are synchronous; asset decoding is async in Dart before the room is passed in.
-- `request_section` is future Phase 4 work; it is not implemented.
+- `load_sections(data, start_index)` loads the generated section chain; `buy_upgrade(kind)` performs a shop purchase in Rust.
+- Section, wave, shop, gate and upgrade state cross the boundary only through `GameSnapshot`.
 - `tick` receives the current input and advances the simulation by a fixed number of 60 Hz steps based on elapsed time supplied by Dart. Dart may call `tick` once per display frame; Rust owns the accumulator.
 - `tick` returns a complete `GameSnapshot` including player, camera, pickups, sword, slashes, enemies, beam telegraphs, spears, shrines, coins and HUD; events are not yet a separate stream.
 - `set_paused` stops simulation time but keeps the snapshot available for the pause overlay.
@@ -453,27 +457,40 @@ Document each normalisation in the code and in `docs/TESTING.md` regression case
 
 The original level layout is hand-authored in Godot scenes: tile instances on a 32 × 16 grid, each with shrine/shop flags, plus spawn positions, next section, next-level position, camera zoom, colors and audio settings.
 
-Phase 4 adds a converter, `tool/godot_section_convert.py`, that parses the recovered `.tscn` files and emits a neutral JSON schema:
+Phase 4 implements the converter inside `tools/extract_game_assets.py`. It parses the recovered `.tscn` files and emits `app/assets/game/sections.json`:
 
 ```json
 {
-  "id": "combat_section_1",
-  "tiles": [{"x": 29, "y": -17, "shrine": false, "shop": false}],
-  "spawn_positions": [{"x": 148, "y": -36}],
-  "next_section": "hall_section_2",
-  "next_level_position": {"x": 260, "y": -137},
-  "camera_zoom": 0.6,
-  "canvas_modulate": [0.8, 0.427, 0.098, 1.0],
-  "background": [0.302, 0.216, 0.102, 1.0],
-  "audio_mutes": {"drums": true, "drums_light": false, "...": false},
-  "wave_section": true,
-  "max_enemies": 25
+  "sections": [
+    {
+      "name": "combat_section_1",
+      "spawn": {"x": 29, "y": -17},
+      "tiles": [{"x": 29, "y": -17}],
+      "dashPickups": [],
+      "sword": null,
+      "shrines": [],
+      "shops": [],
+      "gate": {"x": 0, "y": 0, "cost": 0, "nextIndex": 3, "exitRadius": 32},
+      "exit": {"x": 260, "y": -137},
+      "wave": {"enabled": true, "maxEnemies": 16, "baseSpawnAmount": 2, "maxIterations": 6, "intervalSeconds": 16, "spawnPositions": []},
+      "gateEnemies": [],
+      "cameraZoom": 0.6,
+      "canvasColor": [0.8, 0.427, 0.098, 1],
+      "backgroundColor": [0.302, 0.216, 0.102, 1],
+      "audioMutes": [false, false, false, false, false, false, false]
+    }
+  ],
+  "enemyTemplate": {"kind": "mumford", "maxHealth": 5, "...": "..."}
 }
 ```
 
-The JSON is generated, committed and validated against the audit. Rust loads it at startup (or embeds it at build time). The converter must preserve tile positions and flags exactly; visual tile art is mapped by tile type.
+The JSON is generated, committed and validated against the audit. Dart parses it and passes `SectionsDefinition` to Rust through `loadSections`; Rust owns the active section, wave, shops, gate and run state. The extractor is read-only against `original-godot/`; CI reruns it and fails on drift.
 
-Tile collision: use the original diamond footprint `(0,-16),(-32,0),(0,16),(32,0)`. The original dynamic edge walls (`tile_wall.gd`) disable collision when the player's floor sensor overlaps a check area. Phase 4 must reproduce the observable effect (the player can move across connected tiles and falls at open edges) with a simpler contiguous-floor/wall model if the exact per-edge toggle is not needed. This is a fidelity risk to validate with side-by-side play.
+Tile collision uses the original diamond footprint with a 6 px margin. The original dynamic edge walls (`tile_wall.gd`) disable collision when the player's floor sensor overlaps a check area. The migration reproduces the observable effect with a contiguous-floor model: the player moves across connected tiles and falls at open edges. This remains a fidelity risk to validate with side-by-side play.
+
+Two deliberate corrections are recorded in the extractor and handoff:
+- Hall spawn is placed on the first floor tile because the original entrance origin is off the floor; off-floor gates are moved to the nearest reachable tile, and paid hall gates go to the adjacent tile so they are not paid on spawn.
+- Shops and shrines survive gate payment, because the original frees every section object and would erase the hall shop.
 
 ## 7. Rendering architecture
 
@@ -751,7 +768,7 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-013 | Use the official `material_ui` package on Flutter 3.50 | `package:flutter/material.dart` | The Flutter 3.50 toolchain deprecates the old Material import; `material_ui` is the current official package | Accepted |
 | ADR-014 | Use `shared_preferences` for settings only | File storage; database | Small, standard, sufficient for three presentation preferences; no run save | Accepted |
 | ADR-015 | Use synchronous FRB calls for `core_info`, `echo`, `self_test` and `GameCore::advance` | Async for everything | These calls are short; sync avoids event-loop latency and keeps the fixed-step probe simple | Accepted |
-| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.2.0+2000` for the testing release | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
+| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.3.0+3000` for the Phase 4 release | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
 | ADR-017 | Verify APK ABIs, package, label and version in CI | Trust the build | Catches missing Rust libraries, wrong labels and version drift before upload | Accepted |
 | ADR-018 | Run the Android emulator integration test on pushes and manual runs, not pull requests | Run on every PR | Keeps PR feedback fast while still proving native loading on `main` | Accepted |
 | ADR-019 | Keep gameplay out of the Phase 1A UI | Fake gameplay screen | No placeholders; the foundation must be honest about what exists | Accepted |
@@ -825,7 +842,16 @@ Phase 3 proved:
 Phase 3 still needs:
 - A physical-device or KVM emulator run of the Android integration test.
 - Profile-mode frame-time and memory measurements on a mid-range device.
-- Review and acceptance before Phase 4.
+- Review and acceptance before Phase 5.
+
+Phase 4 proved:
+- The six original sections load in order with their real tiles, spawns, gates, exits, shops, shrines, wave positions and moods.
+- The wave spawner produces the original counts, timing, caps and deterministic shuffled positions.
+- Shops sell the four original upgrades at escalating prices, and purchases change real Rust statistics.
+- The next-level gate deducts currency, heals, forces the dash and advances; invalid next sections never softlock.
+- Currency, upgrades and health persist across section transitions.
+- Flutter draws section tiles, the gate, shop floor, section tint, gate/wave HUD and a real shop overlay.
+- Rust, Dart, widget and real boundary tests pass; a debug APK builds and verifies.
 
 ## 18. Phase 1B, Phase 2 and Phase 3 implementation details
 
@@ -903,3 +929,46 @@ The hurtbox and body are the original scene values: body offset `(5, 10)`, body 
 - `GameCore.update_hazards` resolves all hits in a tick against one invulnerability snapshot, then calls `damage_player` once per hit, preserving the 2 s invulnerability and 0.2 s hit-stop.
 
 `tools/extract_game_assets.py` copies the beam and spear PNGs byte-for-byte from the original scenes and records the frame order in `combat_manifest.json`. `GameAssets` decodes them; `GameView` draws shadows, travel, landing effects and landed variants.
+
+
+## 19. Phase 4 implementation details
+
+### 19.1 Section loading
+
+`GameCore.load_sections(data, start_index)` stores the generated sections and enemy template, then calls `load_section(index)`:
+- Replaces the room tiles, spawn, dash pickups, sword, shrines and shops.
+- Places the player at the section spawn with `player.place_at` and `sword.place_at`, preserving health, dash charges, currency and upgrades.
+- Resets section-scoped enemies, telegraphs, spears, coins, gate state, active shop and wave state.
+- Starts the wave spawner immediately when `wave.enabled`.
+- Applies the section camera zoom and exposes canvas/background colors and audio mutes in `SectionSnapshot`.
+- Rejects out-of-range section indices.
+
+The gate is evaluated after player movement. It pays only when the player is within 8 px, has enough currency and the next index exists. Payment deducts currency, heals to full, forces the original dash, clears enemies/hazards/coins and starts the 0.35 s transition timer. Reaching the exit radius loads the next section. Shops and shrines are deliberately retained after payment. The intro gate's two authored enemies spawn when the player comes within 180 px, approximating `intro_combat._level_effect`.
+
+### 19.2 Wave spawner
+
+`sim/wave.rs` is the authoritative wave system:
+- First wave on section load, then one wave every 16 s.
+- Spawn count is `base_spawn_amount + iterations`, clamped by the per-section cap.
+- Iterations stop growing at 6; the cap check happens before incrementing, matching the original.
+- Spawn positions are shuffled with the seeded RNG; the list is cloned rather than mutated, so the exact Godot shuffle order can differ while counts, timing and determinism are preserved.
+- `WaveSnapshot` reports enabled, active enemies, cap, iterations and seconds until the next wave.
+
+### 19.3 Shops and upgrades
+
+`ShopDefinition` carries the original interaction centre (the shop root is 26 px above the tile; its capsule is 19 px below the root) and the 10 px capsule radius. The shop opens when the player is within that radius. While open, Rust blocks attack and cleanse input, matching the original `shop_showing` guard. `buy_upgrade(kind)` validates affordability, deducts currency atomically, applies the effect and raises that upgrade's price by 1.
+
+| Upgrade | Effect | Initial price | Escalation |
+|---|---|---|---|
+| Damage | `damage_power += 0.2`; sword damage multiplier updates | 1 | +1 |
+| Cleanse | `cleanse_power += 1.5` | 1 | +1 |
+| Health | `max_health += 1`; current health is unchanged | 1 | +1 |
+| Dash | `max_dashes += 1`; refill charges | 1 | +1 |
+
+Prices and upgrades persist across sections. `ShopSnapshot` exposes each item's kind, price and affordability; Flutter renders those values and calls `buyUpgrade`; it never calculates prices.
+
+### 19.4 Presentation
+
+`GameView` draws the active section's tiles, gate button with the original up/down and 12 cost frames, the animated shop floor and the section canvas/background tint. `GamePage` shows the gate prompt (`NEED n COINS FOR THE GATE`), wave status and the shop overlay with four real purchase buttons. The shop overlay only appears when Rust reports `activeShop >= 0`; it does not invent inventory.
+
+Section mood changes are immediate. The original 0.3–0.5 s tween and audio mutes are Phase 5 work.

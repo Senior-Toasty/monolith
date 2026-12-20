@@ -9,6 +9,7 @@ use crate::sim::player::{PickupState, Player};
 use crate::sim::rng::Rng;
 use crate::sim::shrine::Shrine;
 use crate::sim::sword::{Slash, Sword};
+use crate::sim::wave::WaveSpawner;
 
 pub const API_VERSION: u32 = 1;
 pub const CORE_NAME: &str = "monolith_core";
@@ -119,7 +120,7 @@ pub struct InputFrame {
     pub return_sword_pressed: bool,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RoomTile {
     pub x: f64,
     pub y: f64,
@@ -163,6 +164,126 @@ pub struct EnemyDefinition {
     pub hurt_offset_x: f64,
     pub hurt_offset_y: f64,
     pub hurt_radius: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpgradeKind {
+    Damage,
+    Cleanse,
+    Health,
+    Dash,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct SectionColor {
+    pub r: f64,
+    pub g: f64,
+    pub b: f64,
+    pub a: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ShopDefinition {
+    pub x: f64,
+    pub y: f64,
+    pub radius: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct GateDefinition {
+    pub x: f64,
+    pub y: f64,
+    pub cost: u32,
+    pub next_index: u32,
+    pub exit_x: f64,
+    pub exit_y: f64,
+    pub exit_radius: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct WaveDefinition {
+    pub enabled: bool,
+    pub max_enemies: u32,
+    pub base_spawn_amount: u32,
+    pub max_iterations: u32,
+    pub interval_seconds: f64,
+    pub spawn_positions: Vec<RoomTile>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SectionDefinition {
+    pub name: String,
+    pub spawn_x: f64,
+    pub spawn_y: f64,
+    pub tiles: Vec<RoomTile>,
+    pub dash_pickups: Vec<DashPickupDefinition>,
+    pub sword: Option<SwordDefinition>,
+    pub shrines: Vec<ShrineDefinition>,
+    pub shops: Vec<ShopDefinition>,
+    pub gate: GateDefinition,
+    pub wave: WaveDefinition,
+    pub gate_enemies: Vec<RoomTile>,
+    pub camera_zoom: f64,
+    pub canvas_color: SectionColor,
+    pub background_color: SectionColor,
+    pub audio_mutes: Vec<bool>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SectionsDefinition {
+    pub sections: Vec<SectionDefinition>,
+    pub enemy_template: EnemyDefinition,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct GateSnapshot {
+    pub x: f64,
+    pub y: f64,
+    pub cost: u32,
+    pub next_index: u32,
+    pub paid: bool,
+    pub near: bool,
+    pub can_pay: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ShopItemSnapshot {
+    pub kind: UpgradeKind,
+    pub price: u32,
+    pub affordable: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct ShopSnapshot {
+    pub id: u32,
+    pub x: f64,
+    pub y: f64,
+    pub open: bool,
+    pub items: Vec<ShopItemSnapshot>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct WaveSnapshot {
+    pub enabled: bool,
+    pub active_enemies: u32,
+    pub max_enemies: u32,
+    pub iterations: u32,
+    pub seconds_until_spawn: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct SectionSnapshot {
+    pub index: u32,
+    pub name: String,
+    pub camera_zoom: f64,
+    pub canvas_color: SectionColor,
+    pub background_color: SectionColor,
+    pub audio_mutes: Vec<bool>,
+    pub gate: GateSnapshot,
+    pub shops: Vec<ShopSnapshot>,
+    pub wave: WaveSnapshot,
+    pub active_shop: i32,
+    pub transition_seconds: f64,
 }
 
 #[derive(Debug, Clone)]
@@ -321,6 +442,13 @@ pub struct HudSnapshot {
     pub cleanse_max: f64,
     pub dead: bool,
     pub hit_stop: bool,
+    pub damage_power: f64,
+    pub cleanse_power: f64,
+    pub damage_price: u32,
+    pub cleanse_price: u32,
+    pub health_price: u32,
+    pub dash_price: u32,
+    pub active_shop: i32,
 }
 
 #[derive(Debug, Clone)]
@@ -340,6 +468,7 @@ pub struct GameSnapshot {
     pub telegraphs: Vec<BeamStartSnapshot>,
     pub spears: Vec<SpearSnapshot>,
     pub hud: HudSnapshot,
+    pub section: SectionSnapshot,
 }
 
 #[derive(Debug, Clone)]
@@ -437,6 +566,22 @@ pub struct GameCore {
     hit_stop_seconds: f64,
     paused: bool,
     room_loaded: bool,
+    sections: Vec<SectionDefinition>,
+    enemy_template: EnemyDefinition,
+    section_index: usize,
+    section_mode: bool,
+    gate_paid: bool,
+    gate_enemies_spawned: bool,
+    wave: WaveSpawner,
+    shops: Vec<ShopDefinition>,
+    active_shop: Option<u32>,
+    damage_power: f64,
+    damage_price: u32,
+    cleanse_price: u32,
+    health_price: u32,
+    dash_price: u32,
+    transition_seconds: f64,
+    next_enemy_id: u32,
 }
 
 impl GameCore {
@@ -464,6 +609,22 @@ impl GameCore {
             hit_stop_seconds: 0.0,
             paused: false,
             room_loaded: false,
+            sections: Vec::new(),
+            enemy_template: default_enemy_definition(),
+            section_index: 0,
+            section_mode: false,
+            gate_paid: false,
+            gate_enemies_spawned: false,
+            wave: WaveSpawner::disabled(),
+            shops: Vec::new(),
+            active_shop: None,
+            damage_power: 1.0,
+            damage_price: 1,
+            cleanse_price: 1,
+            health_price: 1,
+            dash_price: 1,
+            transition_seconds: 0.0,
+            next_enemy_id: 0,
         })
     }
 
@@ -505,6 +666,335 @@ impl GameCore {
         self.clock.reset();
         self.paused = false;
         self.room_loaded = true;
+        self.sections.clear();
+        self.section_mode = false;
+        self.section_index = 0;
+        self.gate_paid = false;
+        self.gate_enemies_spawned = false;
+        self.wave = WaveSpawner::disabled();
+        self.shops.clear();
+        self.active_shop = None;
+        self.damage_power = 1.0;
+        self.damage_price = 1;
+        self.cleanse_price = 1;
+        self.health_price = 1;
+        self.dash_price = 1;
+        self.transition_seconds = 0.0;
+        self.next_enemy_id = 0;
+    }
+
+    /// Replaces the run with the original section chain.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn load_sections(
+        &mut self,
+        data: SectionsDefinition,
+        start_index: u32,
+    ) -> anyhow::Result<()> {
+        if data.sections.is_empty() || start_index as usize >= data.sections.len() {
+            return Err(CoreError::InvalidSection {
+                index: start_index,
+                count: data.sections.len() as u32,
+            }
+            .into());
+        }
+
+        self.sections = data.sections;
+        self.enemy_template = data.enemy_template;
+        self.section_mode = true;
+        self.player = Player::new(0.0, 0.0);
+        self.sword = Sword::unarmed(0.0, 0.0);
+        self.currency = 0;
+        self.cleanse_power = 1.5;
+        self.damage_power = 1.0;
+        self.damage_price = 1;
+        self.cleanse_price = 1;
+        self.health_price = 1;
+        self.dash_price = 1;
+        self.rng = Rng::new(self.seed);
+        self.next_enemy_id = 0;
+        self.next_hazard_id = 0;
+        self.next_coin_id = 0;
+        self.hit_stop_seconds = 0.0;
+        self.paused = false;
+        self.room_loaded = true;
+        self.load_section(start_index as usize);
+        self.clock.reset();
+        Ok(())
+    }
+
+    fn load_section(&mut self, index: usize) {
+        let section = self.sections[index].clone();
+        let shrine_interaction = ShrineInteraction {
+            offset_x: 0.0,
+            offset_y: 15.0,
+            radius: 27.0,
+        };
+        let sword_definition = section.sword.unwrap_or(SwordDefinition {
+            x: section.spawn_x,
+            y: section.spawn_y,
+            pickup_radius: 5.0,
+        });
+
+        self.section_index = index;
+        self.room = RoomDefinition {
+            name: section.name.clone(),
+            spawn_x: section.spawn_x,
+            spawn_y: section.spawn_y,
+            tiles: section.tiles.clone(),
+            dash_pickups: section.dash_pickups.clone(),
+            sword: sword_definition,
+            shrines: section.shrines.clone(),
+            shrine_interaction,
+            enemies: Vec::new(),
+        };
+        self.player.place_at(section.spawn_x, section.spawn_y);
+        self.camera = CameraState::new(section.spawn_x, section.spawn_y);
+        self.camera.zoom = section.camera_zoom;
+        self.pickups = section
+            .dash_pickups
+            .iter()
+            .enumerate()
+            .map(|(index, pickup)| PickupState::new(index as u32, pickup.x, pickup.y))
+            .collect();
+        if self.sword.owned() {
+            self.sword.place_at(section.spawn_x, section.spawn_y);
+        } else if section.sword.is_some() {
+            self.sword = Sword::unarmed(sword_definition.x, sword_definition.y);
+        } else {
+            self.sword = Sword::unarmed(section.spawn_x, section.spawn_y);
+        }
+        self.sword.set_damage_power(self.damage_power);
+        self.slashes.clear();
+        self.enemies.clear();
+        self.shrines = section
+            .shrines
+            .iter()
+            .enumerate()
+            .map(|(id, shrine)| Shrine::new(id as u32, shrine, shrine_interaction))
+            .collect();
+        self.coins.clear();
+        self.telegraphs.clear();
+        self.spears.clear();
+        self.shops = section.shops.clone();
+        self.active_shop = None;
+        self.gate_paid = false;
+        self.gate_enemies_spawned = false;
+        self.transition_seconds = 0.0;
+        let mut wave = WaveSpawner::new(&section.wave);
+        let positions = wave.start(0, &mut self.rng);
+        self.wave = wave;
+        self.spawn_wave_enemies(positions);
+    }
+
+    fn spawn_wave_enemies(&mut self, positions: Vec<RoomTile>) {
+        for position in positions {
+            self.spawn_mumford(position.x, position.y);
+        }
+    }
+
+    fn spawn_mumford(&mut self, x: f64, y: f64) {
+        let mut definition = self.enemy_template.clone();
+        definition.x = x;
+        definition.y = y;
+        self.enemies
+            .push(Mumford::new(self.next_enemy_id, &definition));
+        self.next_enemy_id = self.next_enemy_id.saturating_add(1);
+    }
+
+    fn update_shop_proximity(&mut self) {
+        let mut nearest = None;
+        let mut nearest_distance = f64::MAX;
+        for (index, shop) in self.shops.iter().enumerate() {
+            let distance = (self.player.position - Vec2::new(shop.x, shop.y)).length();
+            if distance <= shop.radius && distance < nearest_distance {
+                nearest = Some(index as u32);
+                nearest_distance = distance;
+            }
+        }
+        self.active_shop = nearest;
+    }
+
+    fn update_gate_and_exit(&mut self) -> bool {
+        if !self.section_mode {
+            return false;
+        }
+        let gate = self.sections[self.section_index].gate;
+        let distance = (self.player.position - Vec2::new(gate.x, gate.y)).length();
+        if !self.gate_enemies_spawned && distance <= 180.0 {
+            let gate_enemies = self.sections[self.section_index].gate_enemies.clone();
+            for enemy in gate_enemies {
+                self.spawn_mumford(enemy.x, enemy.y);
+            }
+            self.gate_enemies_spawned = true;
+        }
+        if !self.gate_paid {
+            let next_valid = self.sections.get(gate.next_index as usize).is_some();
+            if distance <= 8.0 && self.currency >= gate.cost && next_valid {
+                self.pay_gate(gate);
+            }
+        }
+
+        if !self.gate_paid {
+            return false;
+        }
+        let distance = (self.player.position - Vec2::new(gate.exit_x, gate.exit_y)).length();
+        if distance > gate.exit_radius {
+            return false;
+        }
+        let next_index = gate.next_index as usize;
+        if next_index >= self.sections.len() {
+            return false;
+        }
+        self.load_section(next_index);
+        self.transition_seconds = 0.35;
+        true
+    }
+
+    fn pay_gate(&mut self, gate: GateDefinition) {
+        self.currency = self.currency.saturating_sub(gate.cost);
+        self.player.heal_full();
+        self.player.force_dash(Vec2::new(0.89, -0.44));
+        self.gate_paid = true;
+        self.enemies.clear();
+        self.telegraphs.clear();
+        self.spears.clear();
+        self.coins.clear();
+        // The original frees every object here, but shops and shrines live in
+        // the same section as the gate. Keep them so upgrades and cleansing
+        // remain available after paying.
+    }
+
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn buy_upgrade(&mut self, kind: UpgradeKind) -> bool {
+        if self.active_shop.is_none() {
+            return false;
+        }
+        let price = self.price_for(kind);
+        if self.currency < price {
+            return false;
+        }
+        self.currency -= price;
+        match kind {
+            UpgradeKind::Damage => {
+                self.damage_power += 0.2;
+                self.sword.set_damage_power(self.damage_power);
+                self.damage_price += 1;
+            }
+            UpgradeKind::Cleanse => {
+                self.cleanse_power += 1.5;
+                self.cleanse_price += 1;
+            }
+            UpgradeKind::Health => {
+                // GlobalStats._increase_max_health() raises the cap only.
+                self.player.max_health += 1;
+                self.health_price += 1;
+            }
+            UpgradeKind::Dash => {
+                self.player.max_dashes += 1;
+                self.player.dash_charges = self.player.max_dashes;
+                self.dash_price += 1;
+            }
+        }
+        true
+    }
+
+    fn price_for(&self, kind: UpgradeKind) -> u32 {
+        match kind {
+            UpgradeKind::Damage => self.damage_price,
+            UpgradeKind::Cleanse => self.cleanse_price,
+            UpgradeKind::Health => self.health_price,
+            UpgradeKind::Dash => self.dash_price,
+        }
+    }
+
+    fn section_snapshot(&self) -> SectionSnapshot {
+        if !self.section_mode {
+            return SectionSnapshot {
+                index: 0,
+                name: self.room.name.clone(),
+                camera_zoom: self.camera.zoom,
+                canvas_color: SectionColor {
+                    r: 0.310,
+                    g: 0.651,
+                    b: 0.580,
+                    a: 1.0,
+                },
+                background_color: SectionColor {
+                    r: 1.0,
+                    g: 1.0,
+                    b: 1.0,
+                    a: 1.0,
+                },
+                audio_mutes: vec![false; 7],
+                gate: GateSnapshot {
+                    x: 0.0,
+                    y: 0.0,
+                    cost: 0,
+                    next_index: 0,
+                    paid: true,
+                    near: false,
+                    can_pay: false,
+                },
+                shops: Vec::new(),
+                wave: self.wave.snapshot(0),
+                active_shop: -1,
+                transition_seconds: 0.0,
+            };
+        }
+        let section = &self.sections[self.section_index];
+        let gate = section.gate;
+        let distance = (self.player.position - Vec2::new(gate.x, gate.y)).length();
+        let active_enemies = self
+            .enemies
+            .iter()
+            .filter(|enemy| !enemy.finished())
+            .count() as u32;
+        SectionSnapshot {
+            index: self.section_index as u32,
+            name: section.name.clone(),
+            camera_zoom: section.camera_zoom,
+            canvas_color: section.canvas_color,
+            background_color: section.background_color,
+            audio_mutes: section.audio_mutes.clone(),
+            gate: GateSnapshot {
+                x: gate.x,
+                y: gate.y,
+                cost: gate.cost,
+                next_index: gate.next_index,
+                paid: self.gate_paid,
+                near: distance <= 42.0,
+                can_pay: !self.gate_paid
+                    && self.currency >= gate.cost
+                    && self.sections.get(gate.next_index as usize).is_some(),
+            },
+            shops: self
+                .shops
+                .iter()
+                .enumerate()
+                .map(|(id, shop)| ShopSnapshot {
+                    id: id as u32,
+                    x: shop.x,
+                    y: shop.y,
+                    open: self.active_shop == Some(id as u32),
+                    items: [
+                        UpgradeKind::Damage,
+                        UpgradeKind::Cleanse,
+                        UpgradeKind::Health,
+                        UpgradeKind::Dash,
+                    ]
+                    .iter()
+                    .map(|kind| ShopItemSnapshot {
+                        kind: *kind,
+                        price: self.price_for(*kind),
+                        affordable: self.currency >= self.price_for(*kind),
+                    })
+                    .collect(),
+                })
+                .collect(),
+            wave: self.wave.snapshot(active_enemies),
+            active_shop: self.active_shop.map(|id| id as i32).unwrap_or(-1),
+            transition_seconds: self.transition_seconds,
+        }
     }
 
     #[flutter_rust_bridge::frb(sync)]
@@ -526,6 +1016,15 @@ impl GameCore {
             return;
         }
 
+        self.transition_seconds = (self.transition_seconds - dt).max(0.0);
+        self.update_shop_proximity();
+        let mut input = input;
+        if self.active_shop.is_some() {
+            input.attack_pressed = false;
+            input.attack_held = false;
+            input.cleanse_pressed = false;
+        }
+
         if !self.player.dead {
             let falls_before = self.player.falls;
             self.player.step(
@@ -538,6 +1037,10 @@ impl GameCore {
                 self.player.take_fall_damage(1);
                 self.camera.add_shake(10.0);
                 self.hit_stop_seconds = 0.2;
+            }
+
+            if self.update_gate_and_exit() {
+                return;
             }
 
             if !self.sword.owned() {
@@ -572,6 +1075,14 @@ impl GameCore {
             self.update_coins(dt);
         }
 
+        let active_enemies = self
+            .enemies
+            .iter()
+            .filter(|enemy| !enemy.finished())
+            .count() as u32;
+        let spawned = self.wave.step(dt, active_enemies, &mut self.rng);
+        self.spawn_wave_enemies(spawned);
+
         for index in 0..self.enemies.len() {
             let action =
                 self.enemies[index].step(dt, self.player.position, &self.room, &mut self.rng);
@@ -579,6 +1090,7 @@ impl GameCore {
                 self.spawn_enemy_action(action);
             }
         }
+        self.enemies.retain(|enemy| !enemy.finished());
         self.update_hazards(dt);
         self.camera.step(dt, &self.player);
     }
@@ -746,7 +1258,15 @@ impl GameCore {
                 cleanse_max: 2000.0,
                 dead: self.player.dead,
                 hit_stop: self.hit_stop_seconds > 0.0,
+                damage_power: self.damage_power,
+                cleanse_power: self.cleanse_power,
+                damage_price: self.damage_price,
+                cleanse_price: self.cleanse_price,
+                health_price: self.health_price,
+                dash_price: self.dash_price,
+                active_shop: self.active_shop.map(|id| id as i32).unwrap_or(-1),
             },
+            section: self.section_snapshot(),
         }
     }
 
@@ -791,7 +1311,28 @@ impl GameCore {
     pub fn reset(&mut self, seed: u64) {
         self.seed = seed;
         self.clock.reset();
-        if self.room_loaded {
+        if self.section_mode {
+            let sections = self.sections.clone();
+            let enemy_template = self.enemy_template.clone();
+            self.player = Player::new(0.0, 0.0);
+            self.sword = Sword::unarmed(0.0, 0.0);
+            self.currency = 0;
+            self.cleanse_power = 1.5;
+            self.damage_power = 1.0;
+            self.damage_price = 1;
+            self.cleanse_price = 1;
+            self.health_price = 1;
+            self.dash_price = 1;
+            self.rng = Rng::new(self.seed);
+            self.next_enemy_id = 0;
+            self.next_hazard_id = 0;
+            self.next_coin_id = 0;
+            self.sections = sections;
+            self.enemy_template = enemy_template;
+            self.section_mode = true;
+            self.load_section(0);
+            self.clock.reset();
+        } else if self.room_loaded {
             let room = self.room.clone();
             self.load_room(room);
         } else {
@@ -838,6 +1379,21 @@ impl RoomDefinition {
             },
             enemies: Vec::new(),
         }
+    }
+}
+
+fn default_enemy_definition() -> EnemyDefinition {
+    EnemyDefinition {
+        kind: "mumford".to_owned(),
+        x: 0.0,
+        y: 0.0,
+        max_health: 5.0,
+        body_offset_x: 5.0,
+        body_offset_y: 10.0,
+        body_radius: 3.0,
+        hurt_offset_x: 5.0,
+        hurt_offset_y: 3.0,
+        hurt_radius: 7.0,
     }
 }
 
@@ -1298,6 +1854,269 @@ mod tests {
         assert_eq!(snapshot.player.y, 0.0);
         assert_eq!(snapshot.tick, 0);
         assert!(!snapshot.pickups[0].collected);
+    }
+
+    fn section(
+        name: &str,
+        spawn: (f64, f64),
+        gate: GateDefinition,
+        shops: Vec<ShopDefinition>,
+        wave: WaveDefinition,
+    ) -> SectionDefinition {
+        SectionDefinition {
+            name: name.to_owned(),
+            spawn_x: spawn.0,
+            spawn_y: spawn.1,
+            tiles: vec![RoomTile {
+                x: spawn.0,
+                y: spawn.1,
+            }],
+            dash_pickups: Vec::new(),
+            sword: None,
+            shrines: Vec::new(),
+            shops,
+            gate,
+            wave,
+            gate_enemies: Vec::new(),
+            camera_zoom: 0.55,
+            canvas_color: SectionColor {
+                r: 0.2,
+                g: 0.4,
+                b: 0.6,
+                a: 1.0,
+            },
+            background_color: SectionColor {
+                r: 0.9,
+                g: 0.8,
+                b: 0.7,
+                a: 1.0,
+            },
+            audio_mutes: vec![false, true, false, true, false, true, false],
+        }
+    }
+
+    fn gate(x: f64, y: f64, cost: u32, next_index: u32, exit: (f64, f64)) -> GateDefinition {
+        GateDefinition {
+            x,
+            y,
+            cost,
+            next_index,
+            exit_x: exit.0,
+            exit_y: exit.1,
+            exit_radius: 32.0,
+        }
+    }
+
+    fn wave(enabled: bool, max_enemies: u32) -> WaveDefinition {
+        WaveDefinition {
+            enabled,
+            max_enemies,
+            base_spawn_amount: 2,
+            max_iterations: 6,
+            interval_seconds: 16.0,
+            spawn_positions: vec![RoomTile { x: 80.0, y: 0.0 }],
+        }
+    }
+
+    fn section_data(sections: Vec<SectionDefinition>) -> SectionsDefinition {
+        SectionsDefinition {
+            sections,
+            enemy_template: default_enemy_definition(),
+        }
+    }
+
+    #[test]
+    fn loading_sections_replaces_the_room_and_exposes_its_mood() {
+        let mut core = GameCore::new(1).expect("valid core");
+        let data = section_data(vec![section(
+            "intro_section",
+            (0.0, 0.0),
+            gate(1000.0, 1000.0, 0, 0, (2000.0, 2000.0)),
+            Vec::new(),
+            wave(false, 0),
+        )]);
+
+        core.load_sections(data, 0).expect("valid sections");
+        let snapshot = core.game_snapshot();
+
+        assert_eq!(snapshot.section.name, "intro_section");
+        assert_eq!(snapshot.section.camera_zoom, 0.55);
+        assert_eq!(snapshot.section.canvas_color.g, 0.4);
+        assert_eq!(snapshot.camera.zoom, 0.55);
+        assert_eq!(snapshot.player.x, 0.0);
+        assert!(snapshot.room_loaded);
+    }
+
+    #[test]
+    fn a_free_gate_pays_heals_and_forces_the_original_dash() {
+        let mut core = GameCore::new(1).expect("valid core");
+        let data = section_data(vec![section(
+            "intro_section",
+            (0.0, 0.0),
+            gate(0.0, 0.0, 0, 0, (500.0, 500.0)),
+            Vec::new(),
+            wave(false, 0),
+        )]);
+        core.load_sections(data, 0).expect("valid sections");
+        core.player.health = 1;
+        core.player.max_dashes = 1;
+        core.player.dash_charges = 1;
+
+        let snapshot = core.tick(InputFrame::default(), 1.0 / 60.0).expect("tick");
+        assert!(snapshot.section.gate.paid);
+        assert_eq!(snapshot.hud.health, snapshot.hud.max_health);
+        assert_eq!(snapshot.player.dash_charges, 0);
+        assert!(snapshot.player.dashing);
+    }
+
+    #[test]
+    fn a_gate_waits_for_enough_coins() {
+        let mut core = GameCore::new(1).expect("valid core");
+        let data = section_data(vec![section(
+            "intro_section",
+            (0.0, 0.0),
+            gate(0.0, 0.0, 3, 0, (500.0, 500.0)),
+            Vec::new(),
+            wave(false, 0),
+        )]);
+        core.load_sections(data, 0).expect("valid sections");
+
+        let snapshot = core.tick(InputFrame::default(), 1.0 / 60.0).expect("tick");
+        assert!(!snapshot.section.gate.paid);
+        assert!(!snapshot.section.gate.can_pay);
+        assert!(snapshot.section.gate.near);
+    }
+
+    #[test]
+    fn reaching_the_exit_loads_the_next_section() {
+        let mut core = GameCore::new(1).expect("valid core");
+        let data = section_data(vec![
+            section(
+                "intro_section",
+                (0.0, 0.0),
+                gate(0.0, 0.0, 0, 1, (0.0, 0.0)),
+                Vec::new(),
+                wave(false, 0),
+            ),
+            section(
+                "combat_section_1",
+                (40.0, 0.0),
+                gate(1000.0, 1000.0, 0, 0, (2000.0, 2000.0)),
+                Vec::new(),
+                wave(false, 0),
+            ),
+        ]);
+        core.load_sections(data, 0).expect("valid sections");
+
+        let snapshot = core.tick(InputFrame::default(), 1.0 / 60.0).expect("tick");
+        assert_eq!(snapshot.section.index, 1);
+        assert_eq!(snapshot.section.name, "combat_section_1");
+        assert_eq!(snapshot.player.x, 40.0);
+        assert!(snapshot.section.transition_seconds > 0.0);
+    }
+
+    #[test]
+    fn a_shop_opens_on_contact_and_sells_persistent_upgrades() {
+        let mut core = GameCore::new(1).expect("valid core");
+        let data = section_data(vec![section(
+            "hall_section",
+            (0.0, 0.0),
+            gate(1000.0, 1000.0, 0, 0, (2000.0, 2000.0)),
+            vec![ShopDefinition {
+                x: 0.0,
+                y: 0.0,
+                radius: 14.0,
+            }],
+            wave(false, 0),
+        )]);
+        core.load_sections(data, 0).expect("valid sections");
+        core.currency = 10;
+
+        let snapshot = core.tick(InputFrame::default(), 1.0 / 60.0).expect("tick");
+        assert_eq!(snapshot.section.active_shop, 0);
+        assert!(snapshot.section.shops[0].open);
+        assert_eq!(snapshot.section.shops[0].items.len(), 4);
+
+        assert!(core.buy_upgrade(UpgradeKind::Health));
+        let after = core.game_snapshot();
+        assert_eq!(after.hud.max_health, 4);
+        assert_eq!(after.hud.health, 3);
+        assert_eq!(after.hud.currency, 9);
+        assert_eq!(after.hud.health_price, 2);
+        assert!(core.buy_upgrade(UpgradeKind::Damage));
+        let damage = core.game_snapshot();
+        assert_eq!(damage.hud.currency, 8);
+        assert_eq!(damage.hud.damage_price, 2);
+        assert!(damage.hud.damage_power > 1.0);
+    }
+
+    #[test]
+    fn waves_stop_at_the_enemy_cap() {
+        let mut core = GameCore::new(1).expect("valid core");
+        let data = section_data(vec![section(
+            "combat_section_1",
+            (0.0, 0.0),
+            gate(1000.0, 1000.0, 0, 0, (2000.0, 2000.0)),
+            Vec::new(),
+            wave(true, 2),
+        )]);
+        core.load_sections(data, 0).expect("valid sections");
+        let initial = core.game_snapshot();
+        assert_eq!(initial.section.wave.active_enemies, 2);
+        assert_eq!(initial.section.wave.iterations, 1);
+
+        let later = core.tick(InputFrame::default(), 16.0).expect("tick");
+        assert_eq!(later.section.wave.active_enemies, 2);
+        assert_eq!(later.section.wave.iterations, 1);
+    }
+
+    #[test]
+    fn gate_enemies_spawn_when_the_player_approaches_the_gate() {
+        let mut core = GameCore::new(2).expect("valid core");
+        let mut first = section(
+            "intro_section",
+            (10.0, 0.0),
+            gate(0.0, 0.0, 0, 0, (500.0, 500.0)),
+            Vec::new(),
+            wave(false, 0),
+        );
+        first.gate_enemies = vec![RoomTile { x: 5.0, y: 0.0 }];
+        core.load_sections(section_data(vec![first]), 0)
+            .expect("valid sections");
+
+        let snapshot = core.tick(InputFrame::default(), 1.0 / 60.0).expect("tick");
+        assert_eq!(snapshot.enemies.len(), 1);
+    }
+
+    #[test]
+    fn a_gate_with_a_missing_next_section_never_softlocks() {
+        let mut core = GameCore::new(1).expect("valid core");
+        let data = section_data(vec![section(
+            "intro_section",
+            (0.0, 0.0),
+            gate(0.0, 0.0, 0, 9, (500.0, 500.0)),
+            Vec::new(),
+            wave(false, 0),
+        )]);
+        core.load_sections(data, 0).expect("valid sections");
+
+        let snapshot = core.tick(InputFrame::default(), 1.0 / 60.0).expect("tick");
+        assert!(!snapshot.section.gate.paid);
+        assert!(!snapshot.section.gate.can_pay);
+        assert_eq!(snapshot.section.index, 0);
+    }
+
+    #[test]
+    fn loading_an_out_of_range_section_is_rejected() {
+        let mut core = GameCore::new(1).expect("valid core");
+        let data = section_data(vec![section(
+            "intro_section",
+            (0.0, 0.0),
+            gate(1000.0, 1000.0, 0, 0, (2000.0, 2000.0)),
+            Vec::new(),
+            wave(false, 0),
+        )]);
+        assert!(core.load_sections(data, 3).is_err());
     }
 
     #[test]

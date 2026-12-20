@@ -24,6 +24,7 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 - `v0.1.0` remains published but predates gameplay.
 - Phase 2 (sword, combat and cleansing) is complete.
 - Phase 3 (enemies and hazards) is implemented: Mumford idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, and two Mumford test targets in the original intro room.
+- Phase 4 (sections, waves, shops and progression) is implemented and locally validated: six-section chain, wave spawners, shops with four upgrades, gates and run-persistent progression. CI and device acceptance are pending.
 - Android runtime acceptance and profile-mode performance measurement are still pending because this sandbox has no KVM or physical device.
 - `app/` contains the Flutter shell plus the game page, custom Canvas renderer, input layer and real asset pipeline.
 - `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo, opaque `GameCore`, player/camera/room simulation, sword combo, cleansing, coins, Mumford AI, vertical spears and player health/damage/fall.
@@ -32,7 +33,7 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 - Debug and release APKs build locally. Release signing was validated locally with a temporary PKCS12 keystore; `v0.2.0` was built, signed, verified and published by CI (release run 50564149439).
 - CI is configured for Rust, Dart, widget, real boundary, binding-drift and Android debug APK jobs. The emulator job is manual and advisory because GitHub-hosted Linux runners have no KVM.
 - The release workflow runs on `v*` tags and manual dispatch with a `tag` input and an optional `prerelease` flag. It refuses to run when the tag does not exist or a release already exists.
-- The playable slice has movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, two Mumford targets with the original idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD and game over in a real original room. It has no waves, sections, shops, audio playback or run persistence yet. Do not describe it as a complete game.
+- The playable slice has movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops and gates. It has no audio playback, final VFX, transition tweens or run persistence yet. Do not describe it as a complete game.
 
 ## 3. Read order
 
@@ -77,7 +78,7 @@ The full list is in `rulestofollow.md`. The short version:
 - Do not ship unused fonts or unlicensed assets.
 - Do not commit signing keys, passwords, tokens or keystores.
 - Do not claim a build/test passed unless it actually ran.
-- Phase 3 is implemented; do not add waves, sections, shops, audio or later content without a documented plan.
+- Phase 4 is implemented; do not add audio, final VFX, platform UX, saves or later content without a documented plan.
 - Use the `main` branch unless the user explicitly asks for another branch.
 - Update `PROGRESS.md` and `HANDOFF.md` when work changes.
 - Do not present the first playable slice as complete combat or a complete game.
@@ -141,7 +142,7 @@ recovered-project.zip             canonical original archive
 .github/workflows/                CI and release
 ```
 
-Phase 1B added the game page, renderer, input, player simulation and asset pipeline. Phase 2 added sword, combat, cleansing, coins, health/damage, HUD and game over. Phase 3 added Mumford AI, beam telegraphs, vertical spears and fall damage. The boundary must not change: gameplay rules live in Rust, presentation lives in Dart.
+Phase 1B added the game page, renderer, input, player simulation and asset pipeline. Phase 2 added sword, combat, cleansing, coins, health/damage, HUD and game over. Phase 3 added Mumford AI, beam telegraphs, vertical spears and fall damage. Phase 4 added the section chain, wave spawner, shops, upgrades, gates and progression. The boundary must not change: gameplay rules live in Rust, presentation lives in Dart.
 
 ## 8. Commands
 
@@ -313,7 +314,7 @@ Do not modify the repository copy for experiments. Copy it to `/tmp` first.
 - No secrets, build outputs or original files are modified.
 - The change is committed on the correct branch with a clear message.
 
-## 18. Phase 2 and Phase 3 implementation notes
+## 18. Phase 2, Phase 3 and Phase 4 implementation notes
 
 Implemented:
 - Rust `sim/sword.rs`: ground pickup, idle follow, bob/lean, three attack variants, held-attack queueing, lunge, slash spawn, cleanse flight/plunge and return.
@@ -327,17 +328,22 @@ Implemented:
 - Dart `GameAssets`: loads `combat_manifest.json` and the extended `intro_room.json`.
 - Dart `GameView`: sword, slash, Mumford, shrine, coin and cleanse-effect rendering.
 - Dart `GamePage`: real health/dash/currency HUD, contextual attack/cleanse/return controls, game-over overlay and restart.
-- Asset extraction: `tools/extract_game_assets.py` produces 46 player frames, 7 sword frames, 20 slash frames, 16 Mumford idle, 12 walk, 7 attack and 16 stun frames, 8 beam frames, 6 landing-effect frames, 4 landed spear variants, shrine/HUD art and the combat manifest without editing `original-godot/`.
+- Asset extraction: `tools/extract_game_assets.py` produces 46 player frames, 7 sword frames, 20 slash frames, 16 Mumford idle, 12 walk, 7 attack and 16 stun frames, 8 beam frames, 6 landing-effect frames, 4 landed spear variants, shrine/HUD art, gate/shop art, `sections.json` and the combat manifest without editing `original-godot/`.
+- Rust `sim/wave.rs`: original 16 s spawn timer, 2 + iterations, 6-iteration growth cap, per-section caps and deterministic shuffled positions.
+- Rust `api/core.rs`: `load_sections`, section transitions, gate payment/full heal/forced dash, shop proximity, `buy_upgrade`, four original upgrades with +1 price escalation and invalid-next-section protection.
+- Dart `GameAssets`: parses the six-section chain, gate costs and shop positions.
+- Dart `GameView` / `GamePage`: section tiles, gate button/cost frames, shop floor, section tint, gate/wave HUD and the shop overlay.
 
-Known Phase 3 limitations:
-- Waves, sections, shops, upgrades and progression are not implemented.
+Known Phase 4 limitations:
+- Audio playback, section audio mutes, transition tweens and final VFX are not implemented.
 - Audio playback is not implemented; extracted SFX are not bundled.
 - Stun state and the unused horizontal spear are omitted; the original has no reachable transition to stun and the horizontal spear is unused.
 - The intro floor has gaps between tile islands. The original movement can dash across them; do not add invisible bridges.
 - Android runtime verification still requires a physical device or KVM runner.
 - Profile-mode performance and memory are not measured.
 
-Phase 3 still needs:
+Phase 4 still needs:
 - A physical-device or KVM emulator run of the Android integration test.
 - Profile-mode frame-time and memory measurements on a mid-range device.
-- Review and acceptance before Phase 4.
+- CI verification and release publication.
+- Review and acceptance before Phase 5.

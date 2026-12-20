@@ -152,6 +152,190 @@ void main() {
     expect(resumed.tick, snapshot.tick + BigInt.one);
   });
 
+  test('the real core loads and transitions a section chain', () {
+    final core = GameCore(seed: BigInt.from(12));
+    addTearDown(core.dispose);
+
+    const color = SectionColor(r: 0.31, g: 0.65, b: 0.58, a: 1);
+    final data = SectionsDefinition(
+      sections: [
+        const SectionDefinition(
+          name: 'intro_section',
+          spawnX: 0,
+          spawnY: 0,
+          tiles: [RoomTile(x: 0, y: 0)],
+          dashPickups: [],
+          shrines: [],
+          shops: [],
+          gate: GateDefinition(
+            x: 0,
+            y: 0,
+            cost: 0,
+            nextIndex: 1,
+            exitX: 0,
+            exitY: 0,
+            exitRadius: 32,
+          ),
+          wave: WaveDefinition(
+            enabled: false,
+            maxEnemies: 0,
+            baseSpawnAmount: 2,
+            maxIterations: 6,
+            intervalSeconds: 16,
+            spawnPositions: [],
+          ),
+          gateEnemies: [],
+          cameraZoom: 0.4,
+          canvasColor: color,
+          backgroundColor: SectionColor(r: 1, g: 1, b: 1, a: 1),
+          audioMutes: [false, false, false, false, false, false, false],
+        ),
+        const SectionDefinition(
+          name: 'combat_section_1',
+          spawnX: 40,
+          spawnY: 0,
+          tiles: [RoomTile(x: 40, y: 0)],
+          dashPickups: [],
+          shrines: [],
+          shops: [],
+          gate: GateDefinition(
+            x: 1000,
+            y: 1000,
+            cost: 0,
+            nextIndex: 0,
+            exitX: 2000,
+            exitY: 2000,
+            exitRadius: 32,
+          ),
+          wave: WaveDefinition(
+            enabled: false,
+            maxEnemies: 0,
+            baseSpawnAmount: 2,
+            maxIterations: 6,
+            intervalSeconds: 16,
+            spawnPositions: [],
+          ),
+          gateEnemies: [],
+          cameraZoom: 0.5,
+          canvasColor: color,
+          backgroundColor: SectionColor(r: 1, g: 1, b: 1, a: 1),
+          audioMutes: [false, false, false, false, false, false, false],
+        ),
+      ],
+      enemyTemplate: const EnemyDefinition(
+        kind: 'mumford',
+        x: 0,
+        y: 0,
+        maxHealth: 5,
+        bodyOffsetX: 5,
+        bodyOffsetY: 10,
+        bodyRadius: 3,
+        hurtOffsetX: 5,
+        hurtOffsetY: 3,
+        hurtRadius: 7,
+      ),
+    );
+
+    core.loadSections(data: data, startIndex: 0);
+    var snapshot = core.gameSnapshot();
+    expect(snapshot.section.name, 'intro_section');
+    expect(snapshot.section.gate.cost, 0);
+
+    snapshot = core.tick(input: input(), deltaSeconds: 1 / 60);
+    expect(snapshot.section.index, 1);
+    expect(snapshot.section.name, 'combat_section_1');
+    expect(snapshot.player.x, 40);
+  });
+
+  test('the real core sells a shop upgrade that changes gameplay', () {
+    final core = GameCore(seed: BigInt.from(13));
+    addTearDown(core.dispose);
+
+    const color = SectionColor(r: 0.31, g: 0.65, b: 0.58, a: 1);
+    final data = SectionsDefinition(
+      sections: [
+        const SectionDefinition(
+          name: 'hall_section',
+          spawnX: 0,
+          spawnY: 0,
+          tiles: [
+            RoomTile(x: -64, y: 0),
+            RoomTile(x: -32, y: 0),
+            RoomTile(x: 0, y: 0),
+            RoomTile(x: 32, y: 0),
+            RoomTile(x: 64, y: 0),
+            RoomTile(x: 96, y: 0),
+            RoomTile(x: 128, y: 0),
+          ],
+          dashPickups: [],
+          sword: SwordDefinition(x: 0, y: 0, pickupRadius: 5),
+          shrines: [ShrineDefinition(x: 0, y: 0)],
+          shops: [ShopDefinition(x: 100, y: 0, radius: 14)],
+          gate: GateDefinition(
+            x: 1000,
+            y: 1000,
+            cost: 0,
+            nextIndex: 0,
+            exitX: 2000,
+            exitY: 2000,
+            exitRadius: 32,
+          ),
+          wave: WaveDefinition(
+            enabled: false,
+            maxEnemies: 0,
+            baseSpawnAmount: 2,
+            maxIterations: 6,
+            intervalSeconds: 16,
+            spawnPositions: [],
+          ),
+          gateEnemies: [],
+          cameraZoom: 0.4,
+          canvasColor: color,
+          backgroundColor: SectionColor(r: 1, g: 1, b: 1, a: 1),
+          audioMutes: [false, false, false, false, false, false, false],
+        ),
+      ],
+      enemyTemplate: const EnemyDefinition(
+        kind: 'mumford',
+        x: 0,
+        y: 0,
+        maxHealth: 5,
+        bodyOffsetX: 5,
+        bodyOffsetY: 10,
+        bodyRadius: 3,
+        hurtOffsetX: 5,
+        hurtOffsetY: 3,
+        hurtRadius: 7,
+      ),
+    );
+
+    core.loadSections(data: data, startIndex: 0);
+    var snapshot = core.tick(input: input(), deltaSeconds: 1 / 60);
+    expect(snapshot.sword.owned, isTrue);
+    expect(snapshot.section.activeShop, -1);
+
+    core.tick(input: input(cleanse: true), deltaSeconds: 1 / 60);
+    for (var i = 0; i < 1500; i++) {
+      snapshot = core.tick(input: input(), deltaSeconds: 1 / 60);
+    }
+    expect(snapshot.hud.currency, 1);
+
+    for (var i = 0; i < 120 && snapshot.section.activeShop < 0; i++) {
+      snapshot = core.tick(input: input(x: 1), deltaSeconds: 1 / 60);
+    }
+    expect(snapshot.section.activeShop, 0);
+    expect(snapshot.section.shops.single.items.first.affordable, isTrue);
+
+    final bought = core.buyUpgrade(kind: UpgradeKind.health);
+    expect(bought, isTrue);
+    final after = core.gameSnapshot();
+    expect(after.hud.maxHealth, 4);
+    expect(after.hud.health, 3);
+    expect(after.hud.currency, 0);
+    expect(after.hud.healthPrice, 2);
+    expect(core.buyUpgrade(kind: UpgradeKind.health), isFalse);
+  });
+
   test('reset returns the boundary room to its spawn', () {
     final core = GameCore(seed: BigInt.from(4));
     addTearDown(core.dispose);

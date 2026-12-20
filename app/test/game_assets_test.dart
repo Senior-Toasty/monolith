@@ -7,6 +7,36 @@ import 'package:monolith/src/game/game_assets.dart';
 import 'package:monolith/src/game/game_view.dart';
 import 'package:monolith/src/rust/api/core.dart';
 
+SectionSnapshot _section() {
+  return const SectionSnapshot(
+    index: 0,
+    name: 'intro_section',
+    cameraZoom: 0.4,
+    canvasColor: SectionColor(r: 0.31, g: 0.65, b: 0.58, a: 1),
+    backgroundColor: SectionColor(r: 1, g: 1, b: 1, a: 1),
+    audioMutes: [false, false, false, false, false, false, false],
+    gate: GateSnapshot(
+      x: -22,
+      y: 14,
+      cost: 1,
+      nextIndex: 1,
+      paid: false,
+      near: false,
+      canPay: false,
+    ),
+    shops: [],
+    wave: WaveSnapshot(
+      enabled: false,
+      activeEnemies: 0,
+      maxEnemies: 0,
+      iterations: 0,
+      secondsUntilSpawn: 0,
+    ),
+    activeShop: -1,
+    transitionSeconds: 0,
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -31,6 +61,40 @@ void main() {
       );
     },
   );
+
+  test('the section chain matches the original scene order and data', () async {
+    final assets = await GameAssets.load();
+    final sections = assets.sections.sections;
+
+    expect(sections.map((section) => section.name), [
+      'intro_section',
+      'intro_game_loop',
+      'hall_section',
+      'combat_section_1',
+      'hall_section_2',
+      'combat_section_2',
+    ]);
+    expect(sections[0].gate.cost, 1);
+    expect(sections[0].gate.nextIndex, 1);
+    expect(sections[0].tiles.length, 97);
+    expect(sections[0].gateEnemies, hasLength(2));
+    expect(sections[0].sword, isNotNull);
+    expect(sections[0].dashPickups, hasLength(2));
+    expect(sections[1].wave.enabled, isTrue);
+    expect(sections[1].wave.maxEnemies, 2);
+    expect(sections[2].wave.enabled, isTrue);
+    expect(sections[2].wave.maxEnemies, 16);
+    expect(sections[2].shops, hasLength(1));
+    expect(sections[2].shops.single.radius, 10);
+    expect(sections[2].shops.single.y, -356);
+    expect(sections[2].gate.cost, 1);
+    expect(sections[2].cameraZoom, closeTo(0.4, 1e-9));
+    expect(sections[2].audioMutes, hasLength(7));
+    expect(assets.sections.enemyTemplate.maxHealth, 5);
+    expect(assets.gateButtonUp, isNotNull);
+    expect(assets.gateShowCost, hasLength(12));
+    expect(assets.shopFloor, isNotNull);
+  });
 
   test('animation frame selection follows fps and loop flags', () async {
     final assets = await GameAssets.load();
@@ -115,7 +179,15 @@ void main() {
         cleanseMax: 2000,
         dead: false,
         hitStop: false,
+        damagePower: 1,
+        cleansePower: 1.5,
+        damagePrice: 1,
+        cleansePrice: 1,
+        healthPrice: 1,
+        dashPrice: 1,
+        activeShop: -1,
       ),
+      section: _section(),
     );
 
     await tester.pumpWidget(
@@ -306,7 +378,15 @@ void main() {
         cleanseMax: 2000,
         dead: false,
         hitStop: false,
+        damagePower: 1,
+        cleansePower: 1.5,
+        damagePrice: 1,
+        cleansePrice: 1,
+        healthPrice: 1,
+        dashPrice: 1,
+        activeShop: -1,
       ),
+      section: _section(),
     );
 
     await tester.pumpWidget(

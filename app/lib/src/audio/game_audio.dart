@@ -17,7 +17,11 @@ abstract class GameAudio {
   Future<void> applySectionMutes(List<bool> mutes);
   Future<void> playSfx(String key);
   Future<void> setMuted(bool muted);
-  Future<void> setVolumes({required double music, required double sfx});
+  Future<void> setVolumes({
+    required double master,
+    required double music,
+    required double sfx,
+  });
   Future<void> pause();
   Future<void> resume();
   Future<void> dispose();
@@ -42,7 +46,11 @@ class SilentGameAudio implements GameAudio {
   Future<void> setMuted(bool muted) async {}
 
   @override
-  Future<void> setVolumes({required double music, required double sfx}) async {}
+  Future<void> setVolumes({
+    required double master,
+    required double music,
+    required double sfx,
+  }) async {}
 
   @override
   Future<void> pause() async {}
@@ -66,6 +74,7 @@ class MonolithAudio implements GameAudio {
   bool _initialized = false;
   bool _muted = false;
   bool _musicStarted = false;
+  double _masterVolume = 1;
   double _musicVolume = 1;
   double _sfxVolume = 1;
 
@@ -138,7 +147,7 @@ class MonolithAudio implements GameAudio {
                   (definition.pitchMax - definition.pitchMin);
     SoLoud.instance.play(
       source,
-      volume: linearVolume(definition.volumeDb) * _sfxVolume,
+      volume: linearVolume(definition.volumeDb) * _masterVolume * _sfxVolume,
       scale: pitch,
     );
   }
@@ -150,7 +159,12 @@ class MonolithAudio implements GameAudio {
   }
 
   @override
-  Future<void> setVolumes({required double music, required double sfx}) async {
+  Future<void> setVolumes({
+    required double master,
+    required double music,
+    required double sfx,
+  }) async {
+    _masterVolume = master.clamp(0.0, 1.0);
     _musicVolume = music.clamp(0.0, 1.0);
     _sfxVolume = sfx.clamp(0.0, 1.0);
     _applyVolumes();
@@ -220,6 +234,6 @@ class MonolithAudio implements GameAudio {
     if (_muted || (muted ?? stem.defaultMuted)) {
       return 0;
     }
-    return linearVolume(stem.volumeDb) * _musicVolume;
+    return linearVolume(stem.volumeDb) * _masterVolume * _musicVolume;
   }
 }

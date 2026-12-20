@@ -11,6 +11,7 @@ import '../../game/game_assets.dart';
 import '../../game/game_core_service.dart';
 import '../../game/game_input.dart';
 import '../../game/game_view.dart';
+import '../../core/settings/app_settings.dart';
 import '../../game/virtual_controls.dart';
 import '../../platform/game_haptics.dart';
 import '../../platform/game_platform.dart';
@@ -74,7 +75,7 @@ class _GamePageState extends State<GamePage>
         (widget.settings == null
             ? const SilentGameHaptics()
             : const SystemGameHaptics());
-    widget.settings?.addListener(_applyAudioSettings);
+    widget.settings?.addListener(_applySettings);
     SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
@@ -107,17 +108,23 @@ class _GamePageState extends State<GamePage>
 
   Future<void> _initializeAudio() async {
     await _audio.initialize();
-    _applyAudioSettings();
+    _applySettings();
     await _audio.startMusic();
   }
 
-  void _applyAudioSettings() {
+  void _applySettings() {
     final settings = widget.settings?.settings;
-    if (settings == null) {
-      return;
+    if (settings != null) {
+      _audio.setMuted(settings.audioMuted);
+      _audio.setVolumes(
+        master: settings.masterVolume,
+        music: settings.musicVolume,
+        sfx: settings.sfxVolume,
+      );
     }
-    _audio.setMuted(settings.audioMuted);
-    _audio.setVolumes(music: settings.musicVolume, sfx: settings.sfxVolume);
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _initialize() async {
@@ -362,7 +369,7 @@ class _GamePageState extends State<GamePage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    widget.settings?.removeListener(_applyAudioSettings);
+    widget.settings?.removeListener(_applySettings);
     unawaited(_audio.dispose());
     unawaited(_platform.exitGameMode());
     _ticker?.dispose();
@@ -418,6 +425,9 @@ class _GamePageState extends State<GamePage>
           return const Center(child: CircularProgressIndicator());
         }
         final assets = _assets!;
+        final controlOpacity =
+            widget.settings?.settings.controlOpacity ??
+            AppSettings.defaults.controlOpacity;
         final swordReady =
             snapshot.sword.owned &&
             snapshot.sword.state != SwordState.unarmed &&
@@ -446,7 +456,11 @@ class _GamePageState extends State<GamePage>
               left: 18,
               bottom: 18,
               child: SafeArea(
-                child: VirtualJoystick(onChanged: _input.setJoystick),
+                child: Opacity(
+                  key: const ValueKey('game.controlOpacity'),
+                  opacity: controlOpacity,
+                  child: VirtualJoystick(onChanged: _input.setJoystick),
+                ),
               ),
             ),
             if (swordReady)
@@ -454,25 +468,36 @@ class _GamePageState extends State<GamePage>
                 right: 24,
                 bottom: 22,
                 child: SafeArea(
-                  child: AttackButton(
-                    onPressed: _input.pressAttack,
-                    onReleased: _input.releaseAttack,
+                  child: Opacity(
+                    opacity: controlOpacity,
+                    child: AttackButton(
+                      onPressed: _input.pressAttack,
+                      onReleased: _input.releaseAttack,
+                    ),
                   ),
                 ),
               ),
             Positioned(
               right: swordReady ? 158 : 24,
               bottom: 32,
-              child: SafeArea(child: DashButton(onPressed: _input.queueDash)),
+              child: SafeArea(
+                child: Opacity(
+                  opacity: controlOpacity,
+                  child: DashButton(onPressed: _input.queueDash),
+                ),
+              ),
             ),
             if (canCleanse)
               Positioned(
                 right: 24,
                 bottom: 154,
                 child: SafeArea(
-                  child: ActionButton(
-                    label: 'CLEANSE',
-                    onPressed: _input.queueCleanse,
+                  child: Opacity(
+                    opacity: controlOpacity,
+                    child: ActionButton(
+                      label: 'CLEANSE',
+                      onPressed: _input.queueCleanse,
+                    ),
                   ),
                 ),
               ),
@@ -481,9 +506,12 @@ class _GamePageState extends State<GamePage>
                 right: 24,
                 bottom: 154,
                 child: SafeArea(
-                  child: ActionButton(
-                    label: 'RETURN',
-                    onPressed: _input.queueReturnSword,
+                  child: Opacity(
+                    opacity: controlOpacity,
+                    child: ActionButton(
+                      label: 'RETURN',
+                      onPressed: _input.queueReturnSword,
+                    ),
                   ),
                 ),
               ),
@@ -583,20 +611,33 @@ class _GameHud extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                _HudImage(
-                  image: assets.hudDashIcon,
-                  fallback: const Icon(
-                    Icons.bolt,
-                    size: 22,
-                    color: Colors.white70,
+                Semantics(
+                  label: 'Dash charges ${hud.dashCharges} of ${hud.maxDashes}',
+                  child: ExcludeSemantics(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _HudImage(
+                          image: assets.hudDashIcon,
+                          fallback: const Icon(
+                            Icons.bolt,
+                            size: 22,
+                            color: Colors.white70,
+                          ),
+                          width: 22,
+                          height: 22,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '${hud.dashCharges}/${hud.maxDashes}',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  width: 22,
-                  height: 22,
-                ),
-                const SizedBox(width: 2),
-                Text(
-                  '${hud.dashCharges}/${hud.maxDashes}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
@@ -611,48 +652,73 @@ class _GameHud extends StatelessWidget {
               ],
             ),
             if (incoming)
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text(
-                  'SPEARS INCOMING',
-                  style: TextStyle(
-                    color: Color(0xFFFFB347),
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 2,
-                    fontSize: 11,
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Semantics(
+                  liveRegion: true,
+                  label: 'Warning: spears incoming',
+                  child: const ExcludeSemantics(
+                    child: Text(
+                      'SPEARS INCOMING',
+                      style: TextStyle(
+                        color: Color(0xFFFFB347),
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2,
+                        fontSize: 11,
+                      ),
+                    ),
                   ),
                 ),
               ),
             if (snapshot.section.wave.enabled)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  'WAVE ${snapshot.section.wave.iterations}  •  '
-                  'ENEMIES ${snapshot.section.wave.activeEnemies}/'
-                  '${snapshot.section.wave.maxEnemies}',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                    letterSpacing: 1.2,
+                child: Semantics(
+                  liveRegion: true,
+                  label:
+                      'Wave ${snapshot.section.wave.iterations}, '
+                      '${snapshot.section.wave.activeEnemies} of '
+                      '${snapshot.section.wave.maxEnemies} enemies active',
+                  child: ExcludeSemantics(
+                    child: Text(
+                      'WAVE ${snapshot.section.wave.iterations}  •  '
+                      'ENEMIES ${snapshot.section.wave.activeEnemies}/'
+                      '${snapshot.section.wave.maxEnemies}',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
                   ),
                 ),
               ),
             if (snapshot.section.gate.near)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  snapshot.section.gate.paid
-                      ? 'GATE OPEN — REACH THE EXIT'
+                child: Semantics(
+                  liveRegion: true,
+                  label: snapshot.section.gate.paid
+                      ? 'Gate open. Reach the exit.'
                       : snapshot.section.gate.canPay
-                      ? 'NEXT SECTION [${snapshot.section.gate.cost} COIN]'
-                      : 'NEED ${snapshot.section.gate.cost} COIN FOR THE GATE',
-                  style: TextStyle(
-                    color: snapshot.section.gate.canPay
-                        ? const Color(0xFFFFD166)
-                        : const Color(0xFFFF8A80),
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                    fontSize: 11,
+                      ? 'Next section, ${snapshot.section.gate.cost} coin.'
+                      : 'Need ${snapshot.section.gate.cost} coin for the gate.',
+                  child: ExcludeSemantics(
+                    child: Text(
+                      snapshot.section.gate.paid
+                          ? 'GATE OPEN — REACH THE EXIT'
+                          : snapshot.section.gate.canPay
+                          ? 'NEXT SECTION [${snapshot.section.gate.cost} COIN]'
+                          : 'NEED ${snapshot.section.gate.cost} COIN FOR THE GATE',
+                      style: TextStyle(
+                        color: snapshot.section.gate.canPay
+                            ? const Color(0xFFFFD166)
+                            : const Color(0xFFFF8A80),
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        fontSize: 11,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -705,14 +771,18 @@ class _GameHud extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 7,
-                            backgroundColor: Colors.white24,
-                            valueColor: const AlwaysStoppedAnimation(
-                              Color(0xFF9BE7D4),
+                        Semantics(
+                          label:
+                              'Cleansing ${(progress * 100).round()} percent',
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 7,
+                              backgroundColor: Colors.white24,
+                              valueColor: const AlwaysStoppedAnimation(
+                                Color(0xFF9BE7D4),
+                              ),
                             ),
                           ),
                         ),
@@ -720,13 +790,18 @@ class _GameHud extends StatelessWidget {
                     ),
                   )
                 else if (hud.canCleanse)
-                  const Text(
-                    'CLEANSE [F]',
-                    style: TextStyle(
-                      color: Color(0xFF9BE7D4),
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.4,
-                      fontSize: 14,
+                  Semantics(
+                    label: 'Cleanse available',
+                    child: const ExcludeSemantics(
+                      child: Text(
+                        'CLEANSE [F]',
+                        style: TextStyle(
+                          color: Color(0xFF9BE7D4),
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.4,
+                          fontSize: 14,
+                        ),
+                      ),
                     ),
                   ),
               ],

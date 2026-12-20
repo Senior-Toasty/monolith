@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 6 implemented and CI-verified; device acceptance pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 7 implemented and locally validated; release CI and device acceptance pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, settings-persistence, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -154,7 +154,7 @@ Use a fixed seed and a scripted input timeline. Do not use wall-clock sleeps.
 ### 4.2 Widget tests
 
 - Title screen: Play navigates; Settings opens; no fake buttons.
-- Settings: volume sliders, reduced motion, control scale; changes apply and persist.
+- Settings: master/music/effects volume, mute, theme, text scale, reduce motion, high contrast, haptics and control opacity; changes apply and persist.
 - Pause: back gesture/button opens; Resume returns; Exit confirms.
 - Game over: overlay appears; restart (if approved) resets the run.
 - HUD: health hearts, dash charges, currency, cleanse prompt, shop prompt.
@@ -251,7 +251,21 @@ CI reruns `tools/extract_game_assets.py`, fails if `app/assets/game/` drifts, an
 - `test/game_page_test.dart`: audio-focus loss pauses the simulation and clears keep-awake; the first back gesture pauses and the second opens the leave confirmation.
 - The Kotlin platform channel is compiled by the Android debug APK job. Its runtime behaviour still needs a device or KVM runner.
 
-The full local result is **15 boundary tests** (6 core + 9 gameplay). Flutter reports **65 passed, 0 failed, 2 skipped** without the host library and **80 passed, 0 failed** with it; the two skips are the boundary files when `MONOLITH_CORE_LIB` is unset. Rust reports **85 passed**.
+### 5.9 Settings, accessibility and persistence (Phase 7, implemented)
+
+- `test/app_settings_test.dart`:
+  - defaults and clamps for text scale, master/music/effects volume and control opacity;
+  - JSON round-trip for every preference;
+  - legacy per-key migration;
+  - corrupt JSON and unsupported schema rejection;
+  - restart restoration through a new store instance;
+  - save-failure surfacing and serialised write ordering.
+- `test/settings_page_test.dart`: theme, text size, reduce motion, high contrast, master/music/effects volume, mute, haptics and control opacity update the controller and store; accessible slider labels; narrow 320 × 640 and wide 1200 × 800 layouts.
+- `test/presentation_audio_test.dart`: settings changes reach the real `GameAudio` interface immediately; reduce motion reaches `GameView`; control opacity reaches the rendered touch controls.
+- `test/home_page_test.dart`: app-wide text scale, disable-animations and high-contrast theme application.
+- `test/game_page_test.dart`: dash touch target is at least 48 px; HUD health, currency and dash semantics are present.
+
+The full local result is **15 boundary tests** (6 core + 9 gameplay). Flutter reports **77 passed, 0 failed, 2 skipped** without the host library and **92 passed, 0 failed** with it; the two skips are the boundary files when `MONOLITH_CORE_LIB` is unset. Rust reports **85 passed**.
 
 ## 6. Android builds and integration tests
 
@@ -453,5 +467,21 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 - Android runtime test: not run; no KVM or physical device in this sandbox.
 - Profile-mode performance: not measured.
 - The Phase 3 CI and release runs are recorded in `PROGRESS.md` after they complete.
+
+### 13.7 Phase 7
+
+- `cargo fmt --all -- --check`: pass.
+- `cargo clippy --workspace --all-targets --all-features -- -D warnings`: pass.
+- `cargo test --workspace --all-features`: **85 passed, 0 failed**.
+- `dart format --output=none --set-exit-if-changed lib test integration_test`: pass.
+- `flutter analyze`: no issues.
+- `flutter test` without the host library: **77 passed, 0 failed, 2 skipped**.
+- `flutter test` with `MONOLITH_CORE_LIB`: **92 passed, 0 failed**.
+- `tool/test_integration.sh`: **15 passed** (6 core + 9 gameplay).
+- `python3 tools/validate_original_project.py`: `VALIDATION OK`.
+- `python3 tools/extract_game_assets.py` + `git diff --exit-code -- app/assets/game`: no drift.
+- `flutter build apk --debug`: pass; `tool/verify_apk.sh debug`: pass; version `0.6.0`, code `6000`; SHA-256 `0cc9b26cbb9496470a393939e06532b91e7065b518d9fb8a6b08e5163fdf9fb3`.
+- `flutter build apk --release --build-name=0.6.0 --build-number=6000`: pass; `tool/verify_apk.sh release`: pass; local debug-signed SHA-256 `e49618ff68683aadd5032c1dd60daa9a59d46a7a6b1250b65d80900220034ac2`.
+- Release CI, signature/checksum verification and Android runtime acceptance: pending.
 
 Do not claim a check passed unless it is listed above with its actual result.

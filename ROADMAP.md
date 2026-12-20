@@ -536,13 +536,15 @@ Make the game feel native and playable on Android: touch controls, gamepad, life
 
 ## Phase 7 — Settings, accessibility and persistence
 
+**Status: Implemented and locally validated; mandatory release CI pending.**
+
 ### Scope and objectives
 Add settings persistence and accessibility without adding gameplay progression.
 
-### Systems being implemented
-- Settings: master/music/SFX volume, control scale/opacity, reduced motion/shake, input preference.
-- Persistence with schema versioning and corrupt-data recovery.
-- Accessibility: readable HUD scaling, reduced motion, optional high-contrast prompts.
+### Systems implemented
+- Settings: master/music/SFX volume, mute, theme, text scale, high contrast, reduced motion, haptics and touch-control opacity.
+- Schema-versioned JSON persistence, legacy per-key migration, corrupt-data recovery and serialised writes.
+- Accessibility: system/app text scaling, reduce motion, high-contrast theme, semantic slider labels and live-region HUD warnings.
 - No run save, no meta-progression.
 
 ### Dependencies
@@ -558,6 +560,13 @@ Add settings persistence and accessibility without adding gameplay progression.
 - Settings persist across app restarts.
 - Defaults match the original experience.
 - No gameplay save or meta-progression exists.
+
+### Current verification
+- Rust: 85 tests pass; fmt and Clippy with warnings denied pass.
+- Flutter: 92 tests pass with the host boundary; 77 pass with 2 skipped without it; analysis clean.
+- Boundary: 15 tests pass; asset validation and drift check pass.
+- Android debug and release APKs build and verify locally at `0.6.0` / `6000`.
+- Mandatory release CI, signature/checksum verification and device acceptance remain pending.
 - Accessibility options do not alter gameplay rules.
 
 ### Risks
@@ -572,7 +581,7 @@ Add settings persistence and accessibility without adding gameplay progression.
 
 ## Phase 8 — Release engineering
 
-Status: **Partially complete.** Signed release `v0.1.0` is published from commit `12b5cb3` with an APK and SHA-256 checksum. Clean-device install/update smoke tests, an AAB/Play path and release QA remain.
+**Status: Pending Phase 7 release CI.** Signed release `v0.1.0` was published from commit `12b5cb3` with an APK and SHA-256 checksum; `v0.3.0` is the latest published gameplay release. Clean-device install/update smoke tests, an AAB/Play path and release QA remain.
 
 ### Scope and objectives
 Produce a signed, verified release APK through GitHub Actions and publish it as a GitHub Release.
@@ -615,6 +624,8 @@ Produce a signed, verified release APK through GitHub Actions and publish it as 
 ---
 
 ## Phase 9 — QA and gameplay regression
+
+**Status: Pending Phase 8.**
 
 ### Scope and objectives
 Validate the complete port against the original and against the acceptance criteria. Fix defects without adding features.

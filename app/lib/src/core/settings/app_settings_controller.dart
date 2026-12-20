@@ -13,6 +13,7 @@ class AppSettingsController extends ChangeNotifier {
   final SettingsStore _store;
   AppSettings _settings;
   String? _persistenceError;
+  Future<void> _saveQueue = Future<void>.value();
 
   AppSettings get settings => _settings;
 
@@ -28,6 +29,14 @@ class AppSettingsController extends ChangeNotifier {
 
   Future<void> setReduceMotion(bool value) {
     return _update(_settings.copyWith(reduceMotion: value));
+  }
+
+  Future<void> setHighContrast(bool value) {
+    return _update(_settings.copyWith(highContrast: value));
+  }
+
+  Future<void> setMasterVolume(double value) {
+    return _update(_settings.copyWith(masterVolume: value));
   }
 
   Future<void> setMusicVolume(double value) {
@@ -46,6 +55,10 @@ class AppSettingsController extends ChangeNotifier {
     return _update(_settings.copyWith(hapticsEnabled: value));
   }
 
+  Future<void> setControlOpacity(double value) {
+    return _update(_settings.copyWith(controlOpacity: value));
+  }
+
   Future<void> reset() {
     return _update(AppSettings.defaults);
   }
@@ -59,8 +72,10 @@ class AppSettingsController extends ChangeNotifier {
     _persistenceError = null;
     notifyListeners();
 
+    final save = _saveQueue.then((_) => _store.save(next));
+    _saveQueue = save.catchError((Object _) {});
     try {
-      await _store.save(next);
+      await save;
     } catch (error) {
       _persistenceError =
           'Settings changed for this session but could not be '

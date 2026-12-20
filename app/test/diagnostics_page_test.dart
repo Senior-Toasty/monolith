@@ -7,7 +7,7 @@ import 'support/fake_game_core.dart';
 
 Widget _host(FakeGameCoreService core) {
   return MaterialApp(
-    theme: AppTheme.dark,
+    theme: AppTheme.dark(),
     home: DiagnosticsPage(core: core),
   );
 }

@@ -618,13 +618,13 @@ Implemented:
 - `playSfx()` maps four `GameEventKind`s: `SwordPickup` → `unsheath`, `SwordSwing` → `woosh`, `SwordHit` → `sword_hit_3`, `CleanseCompleted` → `monolith done`.
 - The swing uses the original pitch range (`pitchMin`/`pitchMax`) from the stream's random pitch settings.
 - Decibels become linear volume with `10^(dB/20)`; `-60 dB` is treated as silence.
-- `setVolumes()` receives music/effects values from settings; `setMuted()` silences both.
+- `setVolumes()` receives master/music/effects values from settings; master scales both channels, and `setMuted()` silences both.
 - `pause()`/`resume()` set the pause flag on every stem handle. `GamePage` calls them from the pause menu and app lifecycle.
 - `dispose()` stops handles and disposes every source.
 
 Not implemented:
-- A master volume control. The original has no master bus.
 - An explicit 10–20 ms volume ramp; SoLoud volume changes are applied directly.
+- A separate master audio bus. The master setting multiplies the existing per-stem and SFX gains; it is an additive Android control, not an original Godot bus.
 - Explicit Android audio focus is implemented by `MainActivity` and `AndroidGamePlatform`; focus loss pauses, focus gain does not auto-resume. Device verification is pending.
 - SFX for events without an original sound. Coin, dash, damage, gate, shop and UI events stay silent.
 
@@ -708,15 +708,21 @@ app/android/
 
 The original has no save system. Do not add a run save or meta-progression.
 
-Add only settings persistence:
-- Master/music/SFX volume.
-- Control layout/scale/opacity (if configurable).
-- Reduced motion / screen shake toggle (accessibility).
-- Input device preference (optional).
+Phase 7 persists presentation and configuration settings only:
+- Theme, text scale, high contrast and reduce motion.
+- Master/music/SFX volume, mute and haptics.
+- Touch-control opacity.
 
-Storage: `shared_preferences` (small, standard) or a JSON file via `path_provider`. Prefer `shared_preferences` for a small settings map. Version the schema; migrate defaults on read; never crash on corrupt settings.
+Storage is one schema-versioned JSON string in `shared_preferences` under `settings.json`:
+- Every write includes `schema: 2`.
+- Loading prefers the JSON record; when it is absent, legacy per-key values are migrated.
+- Corrupt JSON, non-object JSON and schemas newer than the build throw `FormatException`; `AppBootstrap` catches that and starts with defaults plus a visible warning.
+- Individual fields are type-checked and clamped. Unknown theme names fall back to `system`.
+- Writes are serialised through a queue so rapid slider updates cannot complete out of order.
+- The controller updates the in-memory value first, then persists asynchronously; storage never blocks the game loop.
+- A failed write leaves the session value in place and surfaces a warning; it does not crash gameplay.
 
-Run state stays in Rust memory and resets on app restart, matching the original.
+Run state stays in Rust memory and resets on app restart, matching the original. There is no checkpoint, run save or permanent progression.
 
 ## 12. Asset pipeline
 
@@ -790,9 +796,9 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-012 | Do not ship unused fonts/audio | Ship everything | Licensing and size | Accepted |
 
 | ADR-013 | Use the official `material_ui` package on Flutter 3.50 | `package:flutter/material.dart` | The Flutter 3.50 toolchain deprecates the old Material import; `material_ui` is the current official package | Accepted |
-| ADR-014 | Use `shared_preferences` for settings only | File storage; database | Small, standard, sufficient for three presentation preferences; no run save | Accepted |
+| ADR-014 | Use `shared_preferences` for settings only | File storage; database | Small, standard, sufficient for presentation preferences; no run save | Accepted |
 | ADR-015 | Use synchronous FRB calls for `core_info`, `echo`, `self_test` and `GameCore::advance` | Async for everything | These calls are short; sync avoids event-loop latency and keeps the fixed-step probe simple | Accepted |
-| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.5.0+5000` for the local Phase 6 build | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
+| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.6.0+6000` for Phase 7 | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
 | ADR-017 | Verify APK ABIs, package, label and version in CI | Trust the build | Catches missing Rust libraries, wrong labels and version drift before upload | Accepted |
 | ADR-018 | Run the Android emulator integration test on pushes and manual runs, not pull requests | Run on every PR | Keeps PR feedback fast while still proving native loading on `main` | Accepted |
 | ADR-019 | Keep gameplay out of the Phase 1A UI | Fake gameplay screen | No placeholders; the foundation must be honest about what exists | Accepted |
@@ -805,6 +811,9 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-026 | Use a small `MethodChannel` for Android audio focus and keep-awake | Add `audio_session`/`wakelock` packages | Two platform operations do not justify two dependencies; the native code is small and needs no permission | Accepted; device verification pending |
 | ADR-027 | Haptics only on dash, sword hit and player hurt | Vibrate on every event | These are the original feedback moments; more haptics would be invented feedback | Accepted |
 | ADR-028 | Audio-focus loss pauses and never auto-resumes | Duck and resume automatically | The project rule is to show pause on resume and require user action; pausing avoids surprise gameplay | Accepted |
+| ADR-029 | Persist settings as one schema-versioned JSON value with legacy migration | Keep individual preference keys | Gives one atomic record, explicit versioning and a place to recover from corrupt data; legacy values still migrate | Accepted |
+| ADR-030 | Master volume multiplies music and SFX gains | Add a new audio bus; omit master | The original has no master bus, but Android users expect one; multiplying existing gains is simple, reversible and does not change the audio mix | Accepted |
+| ADR-031 | High contrast changes the Material colour scheme; control opacity changes rendered touch controls | Add an overlay filter; add decorative toggles | Both settings have a direct, testable effect without replacing the original art or creating a second theme system | Accepted |
 
 ## 16. Known risks and unresolved decisions
 
@@ -1059,3 +1068,33 @@ Back is handled by `PopScope(canPop: false)`: the first back pauses, and a back 
 - The section fade is 0.35 s and does not tween mood colours.
 - Background placement maps the original 640 × 360 design to the current view height and centres the design width.
 - Only four SFX are played; the rest of the event stream is silent.
+
+## 21. Phase 7 implementation details
+
+### 21.1 Settings flow
+
+`AppSettings` is the single typed settings model. `AppSettingsController` owns the current value, updates it synchronously, notifies listeners and then enqueues a save. The queue is a chained `Future`, so the last update is the last write even when several sliders move quickly. A save failure is stored in `persistenceError`; the session value stays applied and the UI can report the failure.
+
+`SharedPreferencesSettingsStore` reads and writes one JSON object under `settings.json`. Schema `2` is current. If the JSON key is absent, it reads the legacy individual keys. If the JSON is malformed or from a newer schema, it throws `FormatException`; `AppBootstrap` catches it, uses defaults and exposes `settingsWarning`. Field-level corruption is handled inside `AppSettings.fromJson` with defaults and clamping.
+
+### 21.2 Application
+
+`MonolithApp` combines the Android system text scale with `AppSettings.textScale`, and combines the system `disableAnimations` flag with `AppSettings.reduceMotion`. The theme is built by `AppTheme.light`/`AppTheme.dark` with `highContrast` selecting `contrastLevel: 1.0`. The settings route and the game route read the same controller, so a change made in Settings is already applied when the game is opened and updates immediately when the game is in the background route.
+
+`GamePage` registers one listener for audio, motion and control opacity. It applies master/music/SFX volumes and mute to `GameAudio`, passes reduce motion to `GameView`, and multiplies the touch-control opacity by the setting. The setting is not copied into a second state store.
+
+### 21.3 Accessibility
+
+- Text: app text scale multiplies the system scale. Layouts use scrolling and wrapping; settings was checked at 320 × 640 and 1200 × 800.
+- Motion: the app toggle and the Android disable-animations flag both suppress camera shake. Gameplay timers are unchanged.
+- Contrast: the high-contrast theme raises Material colour contrast; it does not recolour the original pixel art.
+- Semantics: every settings slider has a container label; HUD health, currency, dash charges and cleanse progress have labels; spear, wave and gate warnings are live regions.
+- Touch targets: the dash button is at least 48 × 48 logical pixels; the joystick, attack and contextual buttons keep their existing large targets.
+- Audio: master, music and effects are separate; the mute switch disables both channels. Values are shown as percentages.
+
+### 21.4 Deliberate scope limits
+
+- No settings for control remapping or layout; the touch layout remains fixed and only opacity is configurable.
+- No run save, checkpoint or meta-progression.
+- No new audio bus or per-stem settings; master multiplies the existing gains.
+- No new art, font or sound asset was added for settings.

@@ -2,13 +2,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monolith/src/audio/game_audio.dart';
+import 'package:monolith/src/core/settings/app_settings.dart';
+import 'package:monolith/src/core/settings/app_settings_controller.dart';
 import 'package:monolith/src/features/game/game_page.dart';
 import 'package:monolith/src/game/audio_assets.dart';
 import 'package:monolith/src/game/game_assets.dart';
+import 'package:monolith/src/game/game_view.dart';
 import 'package:monolith/src/game/presentation_assets.dart';
 import 'package:monolith/src/rust/api/core.dart';
 
 import 'support/fake_game_core.dart';
+import 'support/in_memory_settings_store.dart';
 
 class FakeGameAudio implements GameAudio {
   final List<String> cues = [];
@@ -16,6 +20,7 @@ class FakeGameAudio implements GameAudio {
   bool paused = false;
   bool started = false;
   bool muted = false;
+  double masterVolume = 1;
   double musicVolume = 1;
   double sfxVolume = 1;
   bool disposed = false;
@@ -38,7 +43,12 @@ class FakeGameAudio implements GameAudio {
   Future<void> setMuted(bool value) async => muted = value;
 
   @override
-  Future<void> setVolumes({required double music, required double sfx}) async {
+  Future<void> setVolumes({
+    required double master,
+    required double music,
+    required double sfx,
+  }) async {
+    masterVolume = master;
     musicVolume = music;
     sfxVolume = sfx;
   }
@@ -188,5 +198,67 @@ void main() {
     await tester.tap(find.text('Resume'));
     await tester.pump();
     expect(audio.paused, isFalse);
+  });
+
+  testWidgets('settings apply immediately to audio, motion and controls', (
+    tester,
+  ) async {
+    final core = FakeGameCoreService()..sectionOverride = _section();
+    final audio = FakeGameAudio();
+    final settings = AppSettingsController(
+      InMemorySettingsStore(),
+      initialSettings: AppSettings.defaults,
+    );
+    addTearDown(settings.dispose);
+    const room = RoomDefinition(
+      name: 'test',
+      spawnX: 10,
+      spawnY: 20,
+      tiles: [RoomTile(x: 0, y: 0)],
+      dashPickups: [],
+      sword: SwordDefinition(x: 10, y: 20, pickupRadius: 5),
+      shrines: [],
+      shrineInteraction: ShrineInteraction(offsetX: 0, offsetY: 15, radius: 27),
+      enemies: [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          core: core,
+          assets: GameAssets.empty(room: room),
+          audio: audio,
+          settings: settings,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    expect(audio.masterVolume, 1);
+    expect(audio.musicVolume, 1);
+    expect(audio.sfxVolume, 1);
+
+    await settings.setMasterVolume(0.5);
+    await settings.setMusicVolume(0.4);
+    await settings.setSfxVolume(0.3);
+    await settings.setAudioMuted(true);
+    await tester.pump();
+
+    expect(audio.masterVolume, 0.5);
+    expect(audio.musicVolume, 0.4);
+    expect(audio.sfxVolume, 0.3);
+    expect(audio.muted, isTrue);
+
+    await settings.setReduceMotion(true);
+    await settings.setControlOpacity(0.55);
+    await tester.pump();
+
+    final view = tester.widget<GameView>(find.byType(GameView));
+    expect(view.reduceMotion, isTrue);
+    final opacity = tester.widget<Opacity>(
+      find.byKey(const ValueKey('game.controlOpacity')),
+    );
+    expect(opacity.opacity, 0.55);
   });
 }

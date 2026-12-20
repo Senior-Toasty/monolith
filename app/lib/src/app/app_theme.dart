@@ -5,14 +5,19 @@ class AppTheme {
 
   static const Color _seed = Color(0xFFC2A15A);
 
-  static ThemeData get dark => _build(Brightness.dark);
+  static ThemeData dark({bool highContrast = false}) {
+    return _build(Brightness.dark, highContrast: highContrast);
+  }
 
-  static ThemeData get light => _build(Brightness.light);
+  static ThemeData light({bool highContrast = false}) {
+    return _build(Brightness.light, highContrast: highContrast);
+  }
 
-  static ThemeData _build(Brightness brightness) {
+  static ThemeData _build(Brightness brightness, {required bool highContrast}) {
     final scheme = ColorScheme.fromSeed(
       seedColor: _seed,
       brightness: brightness,
+      contrastLevel: highContrast ? 1.0 : 0.0,
     );
     final isDark = brightness == Brightness.dark;
 

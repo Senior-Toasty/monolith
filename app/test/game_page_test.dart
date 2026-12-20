@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monolith/src/features/game/game_page.dart';
 import 'package:monolith/src/game/game_assets.dart';
+import 'package:monolith/src/game/virtual_controls.dart';
 import 'package:monolith/src/platform/game_platform.dart';
 import 'package:monolith/src/rust/api/core.dart';
 
@@ -60,6 +61,14 @@ void main() {
     expect(find.text('MONOLITH'), findsOneWidget);
     expect(find.text('DASH'), findsOneWidget);
     expect(core.room, same(room));
+    expect(
+      tester.getSize(find.byType(DashButton)).width,
+      greaterThanOrEqualTo(48),
+    );
+    expect(
+      tester.getSize(find.byType(DashButton)).height,
+      greaterThanOrEqualTo(48),
+    );
 
     await tester.tap(find.byTooltip('Pause'));
     await tester.pump();
@@ -207,6 +216,14 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is Semantics && widget.properties.label == 'Currency 0',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.label == 'Dash charges 0 of 0',
       ),
       findsOneWidget,
     );

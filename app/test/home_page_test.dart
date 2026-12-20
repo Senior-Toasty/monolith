@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monolith/src/app/app_theme.dart';
 import 'package:monolith/src/app/monolith_app.dart';
 
 import 'support/test_bootstrap.dart';
@@ -35,6 +36,29 @@ void main() {
 
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Appearance'), findsOneWidget);
+  });
+
+  testWidgets('settings apply text scale, motion and contrast app-wide', (
+    tester,
+  ) async {
+    final bootstrap = createTestBootstrap();
+    await tester.pumpWidget(MonolithApp(bootstrap: bootstrap));
+    await tester.pumpAndSettle();
+
+    await bootstrap.settings.setTextScale(1.2);
+    await bootstrap.settings.setReduceMotion(true);
+    await bootstrap.settings.setHighContrast(true);
+    await tester.pumpAndSettle();
+
+    final context = tester.element(find.text('Play'));
+    final media = MediaQuery.of(context);
+    expect(media.textScaler.scale(10), closeTo(12, 0.01));
+    expect(media.disableAnimations, isTrue);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(
+      app.theme!.colorScheme.onSurface,
+      AppTheme.light(highContrast: true).colorScheme.onSurface,
+    );
   });
 
   testWidgets('home displays a settings-storage warning', (tester) async {

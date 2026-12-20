@@ -23,15 +23,17 @@ class MonolithApp extends StatelessWidget {
         return MaterialApp(
           title: 'Monolith',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
+          theme: AppTheme.light(highContrast: settings.highContrast),
+          darkTheme: AppTheme.dark(highContrast: settings.highContrast),
           themeMode: _themeMode(settings.themePreference),
           builder: (context, child) {
             final media = MediaQuery.of(context);
+            final systemScale = media.textScaler.scale(1.0);
             return MediaQuery(
               data: media.copyWith(
-                textScaler: TextScaler.linear(settings.textScale),
-                disableAnimations: settings.reduceMotion,
+                textScaler: TextScaler.linear(systemScale * settings.textScale),
+                disableAnimations:
+                    settings.reduceMotion || media.disableAnimations,
               ),
               child: child ?? const SizedBox.shrink(),
             );

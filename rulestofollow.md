@@ -68,7 +68,7 @@ If the user asks for new content, treat it as a new feature with its own scope a
 - Do not add an ECS, a second game loop, a second physics engine or a second state store without an ADR and measured justification.
 - Do not embed Godot or ship the original engine.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
-- `shared_preferences` stores presentation and audio settings only (theme, text scale, reduce motion, music volume, effects volume, mute). It must not become a run save or gameplay state store.
+- `shared_preferences` stores presentation and audio settings only (theme, text scale, reduce motion, high contrast, master/music/effects volume, mute, haptics, control opacity). It must not become a run save or gameplay state store. The settings record is schema-versioned and corrupt data must fall back safely.
 - The home screen may present the current playable slice, but must not present it as a complete game.
 
 ## 6. Determinism and timing
@@ -93,6 +93,7 @@ If the user asks for new content, treat it as a new feature with its own scope a
 - Android debug builds are produced in CI, and `tool/verify_apk.sh` checks ABIs, package, label and version.
 - Android native loading is verified on an emulator or a physical device before a phase is accepted.
 - Release builds are signed, verified and smoke-tested.
+- Every phase ends with a successful GitHub Actions release workflow, verified APK signature and checksum, and a published release. A debug build or ordinary CI run is not a substitute.
 - Asset manifests are validated against the original.
 - Performance and memory targets are measured before release.
 - A phase is not complete while any required test fails.
@@ -166,8 +167,8 @@ Full matrix: `docs/TESTING.md`.
 - Verify APK ABIs, package, label and version before upload.
 - Run the Android native-core integration test on pushes or a physical device.
 - Release only from tags that match the app version.
-- Verify the release APK signature before publishing.
-- Publish release assets through GitHub Releases.
+- Verify the release APK signature and published SHA-256 checksum before calling a phase complete.
+- Publish release assets through GitHub Releases and record the workflow run URL, release URL, checksum and commit in the phase documentation.
 - Never commit signing material.
 - Keep workflows maintainable: conditional jobs, caches, concurrency, timeouts.
 

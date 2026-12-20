@@ -2,15 +2,15 @@
 
 ## Current starting point
 
-**Phase 4 implementation is complete, CI-verified and published as `v0.3.0`; Android device acceptance remains, then resume at Phase 5.** Phases 0, 1A, 1B, 2, 3 and 4 are recorded as completed implementation phases in the current repository documentation. Do not rerun or overwrite them unless a later phase discovers a concrete regression or missing prerequisite.
+**Phase 7 is implemented and locally validated; mandatory release CI is the current gate. Phases 0 through 6 are recorded as completed implementation phases, with Android device acceptance still pending.** Do not rerun or overwrite completed work unless a later phase discovers a concrete regression or missing prerequisite.
 
 Read this file and the current phase prompt before starting work.
 
 ## Execution order
 
-1. Phase 5 — Presentation and audio
-2. Phase 6 — Android UX and platform
-3. Phase 7 — Settings, accessibility, and persistence
+1. Phase 5 — Presentation and audio — complete
+2. Phase 6 — Android UX and platform — complete and CI-verified
+3. Phase 7 — Settings, accessibility, and persistence — implemented; release CI pending
 4. Phase 8 — Release engineering
 5. Phase 9 — QA and gameplay regression
 
@@ -30,8 +30,9 @@ Historical prompt records for Phases 0–3 are retained in this directory for tr
 - Run formatting, linting, unit tests, boundary tests, asset validation, and Android builds relevant to the change.
 - Fix failures at their root cause. Never suppress a test or report a check as passed unless it actually ran and passed.
 - Commit in logical, descriptive commits. Push to main only after local validation succeeds. Never force-push or rewrite history.
+- **Mandatory release CI policy (Phase 7 onward):** every phase ends with a successful GitHub Actions release workflow, a signed and verified APK, a published GitHub Release, and a checksum verified against the `.sha256` asset. A debug build or ordinary CI run is not a substitute. Record the workflow run URL, release URL, checksum and commit. Never fabricate workflow results. If release CI is blocked externally, document the blocker and stop before marking the phase complete.
 - Never commit signing keys, credentials, Base64 secrets, or generated secrets.
-- Update HANDOFF.md, PROGRESS.md, ROADMAP.md, and ARCHITECTURE.md as appropriate after each phase. Update testing and CI documentation when their procedures change.
+- Update HANDOFF.md, PROGRESS.md, ROADMAP.md, ARCHITECTURE.md, README.md, docs/TESTING.md, docs/CI_CD.md and this file as appropriate after each phase.
 - Preserve a clean, reproducible repository state at every phase boundary.
 
 ## Phase transition protocol
@@ -42,7 +43,7 @@ After completing a phase:
 1. Write a concise completion report in HANDOFF.md.
 2. Update the phase status and evidence in PROGRESS.md and ROADMAP.md.
 3. Commit and push the validated changes.
-4. Verify the pushed commit and relevant GitHub Actions runs.
+4. Verify the pushed commit, the release workflow, the published release assets and the APK checksum.
 5. Begin the next numbered phase automatically.
 
 Do not wait for user confirmation between phases when all criteria pass.
@@ -60,4 +61,4 @@ When blocked:
 
 ## Starting instruction
 
-Phase 4 is implemented; read HANDOFF.md and PROGRESS.md for its evidence and remaining CI/device checks. The next implementation phase is Phase 5 (presentation and audio), followed by Phase 6, Phase 7, Phase 8, and Phase 9 in order.
+Phase 7 is implemented; read HANDOFF.md and PROGRESS.md for its evidence and the remaining release/device checks. Run the mandatory release workflow for `v0.6.0`, verify the signature and checksum, then begin Phase 8 (release engineering), followed by Phase 9 (QA and gameplay regression).

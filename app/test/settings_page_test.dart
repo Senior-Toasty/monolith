@@ -9,7 +9,7 @@ import 'support/in_memory_settings_store.dart';
 
 Widget _host(AppSettingsController controller) {
   return MaterialApp(
-    theme: AppTheme.dark,
+    theme: AppTheme.dark(),
     home: SettingsPage(controller: controller),
   );
 }
@@ -82,8 +82,13 @@ void main() {
     await tester.pumpWidget(_host(controller));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.byType(Slider).at(1));
-    await tester.drag(find.byType(Slider).at(1), const Offset(-80, 0));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('settings.musicVolume')),
+    );
+    await tester.drag(
+      find.byKey(const ValueKey('settings.musicVolume')),
+      const Offset(-80, 0),
+    );
     await tester.pumpAndSettle();
     expect(controller.settings.musicVolume, lessThan(1.0));
     expect(store.settings.musicVolume, controller.settings.musicVolume);
@@ -94,6 +99,107 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.settings.audioMuted, isTrue);
     expect(store.settings.audioMuted, isTrue);
+  });
+
+  testWidgets('master volume updates and persists', (tester) async {
+    final store = InMemorySettingsStore();
+    final controller = AppSettingsController(
+      store,
+      initialSettings: AppSettings.defaults,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(_host(controller));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('settings.masterVolume')),
+    );
+    await tester.drag(
+      find.byKey(const ValueKey('settings.masterVolume')),
+      const Offset(-100, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(controller.settings.masterVolume, lessThan(1.0));
+    expect(store.settings.masterVolume, controller.settings.masterVolume);
+  });
+
+  testWidgets('high contrast and control opacity update and persist', (
+    tester,
+  ) async {
+    final store = InMemorySettingsStore();
+    final controller = AppSettingsController(
+      store,
+      initialSettings: AppSettings.defaults,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(_host(controller));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('High contrast'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('High contrast'));
+    await tester.pumpAndSettle();
+    expect(controller.settings.highContrast, isTrue);
+    expect(store.settings.highContrast, isTrue);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('settings.controlOpacity')),
+    );
+    await tester.drag(
+      find.byKey(const ValueKey('settings.controlOpacity')),
+      const Offset(-100, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.settings.controlOpacity, lessThan(1.0));
+    expect(store.settings.controlOpacity, controller.settings.controlOpacity);
+  });
+
+  testWidgets('settings controls expose accessible labels', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final store = InMemorySettingsStore();
+    final controller = AppSettingsController(
+      store,
+      initialSettings: AppSettings.defaults,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(_host(controller));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Master volume'), findsOneWidget);
+    expect(find.bySemanticsLabel('Music volume'), findsOneWidget);
+    expect(find.bySemanticsLabel('Effects volume'), findsOneWidget);
+    expect(find.bySemanticsLabel('Text size'), findsOneWidget);
+    expect(find.bySemanticsLabel('Control opacity'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('settings page lays out on narrow and wide displays', (
+    tester,
+  ) async {
+    final store = InMemorySettingsStore();
+    final controller = AppSettingsController(
+      store,
+      initialSettings: AppSettings.defaults,
+    );
+    addTearDown(controller.dispose);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    await tester.pumpWidget(_host(controller));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    tester.view.physicalSize = const Size(1200, 800);
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('haptics switch updates and persists', (tester) async {

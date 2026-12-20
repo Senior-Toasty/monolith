@@ -1,10 +1,93 @@
-# HANDOFF — Monolith Phase 6
+# HANDOFF — Monolith Phase 7
+
+Date: 2026-12-20
+Phase: 7 — Settings, accessibility and persistence
+Status: Implemented and locally validated. Release CI is the remaining gate. Rust, Dart, widget, real boundary, asset validation, debug and release APK builds pass locally.
+
+## Phase 7 record
+
+### 1. What was done
+
+- Centralised every presentation preference in `AppSettings`: theme, text scale, reduce motion, high contrast, master/music/SFX volume, mute, haptics and touch-control opacity.
+- Added a master gain that scales both music and effects. The original Godot project had no volume UI or persistence; this is an additive Android requirement, documented as a new feature rather than original behaviour.
+- Added a high-contrast theme option using `ColorScheme.fromSeed(contrastLevel: 1.0)`.
+- Added a control-opacity preference for the touch controls, from 45% to 100%; it changes the actual rendered controls, not a decorative label.
+- Combined the Android system text scale with the app text scale, and respected the system `disableAnimations` flag in addition to the app reduce-motion preference.
+- Added semantic labels and percentage formatters to every settings slider; added live-region labels for HUD warnings (spears, waves, gates) and labels for health, currency, dash charges and cleansing progress.
+- Replaced the per-key settings writes with a schema-versioned JSON record in `shared_preferences`:
+  - `schema` is stored with every write;
+  - legacy per-key values are migrated on first load;
+  - corrupt JSON and unsupported schemas throw a typed `FormatException`, which the bootstrap converts into defaults plus a user-visible warning;
+  - invalid individual fields fall back to defaults and are clamped;
+  - writes are serialised through a queue so rapid slider changes cannot reorder the final value.
+- Kept the existing Haptics setting and its dash/hit/hurt mapping.
+- Bumped the build to `0.6.0+6000`.
+- Updated the home screen copy and all Phase 7 documentation.
+
+### 2. Persistence scope
+
+The original Godot project has no `ConfigFile`, `user://` write, `OS.save`, run save, checkpoint or meta-progression. Phase 7 therefore persists presentation/configuration settings only. There is still no run save, no permanent progression and no saved gameplay state. The settings schema is versioned so a future migration can be explicit.
+
+### 3. Files
+
+```
+app/lib/src/core/settings/app_settings.dart          typed model, JSON, clamps
+app/lib/src/core/settings/app_settings_controller.dart setters, serialised saves
+app/lib/src/core/settings/settings_store.dart        JSON schema, legacy migration, recovery
+app/lib/src/features/settings/settings_page.dart     master volume, high contrast, control opacity, semantics
+app/lib/src/features/game/game_page.dart             immediate settings listener, control opacity, HUD semantics
+app/lib/src/audio/game_audio.dart                    master gain
+app/lib/src/app/app_theme.dart                       high-contrast themes
+app/lib/src/app/monolith_app.dart                    system text scale, disable-animations, contrast
+app/lib/src/features/home/home_page.dart             Phase 7 copy
+app/test/app_settings_test.dart                      defaults, JSON, migration, corruption, restart, ordering
+app/test/settings_page_test.dart                     new controls, semantics, narrow/wide layouts
+app/test/presentation_audio_test.dart                immediate audio/motion/control application
+app/test/home_page_test.dart                         app-wide text/motion/contrast application
+app/test/game_page_test.dart                         touch-target and dash semantics
+```
+
+### 4. Validation performed
+
+```bash
+cd rust
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-features
+
+cd ../app
+dart format --output=none --set-exit-if-changed lib test integration_test
+flutter analyze
+MONOLITH_CORE_LIB="$PWD/../rust/target/release/libmonolith_core.so" flutter test
+
+cd .. && bash tool/test_integration.sh
+python3 tools/validate_original_project.py
+python3 tools/extract_game_assets.py
+git diff --exit-code -- app/assets/game
+```
+
+- Rust: `cargo fmt`, Clippy with warnings denied and **85 tests** pass.
+- Dart: format and analysis pass; **92 Flutter tests** pass with the real host boundary; 77 pass with 2 skipped without the host library.
+- Dart–Rust boundary: **15 tests** pass.
+- Original-project validation: `VALIDATION OK`; extracted-asset drift: none.
+- Android debug APK: version `0.6.0` / `6000`, SHA-256 `0cc9b26cbb9496470a393939e06532b91e7065b518d9fb8a6b08e5163fdf9fb3`.
+- Android release APK: version `0.6.0` / `6000`, locally debug-signed, SHA-256 `e49618ff68683aadd5032c1dd60daa9a59d46a7a6b1250b65d80900220034ac2`. This local APK is a build check only; release CI must sign the published APK.
+
+### 5. Remaining limitations
+
+- Mandatory release CI has not yet published `v0.6.0`; this is the remaining Phase 7 gate.
+- Android runtime acceptance still needs a physical device or KVM runner: audio focus, haptics, immersive mode, back navigation, touch-only play, profile frame time, memory and 30-minute stability.
+- Control remapping and gamepad support remain out of scope. The only configurable control preference is opacity.
+- Asset licensing still blocks public distribution of the art, music and SFX. Bebas Neue is the only cleared font.
+- The original game has no save system and none was added.
+
+## Phase 6 record
 
 Date: 2026-12-20
 Phase: 6 — Android UX and platform
 Status: Implemented and CI-verified. Rust, Dart, widget, real boundary and Android debug builds pass; CI run `50624372003` is green on commit `5da134a`. Android runtime acceptance is pending.
 
-## 1. What was done in this handoff
+### 1. What was done in this handoff
 
 - Added `GamePlatform`, a small Dart abstraction for Android game mode, keep-awake and audio-focus events, with `SilentGamePlatform` for tests.
 - Added `MainActivity` platform channel `monolith/platform`:

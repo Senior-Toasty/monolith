@@ -68,7 +68,7 @@ class _StartupShell extends StatelessWidget {
     return MaterialApp(
       title: 'Monolith',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
+      theme: AppTheme.dark(),
       home: Scaffold(body: SafeArea(child: child)),
     );
   }

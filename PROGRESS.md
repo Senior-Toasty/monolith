@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 6 (Android UX and platform) implemented and CI-verified: immersive fullscreen, keep-awake, back-gesture pause/exit confirmation, native Android audio focus, dash/hit/hurt haptics behind a persisted setting, and the existing touch/keyboard controls. Android runtime acceptance is pending.
+Current phase: Phase 7 (Settings, accessibility and persistence) implemented and locally validated. Release CI is the remaining gate. Settings now cover master/music/effects volume, mute, theme, text scale, reduce motion, high contrast, haptics and touch-control opacity, with schema-versioned JSON persistence and legacy migration.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -19,8 +19,8 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 | 4 | Sections, waves, shops and progression | Complete (implementation, CI and signed release); Android runtime acceptance pending |
 | 5 | Presentation and audio | Complete; CI-verified; device acceptance pending |
 | 6 | Android UX and platform | Implemented and CI-verified; device acceptance pending |
-| 7 | Settings, accessibility and persistence | Not started |
-| 8 | Release engineering | In progress — signed GitHub Release v0.1.0 published; Play/AAB, gameplay release and release QA pending |
+| 7 | Settings, accessibility and persistence | Implemented and locally validated; release CI pending |
+| 8 | Release engineering | Pending Phase 7 release CI |
 | 9 | QA and gameplay regression | Not started |
 
 ## Phase 0 checklist
@@ -183,6 +183,25 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 - [ ] Measure profile-mode frame time, memory and 30-minute stability.
 - [ ] Review and accept Phase 6.
 
+## Phase 7 checklist
+
+- [x] Re-read the phase prompt, audit, settings, UI, audio, input and persistence code.
+- [x] Confirmed the original Godot project has no settings screen, save system or `user://` persistence.
+- [x] Added master volume plus the existing music/effects volume and mute controls; master scales both channels.
+- [x] Added high contrast, control opacity, theme, text scale and reduce motion to the central settings model.
+- [x] Applied system text scale and system disable-animations on top of the app preferences.
+- [x] Added semantic labels and percentage formatters to all settings sliders.
+- [x] Added HUD live-region labels for spears, waves and gates, plus health/currency/dash/cleanse labels.
+- [x] Replaced per-key writes with schema-versioned JSON settings, legacy migration, clamping and corrupt-data recovery.
+- [x] Serialised writes so rapid changes cannot reorder persistence.
+- [x] Added tests for defaults, JSON, legacy migration, corruption, unsupported schema, restart restoration, save failures and write ordering.
+- [x] Added tests for master volume/mute application, reduced motion, control opacity, semantics and narrow/wide layouts.
+- [x] Ran Rust fmt/Clippy/tests, Dart format/analyze/tests, real boundary tests and asset validation.
+- [x] Built and verified debug and release APKs locally at `0.6.0` / `6000`.
+- [ ] Run the mandatory release CI workflow and verify signature/checksum/release assets.
+- [ ] Android runtime acceptance on a physical device or KVM runner.
+- [ ] Review and accept Phase 7.
+
 ## Validation results
 
 ### Toolchain
@@ -249,10 +268,10 @@ cd ..
 bash tool/verify_apk.sh debug
 ```
 
-Result: **pass**. The APK contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, plus the extracted `assets/game/` files. Package `com.seniortoasty.monolith`, label `Monolith`, version `0.5.0` (version code `5000`).
+Result: **pass** for Phase 7. The APK contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, plus the extracted `assets/game/` files. Package `com.seniortoasty.monolith`, label `Monolith`, version `0.6.0` (version code `6000`).
 
 - Size: about 177 MB.
-- SHA-256: `c0a8834f2920add8e5f60da7bc98830a88785237788270f47714097fea1d3fb5`.
+- SHA-256: `0cc9b26cbb9496470a393939e06532b91e7065b518d9fb8a6b08e5163fdf9fb3`.
 - The Kotlin `MainActivity` platform channel compiles into this APK; the build is the native integration check available without a device.
 
 Release:
@@ -265,11 +284,11 @@ bash tool/verify_apk.sh release
 $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose app/build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Result: **pass** for the Phase 3 build. The release APK is about 53.6 MB, contains `libapp.so` and `libmonolith_core.so` for the packaged ABIs, and verifies with APK Signature Scheme v2.
+Result: **pass** for the Phase 7 local build. The release APK is about 68.7 MB, contains `libapp.so` and `libmonolith_core.so` for the packaged ABIs, and verifies with APK Signature Scheme v2.
 
-- SHA-256: `a3de78e113e0730696404bd50099174480c0e5664ec01f791ddaf57bdc8966d7`.
-- Signer: `C=US, O=Android, CN=Android Debug` (debug key), certificate SHA-256 `c913bb6fbf2d95a778ce9a1de5afafceae2f3c8511010957e88efcd3859b536b`.
-- This local APK is not distributable; the published `v0.3.0` release was signed by CI with the repository release keystore.
+- SHA-256: `e49618ff68683aadd5032c1dd60daa9a59d46a7a6b1250b65d80900220034ac2`.
+- Signer: local debug key because no `key.properties` exists in this sandbox.
+- This local APK is not distributable; the mandatory release CI must sign the published APK with the repository release keystore.
 - Published releases `v0.1.0`, `v0.2.0` and `v0.3.0` were signed by CI with the release keystore.
 - Published `v0.1.0` SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
 - Published `v0.1.0` certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
@@ -280,17 +299,16 @@ Result: **pass** for the Phase 3 build. The release APK is about 53.6 MB, contai
 
 ### CI
 
-Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `50618996428` passed on commit `3b61dca`. Phase 6 CI run `50624372003` passed on commit `5da134a`:
+Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `50618996428` passed on commit `3b61dca`. Phase 6 CI run `50624372003` passed on commit `5da134a`. Phase 7 local validation:
 
-- Original-project validation: pass locally.
-- Rust format, Clippy and tests: pass locally (85 tests).
-- Dart format, analysis and tests: pass locally (65 tests, 2 skipped; 80 with the host boundary).
-- Dart-Rust boundary integration: pass locally (15 tests).
-- Android debug APK build and verification: pass locally (version `0.5.0`).
-- Audio and presentation asset validation: pass locally.
-- CI verification for Phase 5: pass (run `50618996428`).
-- Phase 6 CI verification: pass (run `50624372003`, commit `5da134a`).
-- Release verification: no Phase 5 or Phase 6 release has been created.
+- Original-project validation: pass (`VALIDATION OK`).
+- Rust format, Clippy and tests: pass (85 tests).
+- Dart format, analysis and tests: pass (92 tests with the host boundary; 77 with 2 skipped without it).
+- Dart-Rust boundary integration: pass (15 tests).
+- Android debug APK build and verification: pass (version `0.6.0`, code `6000`).
+- Android release APK build and verification: pass locally (version `0.6.0`, code `6000`; debug-signed only).
+- Audio, presentation and extracted-asset validation: pass; no asset drift.
+- Phase 7 CI/release verification: pending commit and tag.
 
 The configured jobs are:
 
@@ -351,27 +369,38 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 10. `shared_preferences` stores presentation settings only; there is no run save.
 11. The intro floor has gaps between tile islands. The original movement uses dash to cross them; Phase 2 does not add invisible bridges.
 12. The release workflow publishes a universal APK, not an Android App Bundle. Play Store work remains.
-13. The published `v0.1.0` APK predates gameplay; `v0.2.0` is the Phase 3 slice; `v0.3.0` is the Phase 4 slice. The Phase 6 build is `0.5.0` locally and is not yet released.
+13. The published `v0.1.0` APK predates gameplay; `v0.2.0` is the Phase 3 slice; `v0.3.0` is the Phase 4 slice. The Phase 6 build was `0.5.0` locally. Phase 7 is `0.6.0`; its release is pending.
 14. The floor, slash, enemy and spear tests are analytic, not a full physics engine; revisit only if measured gameplay needs justify Rapier2D.
 15. Mumford stun and the unused horizontal spear are omitted; see ARCHITECTURE ADR-023.
 16. The intro room contains two Mumford test targets on original floor tiles. This is a test-slice extension, not original intro content.
-17. Master volume is not exposed; music and effects have independent sliders plus a mute switch. The original has only per-bus mute, so no master bus was invented.
+17. Master volume is an additive Android setting, not an original Godot setting. It scales the existing music/effects gains and does not create a new audio bus. The original has only per-bus mute.
 18. The background gradient uses the original screen-space position and scale but maps it to a centred 640 × 360 design box; ultra-wide aspect handling needs a device check.
+19. Settings persistence is presentation-only and schema-versioned. It is not a run save. Corrupt settings fall back to defaults with a warning; the next successful change overwrites the bad record.
+20. Control remapping is not implemented. Touch controls remain fixed in the original corners; only opacity is configurable.
 
 ## Next actions
 
-1. Push the Phase 6 change and confirm the CI foundation, Rust, Flutter, bindings, boundary and Android debug jobs are green.
-2. Run the Android integration test on a physical device or KVM runner; record the result.
-3. Verify audio focus, background/resume, immersive mode, haptics and back navigation on a device.
-4. Verify touch-only play across common aspect ratios and notches.
-5. Listen to the seven stems on a device for one full loop; confirm sync and section mutes.
-6. Measure profile-mode frame time and memory on a mid-range device, especially `hall_section_2` with 2000 particles.
-7. Compare lighting, particles, slash light and background against the original Godot build side by side.
-8. Review and accept Phase 6.
+1. Commit and push the Phase 7 implementation, then run the mandatory release workflow for `v0.6.0`.
+2. Verify the release APK signature, checksum, version, ABIs and published assets.
+3. Run the Android integration test on a physical device or KVM runner; record the result.
+4. Verify audio focus, background/resume, immersive mode, haptics, settings persistence, text scaling, high contrast and control opacity on a device.
+5. Verify touch-only play across common aspect ratios and notches.
+6. Listen to the seven stems on a device for one full loop; confirm sync and section mutes.
+7. Measure profile-mode frame time and memory on a mid-range device, especially `hall_section_2` with 2000 particles.
+8. Compare lighting, particles, slash light and background against the original Godot build side by side.
 9. Back up the release keystore and passwords outside the repository; losing them prevents updates.
-10. Start Phase 7 only after Phase 6 acceptance: settings scope, schema versioning, accessibility and golden HUD snapshots.
+10. Begin Phase 8 after the Phase 7 release is verified.
 
 ## Changelog
+
+### 2026-12-20 — Phase 7 settings, accessibility and persistence
+
+- Added master volume, high contrast and touch-control opacity to the central settings model.
+- Added schema-versioned JSON persistence with legacy migration, clamping, corrupt-data recovery and serialised writes.
+- Applied system text scale and disable-animations; added settings and HUD semantics.
+- Added tests for defaults, changes, JSON, migration, corruption, restart, save failures, ordering, audio/mute, reduced motion, semantics and narrow/wide layouts.
+- Validation: **85 Rust**, **92 Flutter (77 with 2 skipped without host)**, **15 boundary** tests; `flutter analyze` clean; debug APK `0.6.0` (`0cc9b26c...`) and local release APK `0.6.0` (`e49618ff...`) built and verified.
+- Release CI and Android runtime acceptance remain pending.
 
 ### 2026-12-20 — Phase 6 Android UX and platform
 

@@ -90,15 +90,22 @@ class SettingsPage extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            Slider(
-                              value: settings.textScale,
-                              min: AppSettings.minimumTextScale,
-                              max: AppSettings.maximumTextScale,
-                              divisions: 11,
-                              label: '${(settings.textScale * 100).round()}%',
-                              onChanged: (value) {
-                                unawaited(controller.setTextScale(value));
-                              },
+                            Semantics(
+                              container: true,
+                              label: 'Text size',
+                              child: Slider(
+                                key: const ValueKey('settings.textScale'),
+                                value: settings.textScale,
+                                min: AppSettings.minimumTextScale,
+                                max: AppSettings.maximumTextScale,
+                                divisions: 11,
+                                label: '${(settings.textScale * 100).round()}%',
+                                semanticFormatterCallback: (value) =>
+                                    '${(value * 100).round()} percent',
+                                onChanged: (value) {
+                                  unawaited(controller.setTextScale(value));
+                                },
+                              ),
                             ),
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
@@ -109,6 +116,17 @@ class SettingsPage extends StatelessWidget {
                               value: settings.reduceMotion,
                               onChanged: (value) {
                                 unawaited(controller.setReduceMotion(value));
+                              },
+                            ),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('High contrast'),
+                              subtitle: const Text(
+                                'Strengthens text and control contrast.',
+                              ),
+                              value: settings.highContrast,
+                              onChanged: (value) {
+                                unawaited(controller.setHighContrast(value));
                               },
                             ),
                           ],
@@ -136,6 +154,42 @@ class SettingsPage extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: Text(
+                                    'Master',
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                ),
+                                Text(
+                                  '${(settings.masterVolume * 100).round()}%',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                            Semantics(
+                              container: true,
+                              label: 'Master volume',
+                              child: Slider(
+                                key: const ValueKey('settings.masterVolume'),
+                                value: settings.masterVolume,
+                                min: 0,
+                                max: 1,
+                                divisions: 20,
+                                label:
+                                    '${(settings.masterVolume * 100).round()}%',
+                                semanticFormatterCallback: (value) =>
+                                    '${(value * 100).round()} percent',
+                                onChanged: settings.audioMuted
+                                    ? null
+                                    : (value) {
+                                        unawaited(
+                                          controller.setMasterVolume(value),
+                                        );
+                                      },
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
                                     'Music',
                                     style: theme.textTheme.labelLarge,
                                   ),
@@ -146,19 +200,27 @@ class SettingsPage extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            Slider(
-                              value: settings.musicVolume,
-                              min: 0,
-                              max: 1,
-                              divisions: 20,
-                              label: '${(settings.musicVolume * 100).round()}%',
-                              onChanged: settings.audioMuted
-                                  ? null
-                                  : (value) {
-                                      unawaited(
-                                        controller.setMusicVolume(value),
-                                      );
-                                    },
+                            Semantics(
+                              container: true,
+                              label: 'Music volume',
+                              child: Slider(
+                                key: const ValueKey('settings.musicVolume'),
+                                value: settings.musicVolume,
+                                min: 0,
+                                max: 1,
+                                divisions: 20,
+                                label:
+                                    '${(settings.musicVolume * 100).round()}%',
+                                semanticFormatterCallback: (value) =>
+                                    '${(value * 100).round()} percent',
+                                onChanged: settings.audioMuted
+                                    ? null
+                                    : (value) {
+                                        unawaited(
+                                          controller.setMusicVolume(value),
+                                        );
+                                      },
+                              ),
                             ),
                             Row(
                               children: [
@@ -174,17 +236,72 @@ class SettingsPage extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            Slider(
-                              value: settings.sfxVolume,
-                              min: 0,
-                              max: 1,
-                              divisions: 20,
-                              label: '${(settings.sfxVolume * 100).round()}%',
-                              onChanged: settings.audioMuted
-                                  ? null
-                                  : (value) {
-                                      unawaited(controller.setSfxVolume(value));
-                                    },
+                            Semantics(
+                              container: true,
+                              label: 'Effects volume',
+                              child: Slider(
+                                key: const ValueKey('settings.sfxVolume'),
+                                value: settings.sfxVolume,
+                                min: 0,
+                                max: 1,
+                                divisions: 20,
+                                label: '${(settings.sfxVolume * 100).round()}%',
+                                semanticFormatterCallback: (value) =>
+                                    '${(value * 100).round()} percent',
+                                onChanged: settings.audioMuted
+                                    ? null
+                                    : (value) {
+                                        unawaited(
+                                          controller.setSfxVolume(value),
+                                        );
+                                      },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      SectionCard(
+                        title: 'Controls',
+                        subtitle:
+                            'Touch controls stay in the original corners; '
+                            'opacity only changes their visibility.',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Control opacity',
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                ),
+                                Text(
+                                  '${(settings.controlOpacity * 100).round()}%',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                            Semantics(
+                              container: true,
+                              label: 'Control opacity',
+                              child: Slider(
+                                key: const ValueKey('settings.controlOpacity'),
+                                value: settings.controlOpacity,
+                                min: AppSettings.minimumControlOpacity,
+                                max: AppSettings.maximumControlOpacity,
+                                divisions: 11,
+                                label:
+                                    '${(settings.controlOpacity * 100).round()}%',
+                                semanticFormatterCallback: (value) =>
+                                    '${(value * 100).round()} percent',
+                                onChanged: (value) {
+                                  unawaited(
+                                    controller.setControlOpacity(value),
+                                  );
+                                },
+                              ),
                             ),
                           ],
                         ),

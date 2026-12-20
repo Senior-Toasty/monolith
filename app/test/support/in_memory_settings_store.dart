@@ -9,6 +9,7 @@ class InMemorySettingsStore implements SettingsStore {
   bool failLoad = false;
   bool failSave = false;
   int saveCount = 0;
+  Duration saveDelay = Duration.zero;
 
   @override
   Future<AppSettings> load() async {
@@ -20,6 +21,9 @@ class InMemorySettingsStore implements SettingsStore {
 
   @override
   Future<void> save(AppSettings next) async {
+    if (saveDelay > Duration.zero) {
+      await Future<void>.delayed(saveDelay);
+    }
     if (failSave) {
       throw StateError('settings save failed by test request');
     }

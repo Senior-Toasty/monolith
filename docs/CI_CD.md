@@ -1,6 +1,6 @@
 # Monolith — CI/CD
 
-Status: Phase 9 automated acceptance is complete; clean-device and licensing acceptance remain blocked. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`. The Phase 9 release run and `v0.8.0` assets are recorded below after publication.
+Status: Phase 9 automated acceptance is complete and signed `v0.8.0` is published; clean-device and licensing acceptance remain blocked. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`. The Phase 9 release run and `v0.8.0` assets are recorded below.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
@@ -197,6 +197,18 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 - A tag can only be released once. To rebuild after a failed publication, delete the failed release and rerun the workflow on the same tag; to change code, bump the version and create a new tag.
 
 ### Current published release
+
+`v0.8.0` was published from commit `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`:
+
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.0
+- Tag-triggered run: `50675010838` (success).
+- Preflight: `cargo fmt` clean, Clippy with `-D warnings` clean, **88 Rust tests**, **97 Flutter tests** with the host library, **20 boundary/replay tests**, `VALIDATION OK` and no asset drift.
+- Universal APK: `Monolith-v0.8.0-release.apk`, version name `0.8.0`, version code `8000`, 68,740,254 bytes.
+- Universal APK SHA-256: `2646f86516a5e785b800ebc6d1b0f7d812be1ead41276db46a97dea05547e463`.
+- Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Per-ABI APKs: `arm64-v8a` 26,055,656 bytes (`dc22906616b76d6fe5040691908bb4f4c2b16405534f218d7e882ff7e517508a`); `armeabi-v7a` 22,770,252 bytes (`3c39a9b5b4b1e037c6fd2f6e16bb9dd3bce0cd65f84a14b7e6a6b7c93c14ba8e`); `x86_64` 27,860,344 bytes (`050f84300a4820c09a854e5cd081e2209955fe37ee0dda534d87d9a4aa4f6508`).
+- Split version codes: `9000` (`armeabi-v7a`), `10000` (`arm64-v8a`) and `12000` (`x86_64`).
+- Downloaded assets pass both `sha256sum -c` files; `apksigner` reports APK Signature Scheme v2 and the expected certificate for all four APKs; `aapt` reports package `com.senior...monolith`, label `Monolith`, version `0.8.0`, min SDK 24 and target SDK 36.
 
 `v0.7.0` was published from commit `dd22ce122b1978bf67141d48deaacff99ef96a66`:
 

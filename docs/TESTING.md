@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 9 automated acceptance is complete. Automated regression is green: 88 Rust tests, 97 Flutter tests and 20 Dart–Rust boundary/replay tests pass locally. The 30-minute host soak passes with a 4.279 µs release tick and +20 KB resident memory. Clean-device, performance and side-by-side acceptance are pending because this sandbox has no KVM or physical device. Art/music/SFX licensing is an owner blocker. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 9 automated acceptance is complete and signed `v0.8.0` is published; release CI run `50675010838` passed every preflight gate. Automated regression is green: 88 Rust tests, 97 Flutter tests and 20 Dart–Rust boundary/replay tests pass locally. The 30-minute host soak passes with a 4.279 µs release tick and +20 KB resident memory. Clean-device, performance and side-by-side acceptance are pending because this sandbox has no KVM or physical device. Art/music/SFX licensing is an owner blocker. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -267,7 +267,7 @@ CI reruns `tools/extract_game_assets.py`, fails if `app/assets/game/` drifts, an
 - `test/home_page_test.dart`: app-wide text scale, disable-animations and high-contrast theme application.
 - `test/game_page_test.dart`: dash touch target is at least 48 px; HUD health, currency and dash semantics are present.
 
-At Phase 7 close the result was **15 boundary tests** (6 core + 9 gameplay), **77 passed, 0 failed, 2 skipped** without the host library and **92 passed, 0 failed** with it. Phase 9 adds the replay suite: **19 boundary/replay tests** (6 core + 9 gameplay + 4 replay) and **96 Flutter tests** with the host library; the three skips without it are the boundary files when `MONOLITH_CORE_LIB` is unset. Rust reports **85 passed**.
+At Phase 7 close the result was **15 boundary tests** (6 core + 9 gameplay), **77 passed, 0 failed, 2 skipped** without the host library and **92 passed, 0 failed** with it. Phase 9 adds the replay suite and the soak: **20 boundary/replay tests** (6 core + 9 gameplay + 5 replay) and **97 Flutter tests** with the host library; the three skips without it are the boundary files when `MONOLITH_CORE_LIB` is unset. Rust reports **88 passed**.
 
 ## 6. Android builds and integration tests
 
@@ -503,15 +503,16 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 - Local release APK `0.7.0` / `7000`: pass, debug-signed, SHA-256 `c6df8922b59263259f91f4ac64f39f12d9a7a74daa1119a61ca358d5e7ff3a73`.
 - CI run `50640359798` and release run `50641943949`: pass. Downloaded `v0.7.0` APK checksum, `apksigner` v2, package, label, version, ABIs and three `libapp.so` entries verified.
 
-### 13.9 Phase 9 (in progress)
-- Added `app/test/qa_replay_test.dart`: four real-core scripted replays for intro, combat, two-section loop and death.
+### 13.9 Phase 9 (automated acceptance complete; signed `v0.8.0` published)
+- Added `app/test/qa_replay_test.dart`: five real-core scripted replays for intro, combat, two-section loop, six-section chain twice and death.
+- Added `rust/monolith_core/src/qa_soak.rs`: 30-minute soak, bounded entities, finite state, resident memory and a six-section two-loop case.
 - Added `tool/qa_regression.sh` for the local full sequence.
-- `tool/test_integration.sh` now includes the replay suite: **19 passed** (6 core + 9 gameplay + 4 replay).
-- Rust: **85 tests** pass; Clippy and format clean.
-- Flutter with the host library: **96 tests** pass. Without the host library: **77 passed, 3 skipped**.
+- `tool/test_integration.sh` now includes the replay suite: **20 passed** (6 core + 9 gameplay + 5 replay).
+- Rust: **88 tests** pass; Clippy and format clean.
+- Flutter with the host library: **97 tests** pass. Without the host library: **77 passed, 3 skipped**.
 - `flutter analyze`: no issues. `dart format --set-exit-if-changed`: clean.
 - `python3 tools/validate_original_project.py`: `VALIDATION OK`; extracted-asset drift check: no drift.
-- CI run `50647094761`: all required jobs pass; the integration log shows all four replay tests.
+- Release run `50675010838`: preflight passed and signed `v0.8.0` was published; universal APK SHA-256 `2646f86516a5e785b800ebc6d1b0f7d812be1ead41276db46a97dea05547e463`.
 - Phase 9 device, performance, audio and side-by-side checks: not run. See `docs/QA_REPORT.md`.
 
 Do not claim a check passed unless it is listed above with its actual result.

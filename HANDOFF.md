@@ -2,7 +2,7 @@
 
 Date: 2026-12-20
 Phase: 9 — QA and gameplay regression
-Status: Automated acceptance complete. Signed `v0.8.0` QA release candidate prepared for publication. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
+Status: Automated acceptance complete. Signed `v0.8.0` QA release candidate published. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
 
 ## Phase 9 record
 
@@ -40,7 +40,12 @@ Status: Automated acceptance complete. Signed `v0.8.0` QA release candidate prep
 - Release APK sizes: universal **68,740,254 bytes**; `arm64-v8a` **26,055,656**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,344**.
 - Android App Bundle: **65,103,562 bytes** upload; **13,402,271 bytes** per-device download for a Pixel-class `arm64-v8a` device (`bundletool get-size total`).
 - Device, performance, audio and visual comparison: **not run**. No KVM or physical device is available.
-- Phase 9 release CI and signed `v0.8.0` evidence: recorded in `docs/CI_CD.md` after the run.
+- Phase 9 release CI and signed `v0.8.0` evidence:
+  - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.0
+  - Run: https://github.com/Senior-Toasty/monolith/actions/runs/50675010838 (success)
+  - Commit: `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`
+  - Universal APK SHA-256: `2646f86516a5e785b800ebc6d1b0f7d812be1ead41276db46a97dea05547e463`
+  - Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`
 
 ### 3. Known limits
 

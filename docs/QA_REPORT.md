@@ -2,7 +2,7 @@
 
 Status: **Automated acceptance complete. Hardware acceptance and licensing acceptance remain open blockers.**
 Date: 2026-12-20
-Release candidate: `0.8.0+8000`, signed release `v0.8.0`
+Published: `0.8.0+8000`, signed release `v0.8.0`
 Reference: `docs/ORIGINAL_GAME_AUDIT.md`
 
 This report separates evidence that was actually produced from work that could not be performed in this environment. No device, thermal, or licensing result is marked as passed without evidence.
@@ -236,7 +236,7 @@ Targets from `docs/TESTING.md`:
 
 | Criterion | Status |
 |---|---|
-| All automated tests pass | **Passed locally** (88 Rust, 97 Flutter, 20 boundary/replay); release CI must confirm |
+| All automated tests pass | **Passed locally and in release CI** (88 Rust, 97 Flutter, 20 boundary/replay) |
 | No P0/P1 defects | No P0/P1 found in automated coverage; device triage not performed |
 | 60 fps on reference device | **Not measured** (no device/KVM) |
 | Memory stable over 30 minutes | **Host simulation passed** (+20 KB); device process memory not measured |
@@ -245,10 +245,11 @@ Targets from `docs/TESTING.md`:
 | Documentation reflects final state | **Complete for this phase** |
 | Licensing resolved | **Blocked** — owner decision required |
 | APK/AAB distribution decision | **Resolved and documented** (section 4) |
+| Signed release published and verified | **Passed** — `v0.8.0`, run `50675010838`; signature and checksums verified |
 
 ## 9. Exit criteria
 
-Phase 9 automated acceptance is complete. Phase 9 cannot be marked fully accepted until:
+Phase 9 automated acceptance is complete and signed `v0.8.0` is published and verified. Phase 9 cannot be marked fully accepted until:
 
 - a clean-device install and upgrade have passed;
 - the full loop has been played twice on a device;
@@ -259,7 +260,25 @@ Phase 9 automated acceptance is complete. Phase 9 cannot be marked fully accepte
 
 These are external blockers recorded in `HANDOFF.md`. They are not code defects and were not fabricated as passes.
 
-## 10. How to reproduce
+## 10. Signed release evidence
+
+`v0.8.0` was published by the tag-triggered release workflow:
+
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.0
+- Workflow run: https://github.com/Senior-Toasty/monolith/actions/runs/50675010838 — **success**
+- Commit: `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`
+- Universal APK: `Monolith-v0.8.0-release.apk`, 68,740,254 bytes, SHA-256 `2646f86516a5e785b800ebc6d1b0f7d812be1ead41276db46a97dea05547e463`
+- `arm64-v8a` APK: 26,055,656 bytes, SHA-256 `dc22906616b76d6fe5040691908bb4f4c2b16405534f218d7e882ff7e517508a`
+- `armeabi-v7a` APK: 22,770,252 bytes, SHA-256 `3c39a9b5b4b1e037c6fd2f6e16bb9dd3bce0cd65f84a14b7e6a6b7c93c14ba8e`
+- `x86_64` APK: 27,860,344 bytes, SHA-256 `050f84300a4820c09a854e5cd081e2209955fe37ee0dda534d87d9a4aa4f6508`
+- Signing certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`
+- Signature: APK Signature Scheme v2 verified for all four APKs.
+- Checksums: both `Monolith-v0.8.0-release.apk.sha256` and `Monolith-v0.8.0-checksums.sha256` pass `sha256sum -c` on the downloaded assets.
+- Metadata: `aapt` reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.0`, version codes `8000`, `9000`, `10000` and `12000`, min SDK 24 and target SDK 36.
+
+The release workflow preflight also re-ran the full local gates: 88 Rust tests, 97 Flutter tests with the host library, 20 boundary/replay tests, clean format/analyze, `VALIDATION OK` and no asset drift. This is the release-CI evidence for section 2.
+
+## 11. How to reproduce
 
 ```bash
 cd /workspace/project/monolith

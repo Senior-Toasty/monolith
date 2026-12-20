@@ -631,7 +631,7 @@ Produce a signed, verified release APK through GitHub Actions and publish it as 
 
 ## Phase 9 — QA and gameplay regression
 
-**Status: Automated acceptance complete. Signed `v0.8.0` QA release candidate prepared for publication. Not fully accepted: clean-device, profile-mode performance and side-by-side checks need a physical device or KVM runner; art/music/SFX licensing needs an owner decision. Phase 9 is the final phase.**
+**Status: Automated acceptance complete. Signed `v0.8.0` QA release candidate published. Not fully accepted: clean-device, profile-mode performance and side-by-side checks need a physical device or KVM runner; art/music/SFX licensing needs an owner decision. Phase 9 is the final phase.**
 
 ### Scope and objectives
 Validate the complete port against the original and against the acceptance criteria. Fix defects without adding features.
@@ -664,13 +664,14 @@ Validate the complete port against the original and against the acceptance crite
 - Release APK verification.
 
 ### Acceptance criteria
-- All automated tests pass. **Met locally (88 Rust, 97 Flutter, 20 boundary/replay); release CI must confirm.**
+- All automated tests pass. **Met locally and in release CI (88 Rust, 97 Flutter, 20 boundary/replay).**
 - No P0/P1 defects. **No P0/P1 found in automated coverage; device triage not performed.**
 - 60 fps target met on the reference device. **Not measured.**
 - Memory stable over 30 minutes. **Host simulation met (+20 KB); device process memory not measured.**
 - Gameplay matches the original within documented tolerances. **Automated rules met; side-by-side not performed.**
 - Release APK installs and runs on a clean device. **Not run.**
 - Documentation reflects the final state. **Met.**
+- Signed release published and verified. **Met: `v0.8.0`, run `50675010838`, signature and checksums verified.**
 - Art/music/SFX licensing resolved. **Blocked: owner decision required.**
 
 ### Risks

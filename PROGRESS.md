@@ -1,11 +1,11 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 9 (QA and gameplay regression) — automated acceptance complete; signed `v0.8.0` QA release candidate prepared for publication. Clean-device, profile-mode performance, side-by-side and licensing acceptance remain open. Phase 9 is the final phase; no Phase 10.
+Current phase: Phase 9 (QA and gameplay regression) — automated acceptance complete; signed `v0.8.0` QA release candidate published. Clean-device, profile-mode performance, side-by-side and licensing acceptance remain open. Phase 9 is the final phase; no Phase 10.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
-Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -> `904deb4018c1426ceb153f59160d73bc1426fedf`; `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
+Release tags: `v0.8.0` -> `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`; `v0.7.0` -> `dd22ce122b1978bf67141d48deaacff99ef96a66`; `v0.6.0` -> `82a11a1261c6a2d0a60e47d4c1d1dda96d4e23ec`; `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -> `904deb4018c1426ceb153f59160d73bc1426fedf`; `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 
 ## Phase status
 
@@ -21,7 +21,7 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 | 6 | Android UX and platform | Implemented and CI-verified; device acceptance pending |
 | 7 | Settings, accessibility and persistence | Complete; CI and signed release verified; device acceptance pending |
 | 8 | Release engineering | Complete; CI and signed release verified; clean-device acceptance pending |
-| 9 | QA and gameplay regression | Automated acceptance complete; `v0.8.0` release candidate prepared; device/performance/side-by-side and licensing blocked |
+| 9 | QA and gameplay regression | Automated acceptance complete; signed `v0.8.0` published; device/performance/side-by-side and licensing blocked |
 
 ## Phase 0 checklist
 
@@ -390,7 +390,7 @@ Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run
 - [x] Extended `tool/verify_apk.sh` with per-ABI split verification and Flutter's ABI version-code offsets.
 - [x] Extended the release workflow to build, verify and publish per-ABI APKs and combined checksums.
 - [x] Re-baselined the size budget to per-device APK ≤ 30 MB, universal ≤ 70 MB and AAB download ≤ 15 MB; recorded the APK/AAB decision.
-- [x] Bumped the build to `0.8.0+8000`; release CI is recorded in `docs/CI_CD.md`.
+- [x] Bumped the build to `0.8.0+8000`; release run `50675010838` published signed `v0.8.0` with a verified checksum and signature.
 - [ ] Clean-device install of `v0.8.0`.
 - [ ] Upgrade over `v0.6.0`/`v0.7.0` without uninstalling.
 - [ ] Full two-loop device playthrough, touch and controller.
@@ -427,14 +427,14 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 21. The release pipeline publishes a universal APK. There is no AAB/Play Store path, and no clean-device install/update test has run.
 22. The release keystore is external. Losing it prevents in-place updates for sideloaded builds; rotation requires a new key and users may need to uninstall/reinstall.
 23. Phase 9 automated replay found that a full three-hit combo deals 4.5 damage and does not kill a full-health Mumford (5 HP). A fourth hit is required. This matches the original arithmetic; the plan text was corrected in `docs/TESTING.md`.
-24. The `v0.7.0` universal APK is about 68.7 MB, above the 60 MB target in `docs/TESTING.md`. Split APKs, an AAB, or a revised budget requires an explicit decision.
+24. The universal APK is 68.7 MB. Per-ABI APKs (22.8–27.9 MB) and an AAB (13.4 MB per-device download) are built and measured; the size budget was re-baselined in Phase 9. The universal APK remains the convenience sideload artifact.
 
 ## Next actions
 
 1. Phase 7 is committed, pushed and published as `v0.6.0`; CI run `50635721664` and release run `50637540717` are green.
 2. Phase 8 is committed, pushed and published as `v0.7.0`; CI run `50640359798` and release run `50641943949` are green.
 3. The published APK signature, checksum, version and ABIs were verified.
-4. Phase 9 is in progress: automated replay and QA documentation are complete.
+4. Phase 9 automated acceptance is complete; signed `v0.8.0` is published (run `50675010838`). Device, performance, side-by-side and licensing acceptance remain open.
 5. Run the clean-device install and `v0.6.0` upgrade smoke test on a physical device or KVM runner.
 6. Run the Android integration test and record the result.
 7. Verify audio focus, background/resume, immersive mode, haptics, settings persistence, text scaling, high contrast and control opacity on a device.
@@ -442,18 +442,22 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 9. Listen to the seven stems on a device for one full loop; confirm sync and section mutes.
 10. Measure profile-mode frame time and memory on a mid-range device, especially `hall_section_2` with 2000 particles.
 11. Compare lighting, particles, slash light and background against the original Godot build side by side.
-12. Resolve licensing and the APK/AAB distribution decision.
+12. Resolve licensing. The APK/AAB distribution decision is resolved: per-ABI APKs are published and the AAB is the Play path once licensing is cleared.
 13. Back up the release keystore and passwords outside the repository; losing them prevents updates.
 
 ## Changelog
 
-### 2026-12-20 — Phase 9 QA (in progress)
+### 2026-12-20 — Phase 9 QA (automated acceptance complete; signed `v0.8.0` published)
 
-- Added four real-core scripted replays: intro, combat, two-section loop and death.
+- Added five real-core scripted replays: intro, combat, two-section loop, six-section chain twice and death.
+- Added `rust/monolith_core/src/qa_soak.rs`: 108,000 ticks, bounded entities, finite state, resident memory and a six-section two-loop case.
 - Added `tool/qa_regression.sh`; `tool/test_integration.sh` now runs the replay suite.
 - Recorded findings in `docs/QA_REPORT.md` and corrected the three-hit combo test target.
-- Automated results: 85 Rust tests; 96 Flutter tests with the host library; 19 boundary/replay tests; `flutter analyze` clean; `VALIDATION OK`; no asset drift.
-- Device, performance, audio and side-by-side acceptance remain open.
+- Automated results: **88 Rust**, **97 Flutter** with the host library, **20 boundary/replay**, clean format/analyze, `VALIDATION OK`, no asset drift.
+- 30-minute soak, release profile: 108,000 ticks in 0.462 s, 4.279 µs average, +20,480 bytes RSS.
+- Extended the release workflow with per-ABI APKs and combined checksums; added `release-split` verification.
+- Release run `50675010838` published signed `v0.8.0`; universal APK SHA-256 `2646f86516a5e785b800ebc6d1b0f7d812be1ead41276db46a97dea05547e463`.
+- Device, performance, audio and side-by-side acceptance remain open. Licensing remains an owner decision.
 
 ### 2026-12-20 — Phase 8 release engineering
 

@@ -32,6 +32,7 @@ Phase 9 validates the complete port against the original Godot project. It does 
 | Flutter tests without host library | `flutter test` | 77 passed, 3 skipped |
 | Flutter tests with host library | `MONOLITH_CORE_LIB=... flutter test` | 96 passed |
 | Dart–Rust boundary and replay | `tool/test_integration.sh` | 19 passed |
+| CI on commit `8367296` | run `50647094761` | all required jobs passed; replay tests confirmed in the integration log |
 
 `tool/qa_regression.sh` runs the same local sequence. `tool/qa_regression.sh full` also builds the host Rust library and runs the real boundary and replay tests.
 

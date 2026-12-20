@@ -25,6 +25,7 @@ Status: In progress. Automated regression is green; clean-device, performance an
 - `flutter analyze`: no issues. `dart format --set-exit-if-changed`: clean.
 - `python3 tools/validate_original_project.py`: `VALIDATION OK`.
 - Asset extraction and `git diff --exit-code -- app/assets/game`: no drift.
+- CI run `50647094761`: all required jobs pass; the integration log shows all four replay tests.
 - Device, performance, audio and visual comparison: not run.
 
 ### 3. Known limits

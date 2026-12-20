@@ -640,6 +640,7 @@ Validate the complete port against the original and against the acceptance crite
 - Added four real-core scripted replays in `app/test/qa_replay_test.dart`: intro, combat, two-section loop and death.
 - Added `tool/qa_regression.sh` and included the replay suite in `tool/test_integration.sh`.
 - Automated results: 85 Rust tests, 96 Flutter tests with the host library, 19 boundary/replay tests, clean format/analyze, `VALIDATION OK`, no asset drift.
+- CI run `50647094761` passed all required jobs; the integration log shows all four replay tests.
 - Recorded findings in `docs/QA_REPORT.md`: the three-hit combo deals 4.5 damage and needs a fourth hit against 5 HP; the health-upgrade cap-only behavior is preserved; the coin leak is fixed by an explicit lifetime.
 - Open blockers: clean-device install/update, device audio focus/haptics/safe area, profile-mode performance and memory, side-by-side visual comparison, licensing and the APK/AAB decision.
 

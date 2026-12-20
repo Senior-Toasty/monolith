@@ -384,6 +384,7 @@ Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run
 - [x] Recorded QA findings and the manual/device checklist in `docs/QA_REPORT.md`.
 - [x] Corrected the inaccurate "three-hit combo kills a Mumford" test target.
 - [x] Ran the full local suite: 85 Rust, 96 Flutter with host library, 19 boundary/replay, clean analyze/format, `VALIDATION OK`, no asset drift.
+- [x] CI run `50647094761` passed all required jobs; the integration log shows all four replay tests.
 - [ ] Clean-device install of `v0.7.0`.
 - [ ] Upgrade over `v0.6.0` without uninstalling.
 - [ ] Full two-loop device playthrough, touch and controller.

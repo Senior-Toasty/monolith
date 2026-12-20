@@ -503,6 +503,7 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 - Flutter with the host library: **96 tests** pass. Without the host library: **77 passed, 3 skipped**.
 - `flutter analyze`: no issues. `dart format --set-exit-if-changed`: clean.
 - `python3 tools/validate_original_project.py`: `VALIDATION OK`; extracted-asset drift check: no drift.
+- CI run `50647094761`: all required jobs pass; the integration log shows all four replay tests.
 - Phase 9 device, performance, audio and side-by-side checks: not run. See `docs/QA_REPORT.md`.
 
 Do not claim a check passed unless it is listed above with its actual result.

@@ -1,12 +1,12 @@
 # Monolith — CI/CD
 
-Status: Phase 6 implemented locally; CI and device acceptance pending. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428` passed every required job. No Phase 5 or Phase 6 release exists.
+Status: Phase 6 implemented and CI-verified; device acceptance pending. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428` passed every required job. No Phase 5 or Phase 6 release exists.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
 - `.github/workflows/release.yml` — signed release APK, signature verification, checksum and GitHub Release.
 
-The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Phase 2 and Phase 3 add asset validation, combat and enemy/hazard boundary tests. Phase 4 adds section/gate/shop asset validation, section/wave/shop Rust tests, Flutter section/shop tests and real boundary coverage for a section transition and a shop purchase. Phase 5 adds audio/presentation asset validation, audio/presentation Dart tests and a host clang install for `flutter_soloud`. Phase 6 adds the Kotlin `MainActivity` platform channel, compiled by the existing Android debug job; no new permissions, dependencies or secrets are required. The manual emulator job is skipped on push and is advisory.
+The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Phase 2 and Phase 3 add asset validation, combat and enemy/hazard boundary tests. Phase 4 adds section/gate/shop asset validation, section/wave/shop Rust tests, Flutter section/shop tests and real boundary coverage for a section transition and a shop purchase. Phase 5 adds audio/presentation asset validation, audio/presentation Dart tests and a host clang install for `flutter_soloud`. Phase 6 adds the Kotlin `MainActivity` platform channel, compiled by the existing Android debug job; no new permissions, dependencies or secrets are required. Phase 6 CI run `50624372003` passed every required job on commit `5da134a`. The manual emulator job is skipped on push and is advisory.
 
 ## 1. CI workflow (`ci.yml`)
 
@@ -334,4 +334,4 @@ Local release builds without `app/android/key.properties` use debug signing. Tha
 - The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Release run `50564149439` published `v0.2.0`; Phase 4 CI run `50568628764` passed and release run `50569435929` published `v0.3.0`. The manual emulator job is skipped on push and is advisory.
 - Phase 3 added Mumford/beam/spear assets, manifests, Rust AI/hazard tests, renderer/HUD widget tests and enemy/hazard/fall boundary tests. Phase 4 adds the section chain, waves, shops and gates; CI run `50568628764` passed every required job and release run `50569435929` published `v0.3.0`.
 - Phase 5 adds the audio/presentation manifests, seven stems, four SFX, lighting, particles, slash light, section fade, Bebas Neue and audio settings. CI run `50618996428` passed every required job on commit `3b61dca`.
-- Phase 6 adds immersive mode, keep-awake, audio focus, back-gesture pause/exit confirmation and haptics. Its CI run is pending; the Android debug job is the native compile gate.
+- Phase 6 adds immersive mode, keep-awake, audio focus, back-gesture pause/exit confirmation and haptics. CI run `50624372003` passed on commit `5da134a`; the Android debug job is the native compile gate.

@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 6 implemented locally; CI and device acceptance pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 6 implemented and CI-verified; device acceptance pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 

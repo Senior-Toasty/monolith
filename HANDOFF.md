@@ -2,7 +2,7 @@
 
 Date: 2026-12-20
 Phase: 6 — Android UX and platform
-Status: Implemented locally. Rust, Dart, widget, real boundary and Android debug builds pass. CI verification and Android runtime acceptance are pending.
+Status: Implemented and CI-verified. Rust, Dart, widget, real boundary and Android debug builds pass; CI run `50624372003` is green on commit `5da134a`. Android runtime acceptance is pending.
 
 ## 1. What was done in this handoff
 
@@ -104,7 +104,7 @@ bash tool/verify_apk.sh debug
 ### CI
 
 - Phase 5 CI run `50618996428` is green on commit `3b61dca`.
-- Phase 6 has not yet run through CI at the time of this record. The existing Android debug job is the native compile gate; no new CI job, permission or secret is required.
+- Phase 6 CI run `50624372003` is green on commit `5da134a`. The existing Android debug job is the native compile gate; no new CI job, permission or secret was required.
 
 ## 5. Deliberate decisions and risks
 
@@ -177,7 +177,7 @@ cd app && flutter build apk --debug
 - [x] Rust, Dart, widget and real boundary tests pass.
 - [x] Debug APK builds and verifies as `0.5.0` / `5000`.
 - [x] Documentation updated.
-- [ ] CI is green for the Phase 6 commit.
+- [x] CI run `50624372003` is green for commit `5da134a`.
 - [ ] Android runtime audio-focus, immersive, haptic and back-navigation checks observed on a device or KVM runner.
 - [ ] Touch-only play verified across common aspect ratios and notches.
 - [ ] Profile-mode performance and 30-minute stability measured.

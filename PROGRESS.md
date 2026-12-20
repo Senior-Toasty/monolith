@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 6 (Android UX and platform) implemented locally: immersive fullscreen, keep-awake, back-gesture pause/exit confirmation, native Android audio focus, dash/hit/hurt haptics behind a persisted setting, and the existing touch/keyboard controls. CI and Android runtime acceptance are pending.
+Current phase: Phase 6 (Android UX and platform) implemented and CI-verified: immersive fullscreen, keep-awake, back-gesture pause/exit confirmation, native Android audio focus, dash/hit/hurt haptics behind a persisted setting, and the existing touch/keyboard controls. Android runtime acceptance is pending.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -18,7 +18,7 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 | 3 | Enemies and hazards | Complete (implementation); Android runtime acceptance pending |
 | 4 | Sections, waves, shops and progression | Complete (implementation, CI and signed release); Android runtime acceptance pending |
 | 5 | Presentation and audio | Complete; CI-verified; device acceptance pending |
-| 6 | Android UX and platform | Implemented locally; CI and device acceptance pending |
+| 6 | Android UX and platform | Implemented and CI-verified; device acceptance pending |
 | 7 | Settings, accessibility and persistence | Not started |
 | 8 | Release engineering | In progress — signed GitHub Release v0.1.0 published; Play/AAB, gameplay release and release QA pending |
 | 9 | QA and gameplay regression | Not started |
@@ -177,7 +177,7 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 - [x] Added event-driven haptics only for dash, sword hit and player damage.
 - [x] Added Dart tests for settings persistence, haptics mapping, silent platform safety, audio-focus pause and the back-gesture pause/confirmation path.
 - [x] Built and verified the debug APK with the Kotlin platform channel: version `0.5.0` / `5000`.
-- [ ] CI is green for the Phase 6 commit.
+- [x] CI run `50624372003` is green for the Phase 6 commit `5da134a`.
 - [ ] Verify audio focus, background/resume, immersive mode and haptics on a physical device or KVM runner.
 - [ ] Verify the game is fully playable with touch only across common aspect ratios and notches.
 - [ ] Measure profile-mode frame time, memory and 30-minute stability.
@@ -280,7 +280,7 @@ Result: **pass** for the Phase 3 build. The release APK is about 53.6 MB, contai
 
 ### CI
 
-Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `50618996428` passed on commit `3b61dca`. Phase 6 has not yet run through CI:
+Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `50618996428` passed on commit `3b61dca`. Phase 6 CI run `50624372003` passed on commit `5da134a`:
 
 - Original-project validation: pass locally.
 - Rust format, Clippy and tests: pass locally (85 tests).
@@ -289,7 +289,7 @@ Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `5061899
 - Android debug APK build and verification: pass locally (version `0.5.0`).
 - Audio and presentation asset validation: pass locally.
 - CI verification for Phase 5: pass (run `50618996428`).
-- Phase 6 CI verification: pending push.
+- Phase 6 CI verification: pass (run `50624372003`, commit `5da134a`).
 - Release verification: no Phase 5 or Phase 6 release has been created.
 
 The configured jobs are:
@@ -381,7 +381,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 - Paused on audio-focus loss; focus gain does not auto-resume.
 - Added platform and settings tests.
 - Validation: **85 Rust**, **65 Flutter (2 skipped; 80 with host boundary)**, **15 boundary** tests; `flutter analyze` clean; debug APK `0.5.0` built and verified (`c0a8834f...`).
-- CI and Android runtime acceptance remain pending; no release has been published for Phase 6.
+- CI run `50624372003` is green; Android runtime acceptance remains pending; no release has been published for Phase 6.
 
 ### 2026-12-20 — Phase 5 presentation and audio
 

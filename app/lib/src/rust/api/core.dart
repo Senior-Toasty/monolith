@@ -641,7 +641,7 @@ class InputFrame {
           returnSwordPressed == other.returnSwordPressed;
 }
 
-enum PlayerAnimation { idle, walk, dash }
+enum PlayerAnimation { idle, walk, dash, fallen, awaken }
 
 class PlayerSnapshot {
   final double x;

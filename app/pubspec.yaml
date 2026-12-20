@@ -30,6 +30,8 @@ flutter:
     - assets/game/player/idle/
     - assets/game/player/walk/
     - assets/game/player/dash/
+    - assets/game/player/fallen/
+    - assets/game/player/awaken/
     - assets/game/sword/idle/
     - assets/game/sword/cleanse/
     - assets/game/sword/cleanse_effect/default/

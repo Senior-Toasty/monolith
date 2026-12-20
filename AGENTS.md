@@ -21,16 +21,17 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 - Phase 0 (audit and foundation) is complete.
 - Phase 1A (core foundation and Android build) is complete.
 - Signed release `v0.1.0` is published: https://github.com/Senior-Toasty/monolith/releases/tag/v0.1.0
-- Phase 2 (sword, combat and cleansing) is implemented: the intro chamber is playable with the original player art, movement tuning, dash pickups, sword pickup, three-hit combo, a stationary Mumford target, cleansing shrines, coins, health/damage and the health/dash/currency HUD.
+- Phase 2 (sword, combat and cleansing) is complete.
+- Phase 3 (enemies and hazards) is implemented: Mumford idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, and two Mumford test targets in the original intro room.
 - Android runtime acceptance and profile-mode performance measurement are still pending because this sandbox has no KVM or physical device.
 - `app/` contains the Flutter shell plus the game page, custom Canvas renderer, input layer and real asset pipeline.
-- `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo, opaque `GameCore`, player/camera/room simulation, sword combo, cleansing, coins, stationary Mumford damage and player health/damage.
+- `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo, opaque `GameCore`, player/camera/room simulation, sword combo, cleansing, coins, Mumford AI, vertical spears and player health/damage/fall.
 - `flutter_rust_bridge` 2.13.0 bindings are generated and committed.
 - `tool/test_integration.sh` and `tool/verify_apk.sh` exist and are used by CI.
-- Debug and release APKs build locally. The debug APK was verified. Release signing was validated locally with a temporary PKCS12 keystore; the published APK is signed by CI with the repository release keystore.
-- CI is configured for Rust, Dart, widget, real boundary, binding-drift and Android debug APK jobs. Required CI run 50541213815 passed every job. The emulator job is manual and advisory because GitHub-hosted Linux runners have no KVM.
-- The release workflow runs on `v*` tags and manual dispatch with a `tag` input. Release run 50541221348 and manual run 50542335940 both passed and published the signed APK plus SHA-256 checksum.
-- The playable slice has movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, a stationary Mumford target, cleansing, coins, health/damage, HUD and game over in a real original room. It has no Mumford AI, hazards, waves, sections, shops, audio playback or run persistence yet. Do not describe it as a complete game.
+- Debug and release APKs build locally. Release signing was validated locally with a temporary PKCS12 keystore; the published `v0.1.0` APK is signed by CI with the repository release keystore. The Phase 3 testing release is prepared as `v0.2.0`.
+- CI is configured for Rust, Dart, widget, real boundary, binding-drift and Android debug APK jobs. The emulator job is manual and advisory because GitHub-hosted Linux runners have no KVM.
+- The release workflow runs on `v*` tags and manual dispatch with a `tag` input and an optional `prerelease` flag. It refuses to run when the tag does not exist or a release already exists.
+- The playable slice has movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, two Mumford targets with the original idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD and game over in a real original room. It has no waves, sections, shops, audio playback or run persistence yet. Do not describe it as a complete game.
 
 ## 3. Read order
 
@@ -75,7 +76,7 @@ The full list is in `rulestofollow.md`. The short version:
 - Do not ship unused fonts or unlicensed assets.
 - Do not commit signing keys, passwords, tokens or keystores.
 - Do not claim a build/test passed unless it actually ran.
-- Phase 2 is implemented; do not add Phase 3 enemy AI, hazards or later content without a documented plan.
+- Phase 3 is implemented; do not add waves, sections, shops, audio or later content without a documented plan.
 - Use the `main` branch unless the user explicitly asks for another branch.
 - Update `PROGRESS.md` and `HANDOFF.md` when work changes.
 - Do not present the first playable slice as complete combat or a complete game.
@@ -120,7 +121,9 @@ rust/
   monolith_core/src/sim/camera.rs follow, zoom and lean
   monolith_core/src/sim/sword.rs  sword pickup, combo, slash, cleanse
   monolith_core/src/sim/shrine.rs shrine interaction, progress, reward
-  monolith_core/src/sim/enemy.rs  stationary Mumford hurtbox and death
+  monolith_core/src/sim/enemy.rs  Mumford spawn/idle/walk/attack/death AI
+  monolith_core/src/sim/hazard.rs beam telegraph, vertical spear, landing and fade
+  monolith_core/src/sim/rng.rs    deterministic seeded RNG
   monolith_core/src/sim/coin.rs   coin attraction, pickup and fade
   monolith_core/src/sim/collision.rs slash polygon/circle overlap
   monolith_core/src/sim/math.rs   Vec2 math
@@ -137,7 +140,7 @@ recovered-project.zip             canonical original archive
 .github/workflows/                CI and release
 ```
 
-Phase 1B added the game page, renderer, input, player simulation and asset pipeline. Phase 2 added sword, combat, cleansing, coins, health/damage, HUD and game over. The boundary must not change: gameplay rules live in Rust, presentation lives in Dart.
+Phase 1B added the game page, renderer, input, player simulation and asset pipeline. Phase 2 added sword, combat, cleansing, coins, health/damage, HUD and game over. Phase 3 added Mumford AI, beam telegraphs, vertical spears and fall damage. The boundary must not change: gameplay rules live in Rust, presentation lives in Dart.
 
 ## 8. Commands
 
@@ -234,9 +237,9 @@ Do not leave stale claims. If a build was not run, say so.
 - No unused fonts/audio in the app bundle.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
 - `shared_preferences` stores theme, text scale and reduce motion only.
-- Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.1.0+1`; release `v0.1.0` uses versionCode `1000`. The icon is still the Flutter default.
+- Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.2.0+2000`; the `v0.2.0` testing release uses versionCode `2000`. The icon is still the Flutter default.
 - The gameplay boundary is `GameCore.load_room`, `tick`, `game_snapshot`, `set_paused` and `is_paused`; `advance` remains the diagnostics clock probe.
-- `GameCore.tick` returns `GameSnapshot` (player, camera, pickups, flow state). Dart never advances gameplay rules itself.
+- `GameCore.tick` returns `GameSnapshot` (player, camera, pickups, sword, enemies, hazards, shrines, coins, HUD, flow state). Dart never advances gameplay rules itself.
 - Game assets are copied byte-for-byte from `original-godot/` by `tools/extract_game_assets.py`; the original remains untouched.
 
 Open decisions (see `docs/ORIGINAL_GAME_AUDIT.md` §12 and `ARCHITECTURE.md` §16):
@@ -309,28 +312,31 @@ Do not modify the repository copy for experiments. Copy it to `/tmp` first.
 - No secrets, build outputs or original files are modified.
 - The change is committed on the correct branch with a clear message.
 
-## 18. Phase 2 implementation notes
+## 18. Phase 2 and Phase 3 implementation notes
 
 Implemented:
 - Rust `sim/sword.rs`: ground pickup, idle follow, bob/lean, three attack variants, held-attack queueing, lunge, slash spawn, cleanse flight/plunge and return.
 - Rust `sim/shrine.rs`: interaction offset `(0, 15)` and radius 27, 2000-unit progress at 91 units/s, completion and one reward.
-- Rust `sim/enemy.rs`: stationary Mumford with 5 health, the original hurt circle, hit flash, death fade and no drops.
+- Rust `sim/enemy.rs`: Mumford spawn, idle/walk/attack/death AI with 5 health, the original hurt circle, hit flash, death fade and no drops.
+- Rust `sim/hazard.rs`: beam-start telegraph and vertical spear travel, landing, one-shot damage, landing variants and fade.
+- Rust `sim/rng.rs`: deterministic seeded RNG for AI state choice and spear placement.
 - Rust `sim/coin.rs`: 120 px/s attraction, pickup, currency and fade without waiting for a missing sound.
 - Rust `sim/collision.rs`: point-in-polygon, circle overlap and the real slash polygon test.
 - Rust `sim/player.rs`: 3 health, 2 s invulnerability, death and hit-stop support.
 - Dart `GameAssets`: loads `combat_manifest.json` and the extended `intro_room.json`.
 - Dart `GameView`: sword, slash, Mumford, shrine, coin and cleanse-effect rendering.
 - Dart `GamePage`: real health/dash/currency HUD, contextual attack/cleanse/return controls, game-over overlay and restart.
-- Asset extraction: `tools/extract_game_assets.py` produces 46 player frames, 7 sword frames, 20 slash frames, Mumford idle, shrine/HUD art and the combat manifest without editing `original-godot/`.
+- Asset extraction: `tools/extract_game_assets.py` produces 46 player frames, 7 sword frames, 20 slash frames, 16 Mumford idle, 12 walk, 7 attack and 16 stun frames, 8 beam frames, 6 landing-effect frames, 4 landed spear variants, shrine/HUD art and the combat manifest without editing `original-godot/`.
 
-Known Phase 2 limitations:
-- Mumford AI, attacks, spears, waves, sections and shops are not implemented.
+Known Phase 3 limitations:
+- Waves, sections, shops, upgrades and progression are not implemented.
 - Audio playback is not implemented; extracted SFX are not bundled.
+- Stun state and the unused horizontal spear are omitted; the original has no reachable transition to stun and the horizontal spear is unused.
 - The intro floor has gaps between tile islands. The original movement can dash across them; do not add invisible bridges.
 - Android runtime verification still requires a physical device or KVM runner.
 - Profile-mode performance and memory are not measured.
 
-Phase 2 still needs:
+Phase 3 still needs:
 - A physical-device or KVM emulator run of the Android integration test.
 - Profile-mode frame-time and memory measurements on a mid-range device.
-- Review and acceptance before Phase 3.
+- Review and acceptance before Phase 4.

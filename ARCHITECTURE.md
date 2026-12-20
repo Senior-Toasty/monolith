@@ -1,6 +1,6 @@
 # Monolith — Architecture
 
-Status: Phase 2 implemented. The Flutter application shell, Rust core foundation, FRB gameplay boundary, Android build, CI, the playable intro chamber, sword pickup, three-hit combo, a stationary Mumford target, cleansing shrines, coins, health/damage and the health/dash/currency HUD exist. Mumford AI, hazards, waves, sections, shops, audio and progression are not implemented. This document is both a decision record and a description of the current implementation.
+Status: Phase 3 implemented. The Flutter application shell, Rust core foundation, FRB gameplay boundary, Android build, CI, the playable intro chamber, sword pickup, three-hit combo, two Mumford test targets with AI, beam telegraphs, vertical spears, fall damage/awaken, cleansing shrines, coins, health/damage and the health/dash/currency HUD exist. Waves, sections, shops, audio and progression are not implemented. This document is both a decision record and a description of the current implementation.
 
 Source of truth for original behaviour: [`docs/ORIGINAL_GAME_AUDIT.md`](docs/ORIGINAL_GAME_AUDIT.md).
 
@@ -172,25 +172,29 @@ tool/
   verify_apk.sh                       APK ABI, package, label and version checks
 ```
 
-### 3.3 Phase 2 implementation status
+### 3.3 Phase 2 and Phase 3 implementation status
 
-Phase 2 extends the slice with the first complete combat loop:
+Phase 2 extends the slice with the first complete combat loop. Phase 3 adds the original enemy and hazard loop:
 
 ```
 rust/monolith_core/src/sim/sword.rs     pickup, idle follow, combo, slash, cleanse
 rust/monolith_core/src/sim/shrine.rs    interaction, flight/plunge, progress, reward
-rust/monolith_core/src/sim/enemy.rs     stationary Mumford hurtbox, damage, death fade
+rust/monolith_core/src/sim/enemy.rs     Mumford spawn/idle/walk/attack/death AI
+rust/monolith_core/src/sim/hazard.rs    beam telegraph, vertical spear, landing and fade
+rust/monolith_core/src/sim/rng.rs       deterministic seeded RNG
 rust/monolith_core/src/sim/coin.rs      attraction, pickup, currency, fade
 rust/monolith_core/src/sim/collision.rs real slash polygons and circle overlap
 rust/monolith_core/src/sim/math.rs      Vec2 math shared by simulation systems
-app/lib/src/game/game_assets.dart       combat manifest, sword/slash/enemy/shrine/HUD assets
-app/lib/src/game/game_view.dart         sword, slash, Mumford, shrine, coin, cleanse-effect rendering
-app/lib/src/features/game/game_page.dart HUD, attack/cleanse/return controls, game-over overlay
+app/lib/src/game/game_assets.dart       combat manifest, player/enemy/hazard/shrine/HUD assets
+app/lib/src/game/game_view.dart         player, sword, slash, Mumford, spear, telegraph, shrine, coin rendering
+app/lib/src/features/game/game_page.dart HUD, hazard warning, attack/cleanse/return controls, game-over overlay
 ```
 
-The original sword tuning is preserved: 32 px sprite, idle follow/bob/lean, three attack variants with 0.2 s, 0.2 s and 0.4 s recovery, lunge decay, slash spawn offsets and rotations, 1 damage per hit, Mumford's 5 health, shrine interaction offset `(0, 15)` and radius 27, cleanse 2000 units at 91 units/s, and one coin reward. The stationary target is the real Mumford hurtbox from `mumford.tscn`; its AI is intentionally out of scope until Phase 3.
+The original sword tuning is preserved: 32 px sprite, idle follow/bob/lean, three attack variants with 0.2 s, 0.2 s and 0.4 s recovery, lunge decay, slash spawn offsets and rotations, 1 damage per hit, Mumford's 5 health, shrine interaction offset `(0, 15)` and radius 27, cleanse 2000 units at 91 units/s, and one coin reward.
 
-What is deliberately absent: Mumford AI and attacks, spear hazards, waves, sections, shops, audio playback, progression and run saves. There are no fake gameplay buttons: the attack button appears only after the sword is owned, the cleanse button only when a shrine is in range, and the return button only while cleansing.
+Phase 3 preserves the original Mumford timings and attack geometry: 0.46 s spawn, 1.0 s idle, 3.0 s walk, 1.5 s attack, 20 px/s walk speed, 600 px/s² acceleration, 241 px attack area, 0.583 s telegraph before three spears, spear travel 1.0 s, 6 damage frames at 16 fps, 3.0 s fade delay and 0.2 s fade. Fall respawn now applies 1 damage, camera shake, hit-stop and the 5-frame `awaken` animation.
+
+What is deliberately absent: waves, sections, shops, audio playback, progression and run saves. Stun and the unused horizontal spear are omitted because the original has no reachable transition and no use. There are no fake gameplay buttons: the attack button appears only after the sword is owned, the cleanse button only when a shrine is in range, and the return button only while cleansing.
 
 ## 4. Responsibility split
 
@@ -250,7 +254,7 @@ impl GameCore {
 - `load_room`, `game_snapshot`, `set_paused` and `tick` are synchronous; asset decoding is async in Dart before the room is passed in.
 - `request_section` is future Phase 4 work; it is not implemented.
 - `tick` receives the current input and advances the simulation by a fixed number of 60 Hz steps based on elapsed time supplied by Dart. Dart may call `tick` once per display frame; Rust owns the accumulator.
-- `tick` returns a complete `RenderSnapshot` plus drained `GameEvent`s.
+- `tick` returns a complete `GameSnapshot` including player, camera, pickups, sword, slashes, enemies, beam telegraphs, spears, shrines, coins and HUD; events are not yet a separate stream.
 - `set_paused` stops simulation time but keeps the snapshot available for the pause overlay.
 - `dispose` releases Rust resources when the game page is destroyed.
 
@@ -312,7 +316,7 @@ impl GameCore {
 
 Dart enforces a contract at startup (`CoreContract`): name `monolith_core`, API version 1 and fixed step 60 Hz. A mismatch disposes the core and shows a startup error. `RustGameCoreService.initialize` initializes the native library once and converts load failures into `StartupFailure`; the app never falls back to a fake core.
 
-The implemented gameplay API is `GameCore.tick(InputFrame, deltaSeconds) -> GameSnapshot`; `GameHandle` was the design placeholder and is not a separate type. `GameSnapshot` carries player, camera, pickups and flow state. Dart calls `tick` from its `Ticker` and never advances gameplay rules itself.
+The implemented gameplay API is `GameCore.tick(InputFrame, deltaSeconds) -> GameSnapshot`; `GameHandle` was the design placeholder and is not a separate type. `GameSnapshot` carries player, camera, pickups, sword, slashes, enemies, beam telegraphs, spears, shrines, coins, HUD and flow state. Dart calls `tick` from its `Ticker` and never advances gameplay rules itself.
 
 ### 5.3 Input frame
 
@@ -427,7 +431,7 @@ Phase 2 uses analytic collision, not Rapier2D:
 
 Why analytic: the Phase 2 shapes are a diamond floor, three slash polygons and circles. An analytic test is smaller, deterministic, dependency-free and directly testable against the original scene numbers. The original Godot `Area2D` overlap semantics are approximated by the same polygon/circle geometry.
 
-Rapier2D remains a candidate for Phase 3, when moving enemies, spears and swept collisions may justify a solver. If it is introduced, the tuning and the boundary snapshot must not change.
+Rapier2D remains a candidate for later phases if waves or many projectiles justify a solver. Phase 3 keeps the same analytic approach for Mumford and spears. If Rapier2D is introduced, the tuning and the boundary snapshot must not change.
 
 Alternatives:
 - Rapier2D now: robust, but adds a large dependency and tuning surface before it is needed.
@@ -747,12 +751,14 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-013 | Use the official `material_ui` package on Flutter 3.50 | `package:flutter/material.dart` | The Flutter 3.50 toolchain deprecates the old Material import; `material_ui` is the current official package | Accepted |
 | ADR-014 | Use `shared_preferences` for settings only | File storage; database | Small, standard, sufficient for three presentation preferences; no run save | Accepted |
 | ADR-015 | Use synchronous FRB calls for `core_info`, `echo`, `self_test` and `GameCore::advance` | Async for everything | These calls are short; sync avoids event-loop latency and keeps the fixed-step probe simple | Accepted |
-| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.1.0+1` | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
+| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.2.0+2000` for the testing release | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
 | ADR-017 | Verify APK ABIs, package, label and version in CI | Trust the build | Catches missing Rust libraries, wrong labels and version drift before upload | Accepted |
 | ADR-018 | Run the Android emulator integration test on pushes and manual runs, not pull requests | Run on every PR | Keeps PR feedback fast while still proving native loading on `main` | Accepted |
 | ADR-019 | Keep gameplay out of the Phase 1A UI | Fake gameplay screen | No placeholders; the foundation must be honest about what exists | Accepted |
 | ADR-020 | Analytic floor test for Phase 1B; defer Rapier2D | Rapier2D immediately | The slice only needs floor/pickup queries; a 6 px margin approximates the original floor capsule. Add Rapier when combat collision needs capsules/sensors | Accepted (revisit in Phase 2) |
 | ADR-021 | `GameCore.tick`/`GameSnapshot` is the gameplay boundary | Separate `GameHandle` wrapper | The opaque `GameCore` already owns the state; one handle avoids a redundant layer | Accepted |
+| ADR-022 | Keep analytic collision for Mumford and spears | Add Rapier2D | The shapes are a capsule hurtbox, a circle body and a circle damage query; analytic math is deterministic, testable and avoids a new dependency | Accepted (revisit for waves/projectiles if needed) |
+| ADR-023 | Omit the unreachable Mumford stun state and unused horizontal spear | Port every script branch | No transition enters stun and the horizontal spear is unused; porting them would add dead states and untested branches | Accepted |
 
 ## 16. Known risks and unresolved decisions
 
@@ -760,7 +766,7 @@ Risks:
 - Asset/music/SFX licensing is unconfirmed. Public release is blocked until resolved.
 - Original frame-rate-dependent logic and isometric collision are easy to get subtly wrong.
 - The analytic diamond floor and slash polygons approximate Godot `Area2D`/capsule semantics; validate side-by-side and keep the original geometry as the source of truth.
-- Moving enemies and spears may justify Rapier2D in Phase 3; do not add it without measured need.
+- Moving enemies and spears use analytic collision in Phase 3; revisit Rapier2D only if measured gameplay or collision needs justify it.
 - Flutter lighting/blend modes may not match Godot's `Light2D` exactly.
 - Seven-stem audio sync on Android needs validation.
 - Touch control design changes the feel; needs playtesting.
@@ -779,7 +785,7 @@ Unresolved decisions (see audit §12 for the full list):
 - Play Store vs sideload.
 - Restart/menu scope.
 
-## 17. What Phase 1A, Phase 1B and Phase 2 proved
+## 17. What Phase 1A, Phase 1B, Phase 2 and Phase 3 proved
 
 Phase 1A proved:
 - A Flutter app and Rust crate exist and build.
@@ -807,16 +813,25 @@ Phase 2 proved:
 - The Flutter renderer draws the sword, slashes, Mumford, shrines, coins and cleanse effect.
 - The HUD, contextual controls and game-over restart use real snapshots only.
 
-Phase 2 still needs:
+Phase 3 proved:
+- Mumford spawns, idles, walks toward the player or wanders, attacks, is damaged, dies and fades.
+- The attack emits three beam telegraphs and then three vertical spears at the player with the original timing and offsets.
+- Spears land, damage the player once, and fade without leaking entities.
+- Fall respawn applies 1 damage, camera shake, hit-stop and the `awaken` animation.
+- The Flutter renderer draws Mumford animation states, beam telegraphs, spear shadows, falling spears, landing effects and landed variants.
+- The HUD shows a `SPEARS INCOMING` warning while any spear is falling.
+- Rust, Dart, widget and real boundary tests pass locally; the debug APK contains the Phase 3 assets and libraries.
+
+Phase 3 still needs:
 - A physical-device or KVM emulator run of the Android integration test.
 - Profile-mode frame-time and memory measurements on a mid-range device.
-- Review and acceptance before Phase 3.
+- Review and acceptance before Phase 4.
 
-## 18. Phase 1B and Phase 2 implementation details
+## 18. Phase 1B, Phase 2 and Phase 3 implementation details
 
 ### 18.1 Room data
 
-`app/assets/game/intro_room.json` contains the 75 floor-tile centres, the player spawn, the two dash-pickup positions, the ground sword, three shrines, the shrine interaction radius and the stationary Mumford target from `intro_section.tscn`, `test_level.tscn` and the original entity scenes. `tools/extract_game_assets.py` regenerates it, the player manifest and `combat_manifest.json` from the original scenes. The extraction is read-only against `original-godot/`.
+`app/assets/game/intro_room.json` contains the 75 floor-tile centres, the player spawn, the two dash-pickup positions, the ground sword, three shrines, the shrine interaction radius and two Mumford test targets from `intro_section.tscn`, `test_level.tscn` and the original entity scenes. The second Mumford is a test-slice extension on an original floor tile, not original intro content. `tools/extract_game_assets.py` regenerates it, the player manifest and `combat_manifest.json` from the original scenes. The extraction is read-only against `original-godot/`.
 
 Rust receives the room through `GameCore.loadRoom(RoomDefinition)`. Dart parses the JSON once and passes the same definition; Rust owns floor and pickup state.
 
@@ -831,6 +846,8 @@ Rust receives the room through `GameCore.loadRoom(RoomDefinition)`. Dart parses 
 
 The player uses a point foot at `position.y + 10` for the floor query. `sim/room.rs` treats each tile as a diamond and adds a 6 px margin, approximating the original capsule and avoiding gaps at tile seams. This is a deliberate Phase 1B simplification; it is not a physics engine.
 
+Phase 3 fall behaviour: leaving the floor starts the 0.2 s `fallen` clip; the player returns to the last safe position, takes 1 damage (bypassing invulnerability, as in the original `_fall_damage`), shakes the camera, triggers 0.2 s hit-stop and plays the 5-frame `awaken` clip before control returns.
+
 ### 18.3 Camera and snapshots
 
 `sim/camera.rs` follows the player at zoom 0.4 with a 32-world-unit velocity lean. `CameraSnapshot` carries `shake_x`/`shake_y` and strength; slash hits and player damage add shake in Rust.
@@ -840,7 +857,7 @@ The player uses a point foot at `position.y + 10` for the floor query. `sim/room
 - `PlayerSnapshot`: position, velocity, facing, animation, animation time, dash charges/max, floor/fall, health, invulnerability, cleanse prompt and swing state.
 - `CameraSnapshot`: x, y, zoom, shake.
 - `DashPickupSnapshot`: id, position, collected.
-- `SwordSnapshot`, `SlashSnapshot`, `EnemySnapshot`, `ShrineSnapshot`, `CoinSnapshot` and `HudSnapshot` for the Phase 2 combat loop.
+- `SwordSnapshot`, `SlashSnapshot`, `EnemySnapshot`, `BeamStartSnapshot`, `SpearSnapshot`, `ShrineSnapshot`, `CoinSnapshot` and `HudSnapshot` for the Phase 2/3 combat loop.
 
 ### 18.4 Rendering and input
 
@@ -859,7 +876,30 @@ Input is mapped to one `InputFrame`: keyboard WASD/arrows, Space dash, J attack,
 - The original camera `offset_h/v` (2% of viewport) is approximated by a 32-world-unit lean.
 - The original coin leak is fixed: the coin fades and is freed without waiting for a missing audio stream.
 - Cleanse progress is normalized to 91 units/s at 60 Hz instead of depending on render frame rate.
-- The stationary Mumford keeps the original hurt circle and health but has no AI until Phase 3.
 - The original dash animation completion drives dash end; Phase 1B uses the 0.5 s animation duration explicitly.
 - Fall respawn updates the last safe position while walking, rather than only at dash start; this is more forgiving and avoids respawning at the initial spawn after a long walk.
-- No audio, sword, combat or health yet; those remain Phase 2/3 work.
+- Mumford stun and the unused horizontal spear are omitted; see ADR-023.
+- Audio playback and SFX remain Phase 5 work.
+
+### 18.6 Mumford AI
+
+`sim/enemy.rs` implements the observed original loop:
+- Spawn: 0.46 s with a 0 → 1 scale and no damage.
+- Idle: 1.0 s. The seeded RNG chooses walk-to-player with 1/3 probability and wander with 2/3.
+- Walk: 3.0 s toward the player or a random wander point, speed 20 px/s, acceleration 600 px/s². A wander point outside the floor reverses direction.
+- Attack: 1.5 s. At 0.583 s it emits three beam-start telegraphs and three spear targets at the player with offsets within ±45 x and ±40 y.
+- Damage: 1 health per slash; white hit flash for 0.2 s; death fade 0.3 s; no drops.
+- Stun is omitted because no transition reaches it.
+
+The hurtbox and body are the original scene values: body offset `(5, 10)`, body radius 3, hurt offset `(5, 3)`, hurt radius 7, max health 5.
+
+### 18.7 Beam and spear hazards
+
+`sim/hazard.rs` implements:
+- `BeamStart`: 8-frame telegraph at 16 fps, 0.5 s lifetime, additive presentation.
+- `Spear`: spawns above the target, travels for 1.0 s, lands, damages the player once during the 6-frame landing window (16 fps), then waits 3.0 s and fades for 0.2 s.
+- Damage radius 2.98 around the landing point; the player hurt point is `(x, y + 2)` with radius 5.
+- Four landed variants selected from the seeded RNG; shadow scale and alpha grow during travel.
+- `GameCore.update_hazards` resolves all hits in a tick against one invulnerability snapshot, then calls `damage_player` once per hit, preserving the 2 s invulnerability and 0.2 s hit-stop.
+
+`tools/extract_game_assets.py` copies the beam and spear PNGs byte-for-byte from the original scenes and records the frame order in `combat_manifest.json`. `GameAssets` decodes them; `GameView` draws shadows, travel, landing effects and landed variants.

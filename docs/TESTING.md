@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 2 implemented. The Rust, Dart, widget, combat-renderer, asset, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Later-phase enemy/audio/section suites remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 3 implemented. The Rust, Dart, widget, enemy/hazard-renderer, asset, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Wave/shop/section/audio suites remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -40,7 +40,8 @@ Player:
 - Dash speed starts at 318.75 and decays at 552.5/s.
 - Spending a dash interrupts charging on all charges.
 - Dash grants invulnerability for its duration.
-- Fall respawn returns to the last safe position and restores control; fall damage is a Phase 3 requirement, not yet implemented.
+- Fall respawn returns to the last safe position, applies 1 damage, adds camera shake and hit-stop, plays `awaken`, then restores control.
+- Fall damage bypasses invulnerability, matching the original `_fall_damage` path.
 
 Sword:
 - Combo advances 0 → 1 → 2 → 0.
@@ -53,14 +54,14 @@ Sword:
 - Cleanse state requires `can_cleanse`; progress advances at 91 units/s base (90 + the shrine timer) and 181 upgraded; completion at 2000.
 - Return sword resets the shrine's `cleansing` flag.
 
-Enemy:
+Enemy (Phase 3, implemented):
 - Mumford health 5, speed 20, damage 1.
 - Idle timeout chooses walk-to-player with probability 1/3 and wander with probability 2/3 (use a seeded RNG and assert the branch, not the exact float).
 - Walk timer returns to idle and re-enables attack collision.
 - Attack timer spawns three spears at offsets within ±45 x and ±40 y.
 - Spear travel lasts 1 s; damage window opens on landing and closes after the landing animation.
 - Enemy death frees the entity and drops nothing.
-- Stun state is not reachable (test that no transition enters it).
+- Stun state is not reachable and is omitted; no transition enters it.
 
 Wave:
 - Immediate spawn on start.
@@ -99,7 +100,7 @@ Create `rust/monolith_core/tests/`:
 
 - `scripted_movement.rs`: run 10 s of movement/dash input; assert final position and no panics.
 - `combat.rs`: player attacks a Mumford; assert health 5 → 4 → ... → death; assert hit flash timing and no double damage in one slash.
-- `hazards.rs`: Mumford attacks; assert three spears, player damage once per invulnerability window.
+- `hazards.rs`: Mumford attacks; assert three spears, player damage once per invulnerability window. Implemented as API-level tests in `api/core.rs`.
 - `cleanse_economy.rs`: cleanse a shrine; assert coin spawn, pickup, currency, shop purchase.
 - `section_flow.rs`: force transitions through the chain; assert section IDs, mood/audio settings, no duplicate actors.
 - `determinism.rs`: same seed + same input sequence → identical snapshot hashes across two runs on the same platform.
@@ -185,16 +186,16 @@ The Dart contract test also disposes a core whose reported API version or fixed 
 - Reset; assert the player returns to spawn and pickups reset.
 - The existing six Phase 1A boundary tests still run.
 
-Result: 11 boundary tests passed locally (6 core + 5 gameplay). This test is the canary for FRB/ABI/codegen problems and must run in CI on every push.
+Result: 13 boundary tests passed locally (6 core + 7 gameplay). This test is the canary for FRB/ABI/codegen problems and must run in CI on every push.
 
 ### 5.3 Asset validation (Phase 2, implemented)
 
 `test/game_assets_test.dart` loads the real bundled assets:
-- `player_manifest.json` has idle 16 frames, walk 10, dash 10, with the original fps/loop flags and first-frame path.
-- `combat_manifest.json` has sword idle/cleanse, three slash variants, the cleanse effect and Mumford idle.
-- `intro_room.json` has 75 tiles, spawn `(-607, 391)`, 2 dash pickups, the ground sword at `(-222, 44)`, 3 shrines, 1 Mumford target and the shrine interaction radius.
+- `player_manifest.json` has idle 16 frames, walk 10, dash 10, fallen 5 and awaken 5, with the original fps/loop flags and first-frame path.
+- `combat_manifest.json` has sword idle/cleanse, three slash variants, the cleanse effect, Mumford idle/walk/attack/stun, beam start, spear travel/shadow/landing and four landed variants.
+- `intro_room.json` has 75 tiles, spawn `(-607, 391)`, 2 dash pickups, the ground sword at `(-222, 44)`, 3 shrines, 2 Mumford test targets and the shrine interaction radius.
 - `GameAssets.load()` decodes the PNGs and builds the player, sword, slash, Mumford and cleanse clips.
-- A widget test paints a real snapshot containing the sword, a slash, Mumford, a shrine and a coin.
+- A widget test paints a real snapshot containing the sword, a slash, Mumford, a shrine, a coin, a beam telegraph and a spear.
 
 CI reruns `tools/extract_game_assets.py`, fails if `app/assets/game/` drifts, and verifies the Phase 2 manifests and representative assets exist.
 
@@ -207,7 +208,16 @@ CI reruns `tools/extract_game_assets.py`, fails if `app/assets/game/` drifts, an
 - Load a room with a shrine; start cleansing; run past the flight and the normalized progress; assert the shrine is cleansed, one coin is spawned, the coin is collected and currency becomes 1.
 - Apply scripted damage; assert health drops, invulnerability blocks a second hit, hit-stop is reported, and a later hit kills the player.
 
-Phase 3 adds enemy AI, spear and fall-damage scenarios.
+### 5.5 Enemy, hazard and fall boundary (Phase 3, implemented)
+
+`test/gameplay_boundary_test.dart` also runs against the real host library:
+- Load a room with one Mumford; tick through spawn, idle and walk; assert the state and animation.
+- Tick until the attack telegraph; assert three beam telegraphs and then three spears.
+- Assert the spear travel state, landing window, player damage and hit-stop.
+- Walk off the floor; assert fall damage, `awaken`, camera shake and a later return to idle.
+- Kill the Mumford with real sword hits; assert health 5 → 0 and the death state.
+
+The full local result is 13 boundary tests (6 core + 7 gameplay).
 
 ## 6. Android builds and integration tests
 
@@ -372,11 +382,11 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 
 - `cargo fmt --all -- --check`: pass.
 - `cargo clippy --workspace --all-targets --all-features -- -D warnings`: pass.
-- `cargo test --workspace --all-features`: 19 passed, 0 failed.
+- `cargo test --workspace --all-features`: 19 passed, 0 failed at the end of Phase 1A.
 - `dart format --output=none --set-exit-if-changed lib test integration_test`: pass.
 - `flutter analyze`: no issues.
-- `flutter test` with `MONOLITH_CORE_LIB`: 40 passed, 0 failed.
-- `tool/test_integration.sh`: 6 real boundary tests passed.
+- `flutter test` with `MONOLITH_CORE_LIB`: 40 passed, 0 failed at the end of Phase 1A.
+- `tool/test_integration.sh`: 6 real boundary tests passed at the end of Phase 1A.
 - `flutter_rust_bridge_codegen generate` twice: byte-identical output.
 - `flutter build apk --debug`: pass; `tool/verify_apk.sh debug`: pass.
 - `flutter build apk --release` with a temporary PKCS12 test keystore: pass; `tool/verify_apk.sh release` with versionCode `1000`: pass; `apksigner` v2 verification: pass.
@@ -391,5 +401,17 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 - APK SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
 - Signing certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
 - Debug CI remains separate: run `50541213815` passed the Android debug APK job and uploaded its artifact.
+
+### 13.4 Phase 3
+
+- `cargo test --workspace --all-features`: **70 passed, 0 failed**.
+- `flutter test` with `MONOLITH_CORE_LIB`: **65 passed, 0 failed**.
+- `tool/test_integration.sh`: **13 passed** (6 core + 7 gameplay).
+- `flutter analyze`: no issues; `dart format` clean.
+- `flutter build apk --debug`: pass; `tool/verify_apk.sh debug`: pass; version `0.2.0`.
+- Debug APK SHA-256: `2dbf7c8ad354817e7a2ba40451ab332b123b61d88e90b35ef7795afc51c1db5c`.
+- Android runtime test: not run; no KVM or physical device in this sandbox.
+- Profile-mode performance: not measured.
+- The Phase 3 CI and release runs are recorded in `PROGRESS.md` after they complete.
 
 Do not claim a check passed unless it is listed above with its actual result.

@@ -362,6 +362,8 @@ class GameAssets {
       'idle' => PlayerAnimation.idle,
       'walk' => PlayerAnimation.walk,
       'dash' => PlayerAnimation.dash,
+      'fallen' => PlayerAnimation.fallen,
+      'awaken' => PlayerAnimation.awaken,
       _ => null,
     };
   }

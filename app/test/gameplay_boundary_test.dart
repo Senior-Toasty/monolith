@@ -250,6 +250,31 @@ void main() {
     expect(snapshot.hud.currency, 1);
   });
 
+  test('the real core damages the player on a fall and plays awaken', () {
+    final core = GameCore(seed: BigInt.from(11));
+    addTearDown(core.dispose);
+    core.loadRoom(room: testRoom());
+
+    var snapshot = core.gameSnapshot();
+    for (var i = 0; i < 240; i++) {
+      snapshot = core.tick(input: input(x: -1), deltaSeconds: 1 / 60);
+      if (snapshot.player.falls > 0) {
+        break;
+      }
+    }
+    expect(snapshot.player.falls, 1);
+    expect(snapshot.player.health, 2);
+    expect(snapshot.player.animation, PlayerAnimation.awaken);
+    expect(snapshot.hud.hitStop, isTrue);
+
+    for (var i = 0; i < 60; i++) {
+      snapshot = core.tick(input: input(), deltaSeconds: 1 / 60);
+    }
+    expect(snapshot.player.falling, isFalse);
+    expect(snapshot.player.animation, PlayerAnimation.idle);
+    expect(snapshot.player.health, 2);
+  });
+
   test('the real core applies damage, invulnerability, hit stop and death', () {
     final core = GameCore(seed: BigInt.from(7));
     addTearDown(core.dispose);

@@ -1,57 +1,57 @@
-# HANDOFF — Monolith Phase 2
+# HANDOFF — Monolith Phase 3
 
 Date: 2026-12-19
-Phase: 2 — Sword, combat and cleansing
-Status: Implemented and locally validated. Rust, Dart, widget, renderer and real Dart–Rust boundary tests pass. A debug APK builds and verifies with the Phase 2 assets. Android runtime acceptance and profile-mode performance still need a physical device or KVM runner.
+Phase: 3 — Enemies and hazards
+Status: Implemented and locally validated. Rust, Dart, widget, renderer and real Dart–Rust boundary tests pass. A debug APK builds and verifies with the Phase 3 assets. Android runtime acceptance and profile-mode performance still need a physical device or KVM runner.
 
-The published `v0.1.0` APK predates gameplay. Do not describe it as containing the playable slice.
+The published `v0.1.0` APK predates gameplay. The Phase 3 testing release is prepared as `v0.2.0`.
 
 ## 1. What was done in this handoff
 
-- Re-read the project documents and the original Godot sword, slash, Mumford, shrine, HUD and intro-scene data.
+- Re-read the original Mumford, beam-start, spear and player-fall scripts and scenes.
 - Extended `tools/extract_game_assets.py` to extract, without modifying `original-godot/`:
-  - Sword idle and cleanse frames.
-  - Three slash variants and the cleanse effect.
-  - Mumford idle frames.
-  - Shrine and shrine-progress art.
-  - Health, dash and currency HUD art.
-  - Sword/attack SFX files for Phase 5; they are extracted but not bundled or played yet.
-- Extended `app/assets/game/intro_room.json` with the ground sword, three shrines, one stationary Mumford target and the shrine interaction radius. Generated `app/assets/game/combat_manifest.json`.
+  - Mumford idle, walk, attack and stun frames.
+  - Beam-start frames.
+  - Spear travel, shadow, landing-effect and four landed variants.
+  - Player `awaken` and `fallen` frames (already present in the manifest; now wired to the API).
+- Extended `app/assets/game/intro_room.json` with two Mumford test targets on original floor tiles and generated the Phase 3 parts of `combat_manifest.json`.
 - Implemented the Rust gameplay systems:
-  - `sim/math.rs`: `Vec2`.
-  - `sim/collision.rs`: point-in-polygon, circle overlap and the real slash polygon test.
-  - `sim/sword.rs`: pickup, idle follow, bob/lean, three-hit combo, queueing, lunge, slash spawn, cleanse flight/plunge and return.
-  - `sim/shrine.rs`: interaction area, cleanse progress at 91 units/s, completion and one reward.
-  - `sim/enemy.rs`: stationary Mumford with the original 5 health, hurt circle, hit flash, death fade and no drops.
-  - `sim/coin.rs`: attraction at 120 px/s, pickup, currency and fade.
-  - `sim/player.rs`: health, 2 s invulnerability, death, hit-stop support and swing state.
-  - `sim/room.rs`: the original diamond floor test and room data.
+  - `sim/rng.rs`: deterministic seeded RNG.
+  - `sim/enemy.rs`: Mumford spawn, idle, walk-to-player, wander, attack, damage, death and fade.
+  - `sim/hazard.rs`: beam-start telegraph, vertical spear travel, shadow, landing, one-shot damage, variants and fade.
+  - `sim/player.rs`: fall damage and the 5-frame `awaken` animation.
+  - `api/core.rs`: enemy animation/facing/scale, beam and spear snapshots, hazard ids, fall damage and API tests.
 - Extended the FRB API:
-  - `InputFrame` now carries aim, attack pressed/held, cleanse and return-sword edges.
-  - `GameSnapshot` now carries sword, slashes, enemies, shrines, coins and HUD state.
-  - `GameCore.damagePlayer(amount)` exists for scripted damage tests and future hazards.
+  - `PlayerAnimation` now includes `fallen` and `awaken`.
+  - `EnemySnapshot` now carries animation, facing and scale.
+  - `GameSnapshot` now carries `telegraphs` and `spears`.
+  - `GameCore` keeps one hazard id sequence across telegraphs and spears.
 - Implemented the Flutter presentation:
-  - Sword, slash, Mumford, shrine, coin and cleanse-effect rendering with the original sprite offsets and rotations.
-  - Health, dash and currency HUD from real snapshots.
-  - Attack, cleanse and return controls that appear only when they are valid.
-  - Keyboard `J` attack, `F` cleanse, `R` return, plus the existing WASD/arrows, Space dash and Esc pause.
-  - Game-over overlay with a real restart that resets the Rust run.
+  - Mumford animation states, facing flip, spawn scale, hit flash and death fade.
+  - Beam-start telegraphs with additive blending.
+  - Spear shadows, falling spear, landing effect and four landed variants.
+  - `SPEARS INCOMING` HUD warning while a spear is falling.
+  - Player `fallen`/`awaken` animation playback.
 - Added tests:
-  - Rust: 56 tests, including combo variants, attack blocking, slash collision, cleansing, coin cleanup, health, invulnerability, hit-stop and death.
-  - Dart: 63 tests, including input mapping, asset manifests, combat rendering, HUD, game over and controls.
-  - Real boundary: 11 tests, including sword pickup → slash damage, cleanse → coin → currency, and damage → invulnerability → death.
-- Built and verified a debug APK containing the Phase 2 assets and Rust libraries.
+  - Rust: 70 tests, including AI state/timers, wander bounce, three-spear offsets, spear damage once, landing variants, death fade, fall damage, ids and API snapshots.
+  - Dart: 65 tests, including asset manifests, renderer, HUD and input.
+  - Real boundary: 13 tests, including Mumford telegraphs → three spears, fall damage → awaken, sword pickup → slash damage, cleanse → coin → currency, and damage → invulnerability → death.
+- Repaired the release workflow:
+  - Manual dispatch now requires an existing tag and has a `prerelease` input.
+  - The workflow refuses to run when the tag does not exist or a GitHub Release already exists.
+  - Prerelease runs are marked on the release and are not marked latest.
+- Built and verified a debug APK containing the Phase 3 assets and Rust libraries.
 
 ## 2. What exists now
 
 ```
 app/
-  assets/game/                        original player, sword, slash, enemy, shrine, HUD, tile assets
-  assets/game/combat_manifest.json    sword/slash/cleanse/Mumford clips
-  assets/game/intro_room.json         tiles, spawn, dash pickups, sword, shrines, Mumford, interaction
-  lib/src/features/game/game_page.dart game page, HUD, controls, pause, game over, restart
+  assets/game/                        original player, Mumford, beam, spear, sword, shrine, HUD, tile assets
+  assets/game/combat_manifest.json    sword/slash/cleanse/Mumford/beam/spear clips
+  assets/game/intro_room.json         tiles, spawn, dash pickups, sword, shrines, two Mumfords, interaction
+  lib/src/features/game/game_page.dart game page, HUD, hazard warning, controls, pause, game over, restart
   lib/src/game/game_assets.dart       asset loading and room construction
-  lib/src/game/game_view.dart         isometric renderer for all Phase 2 actors
+  lib/src/game/game_view.dart         isometric renderer for all Phase 2/3 actors
   lib/src/game/game_input.dart        movement, dash, attack, cleanse, return, aim
   lib/src/game/virtual_controls.dart  joystick, dash, attack and action buttons
   lib/src/rust/                       FRB-generated bindings (do not edit)
@@ -63,9 +63,11 @@ rust/
   monolith_core/src/sim/collision.rs  polygon/circle collision
   monolith_core/src/sim/sword.rs      sword state machine and slash spawning
   monolith_core/src/sim/shrine.rs     cleansing
-  monolith_core/src/sim/enemy.rs      stationary Mumford
+  monolith_core/src/sim/enemy.rs      Mumford AI and death
+  monolith_core/src/sim/hazard.rs     beam telegraph and vertical spear
+  monolith_core/src/sim/rng.rs        deterministic seeded RNG
   monolith_core/src/sim/coin.rs       coin attraction and pickup
-  monolith_core/src/sim/player.rs     movement, dash, health, invulnerability, death
+  monolith_core/src/sim/player.rs     movement, dash, health, invulnerability, death, fall damage, awaken
   monolith_core/src/sim/room.rs       floor and room data
   monolith_core/src/sim/camera.rs     follow, zoom, lean and shake
   monolith_core/src/frb_generated.rs  generated bridge (do not edit)
@@ -79,14 +81,13 @@ tool/
 
 ## 3. What does not exist yet
 
-- Mumford AI, wander/walk/attack states, telegraphs and vertical spears.
-- Waves, hazards, section transitions, shops, upgrades, prices and progression.
-- Audio playback, music stems, sword/attack SFX, haptics and final VFX.
+- Waves, sections, section transitions, shops, upgrades, prices and progression.
+- Audio playback, music stems, enemy hit SFX, haptics and final VFX.
 - Run saves or meta-progression. `shared_preferences` stores presentation settings only.
 - A title screen beyond the home page.
 - Android runtime evidence on a physical device or KVM runner.
 - Profile-mode performance and memory measurements.
-- A release APK for the Phase 2 commit. The published `v0.1.0` release predates gameplay.
+- A signed `v0.2.0` release. It is prepared but must be published through the release workflow.
 
 ## 4. Validation performed
 
@@ -101,7 +102,7 @@ cargo test --workspace --all-features
 
 - `cargo fmt`: pass.
 - `cargo clippy`: pass.
-- `cargo test`: **56 passed, 0 failed**.
+- `cargo test`: **70 passed, 0 failed**.
 
 ### Dart and Flutter
 
@@ -115,7 +116,7 @@ MONOLITH_CORE_LIB=/workspace/project/monolith/rust/target/release/libmonolith_co
 
 - `dart format`: pass.
 - `flutter analyze`: no issues.
-- `flutter test`: **63 passed, 0 failed**, including the real host Rust boundary tests.
+- `flutter test`: **65 passed, 0 failed**, including the real host Rust boundary tests.
 
 ### Boundary
 
@@ -123,7 +124,7 @@ MONOLITH_CORE_LIB=/workspace/project/monolith/rust/target/release/libmonolith_co
 bash tool/test_integration.sh
 ```
 
-The host library is built, then `test/rust_boundary_test.dart` and `test/gameplay_boundary_test.dart` run against it. Result: **11 passed** (6 core + 5 gameplay). The gameplay tests cover movement, pickup, dash, pause, reset, sword pickup, slash damage, cleansing, coin collection, damage, invulnerability, hit-stop and death.
+The host library is built, then `test/rust_boundary_test.dart` and `test/gameplay_boundary_test.dart` run against it. Result: **13 passed** (6 core + 7 gameplay). The gameplay tests cover movement, pickup, dash, pause, reset, sword pickup, slash damage, Mumford telegraphs and three spears, fall damage and awaken, cleansing, coin collection, damage, invulnerability, hit-stop and death.
 
 ### Android debug build
 
@@ -136,31 +137,19 @@ bash tool/verify_apk.sh debug
 
 Result: **pass**.
 - APK: `app/build/app/outputs/flutter-apk/app-debug.apk`.
-- Package `com.seniortoasty.monolith`, label `Monolith`, version `0.1.0`.
-- Size: about 188 MB (debug, four ABIs).
-- SHA-256: `fcbb7ef1956b245a880cf37aaaa5c6467520fef7e9bcdf5856061cf8c4c43eeb`.
+- Package `com.seniortoasty.monolith`, label `Monolith`, version `0.2.0`.
+- Size: about 189 MB (debug, four ABIs).
+- SHA-256: `2dbf7c8ad354817e7a2ba40451ab332b123b61d88e90b35ef7795afc51c1db5c`.
 - Contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`.
-- Contains the Phase 2 assets under `assets/flutter_assets/assets/game/` (sword, slashes, Mumford, shrine, HUD and combat manifest).
+- Contains the Phase 3 assets under `assets/flutter_assets/assets/game/` (Mumford walk/attack/stun, beam, spear travel/shadow/landing/landed).
 
 ### Android release build
 
-```bash
-cd app
-flutter build apk --release
-cd ..
-bash tool/verify_apk.sh release
-$ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs app/build/app/outputs/flutter-apk/app-release.apk
-```
-
-Result: **pass** for the local Phase 2 build.
-- Size: about 53.4 MB.
-- SHA-256: `cf5796baed91fd083a8d233f04b5207b0066ed4213cc206e375a32f8b0fc7f23`.
-- Certificate SHA-256: `67f87c8f385b3ff2daa3e8854c12162664f7ed48e48a650d131373fa226f695b`.
-- This is the local Android debug signing key, not a distributable release signature. CI signing still requires the four repository secrets.
+A local release build is recorded in `PROGRESS.md`. It uses the Android debug key because no release keystore is present in this sandbox; it is not distributable. CI signing requires the four repository secrets.
 
 ### Original project validation
 
-`python3 tools/validate_original_project.py` passed before extraction. `tools/extract_game_assets.py` only reads `original-godot/` and writes into `app/assets/game/`.
+`python3 tools/validate_original_project.py` passed. `tools/extract_game_assets.py` only reads `original-godot/` and writes into `app/assets/game/`.
 
 ## 5. Open questions / blockers
 
@@ -168,29 +157,29 @@ Blocking a public release:
 - Asset/music/SFX licensing. The repository has no license. Confirm rights for the art, music and SFX.
 - Whether the original defects in `docs/ORIGINAL_GAME_AUDIT.md` §8 should be preserved or fixed.
 
-Before Phase 2 is accepted:
+Before Phase 3 is accepted:
 - Run `integration_test/android_boundary_test.dart` on a physical device or KVM runner.
 - Measure profile-mode frame time and memory on a mid-range device.
-- Review the sword combo feel, slash hitboxes and cleanse timing against the original.
+- Review Mumford telegraph readability, spear hit feel and fall respawn against the original.
 
-Before Phase 3:
-- Decide whether moving enemies and spears need Rapier2D or the analytic collision layer can be extended. Phase 2 chose analytic collision because the shapes are simple and deterministic.
-- Decide how to handle the gaps between floor islands. The original movement can dash across them; do not add invisible bridges.
-- Decide whether audio arrives in Phase 3 or waits for Phase 5. The current plan keeps it in Phase 5.
+Before Phase 4:
+- Decide how waves reuse the current room/enemy APIs.
+- Decide how section data will be converted from the original scenes.
+- Decide whether audio arrives with sections in Phase 4 or waits for Phase 5. The current plan keeps audio in Phase 5.
 
-## 6. Exact objectives for Phase 3
+## 6. Exact objectives for Phase 4
 
-Phase 3 is Mumford AI and hazards. Do not add shops, sections, waves or progression yet.
+Phase 4 is sections, waves, shops and progression. Do not add audio, new enemies or new mechanics.
 
-1. Implement Mumford spawn, idle, wander, walk-to-player, attack and death states from `enemy.gd` and `mumford.tscn`.
-2. Implement the attack area trigger and the beam-start telegraph.
-3. Implement the three vertical spears with the original offsets, travel, shadow, landing variants, damage window and fade.
-4. Connect spear damage to the existing player damage, 2 s invulnerability, 0.2 s hit-stop and camera shake.
-5. Implement fall damage and the `awaken` presentation hook where the original supports it.
-6. Add the real Mumford walk/attack/stun animation clips and the spear art to the asset pipeline.
-7. Add Rust tests for every state transition, timer, spear offset and damage window.
-8. Add boundary tests for enemy attack → player damage once per invulnerability window, and player attack → enemy death.
-9. Keep all Phase 2 tests green. Update `PROGRESS.md`, `HANDOFF.md`, `ROADMAP.md` and `ARCHITECTURE.md`.
+1. Convert the original section scenes into reproducible JSON data.
+2. Implement additive section loading, transitions, camera/mood changes and cleanup.
+3. Implement the original wave spawner: timing, counts, cap and shuffled spawn positions.
+4. Implement shops with the original four upgrades and escalating prices.
+5. Implement the next-level gate and currency cost.
+6. Preserve the existing Mumford, spear, sword and shrine behaviour inside sections.
+7. Add Rust tests for waves, shops, prices, section transitions and cleanup.
+8. Add boundary tests for a full section transition and a shop purchase.
+9. Keep all Phase 3 tests green. Update `PROGRESS.md`, `HANDOFF.md`, `ROADMAP.md` and `ARCHITECTURE.md`.
 
 ## 7. Environment notes
 
@@ -199,7 +188,7 @@ Phase 3 is Mumford AI and hazards. Do not add shops, sections, waves or progress
 - FRB codegen at `/workspace/toolchains/frb/flutter_rust_bridge_codegen`.
 - Android SDK at `/workspace/toolchains/android-sdk`.
 - NDK 28.2.13676358 at `/workspace/toolchains/android-sdk/ndk/28.2.13676358`.
-- Java 21 at `/usr/lib/jvm/java-21-openjdk-amd64`.
+- Java 21 at `/usr/lib/jvm/java-21-openjdk-amd64` (installed with `openjdk-21-jdk-headless` in this sandbox).
 - Toolchain environment file: `/workspace/toolchains/env.sh`.
 - No KVM; the Android emulator was not started locally.
 
@@ -222,20 +211,22 @@ cd app && flutter build apk --debug
 - APK SHA-256: `a60c2b9e3ceffc50369f4880bb81ecab0e0cd1e06b83e69afcc8747fd15b551f`.
 - Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
 
-This release predates Phase 1B and Phase 2 gameplay. Do not describe it as a gameplay release.
+This release predates gameplay. Do not describe it as a gameplay release. The Phase 3 testing release is `v0.2.0`.
 
 ## 9. Handoff checklist
 
 - [x] Repository docs and original project re-read.
-- [x] Phase 2 assets extracted without modifying `original-godot/`.
-- [x] Rust sword, cleansing, coin, stationary enemy and health systems implemented and tested.
+- [x] Phase 3 assets extracted without modifying `original-godot/`.
+- [x] Mumford AI, beam telegraphs, vertical spears and fall damage implemented and tested.
 - [x] FRB gameplay boundary regenerated and committed.
-- [x] Flutter combat renderer, HUD, controls, game over and restart implemented.
+- [x] Flutter enemy/hazard renderer and HUD warning implemented.
 - [x] Dart unit/widget/renderer/asset tests added.
-- [x] Real combat/cleansing boundary tests added and passed.
-- [x] Debug APK built and verified with Phase 2 assets.
+- [x] Real enemy/hazard/fall boundary tests added and passed.
+- [x] Debug APK built and verified with Phase 3 assets.
+- [x] Release workflow repaired for existing-tag and prerelease testing.
 - [x] Documentation updated.
 - [ ] Android runtime test observed on a physical device or KVM runner.
 - [ ] Profile-mode performance measured on a mid-range device.
-- [ ] Phase 2 reviewed and accepted.
-- [ ] Phase 3 started.
+- [ ] Phase 3 reviewed and accepted.
+- [ ] `v0.2.0` testing release published.
+- [ ] Phase 4 started.

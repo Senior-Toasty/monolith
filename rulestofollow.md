@@ -69,7 +69,7 @@ If the user asks for new content, treat it as a new feature with its own scope a
 - Do not embed Godot or ship the original engine.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
 - `shared_preferences` stores presentation settings only. It must not become a run save or gameplay state store.
-- The home screen may present the Phase 2 intro-chamber slice as playable, but must not present it as a complete game.
+- The home screen may present the Phase 3 intro-chamber slice as playable, but must not present it as a complete game.
 
 ## 6. Determinism and timing
 
@@ -86,7 +86,7 @@ If the user asks for new content, treat it as a new feature with its own scope a
 
 - Every gameplay rule has a Rust unit test.
 - Every system interaction has a Rust integration or scripted replay test.
-- Phase 2 combat and cleansing rules are covered by Rust unit tests and real Dart-Rust boundary tests.
+- Phase 2 combat/cleansing and Phase 3 enemy/hazard rules are covered by Rust unit tests and real Dart-Rust boundary tests.
 - Every screen has a Flutter widget test.
 - The Dart–Rust boundary has a real integration test using the host Rust library.
 - Generated FRB bindings are current; CI fails on drift.
@@ -208,13 +208,14 @@ A change is done only when:
 - [ ] Documentation is updated.
 - [ ] The commit is on the correct branch with a clear message.
 
-## 16. Current gameplay implementation rules (Phase 1B)
+## 16. Current gameplay implementation rules (Phase 3)
 
-- The playable slice is the original intro chamber with the player, dash pickups and camera.
-- Rust owns movement, dash, pickup collection, floor/fall and pause state.
-- Dart owns the game loop call, input mapping, rendering, HUD and pause overlay.
-- Use the original player frame order from `player_manifest.json`; never sort frames by filename.
-- Do not add combat, enemies, audio or a second room to this slice without a new roadmap phase and tests.
+- The playable slice is the original intro chamber with the player, dash pickups, camera, sword, two Mumford test targets, three shrines and the original floor.
+- Rust owns movement, dash, pickup collection, floor/fall, fall damage, sword combat, cleansing, Mumford AI, spear hazards, health/damage and pause state.
+- Dart owns the game loop call, input mapping, rendering, HUD, hazard warning and pause overlay.
+- Use the original player, Mumford, beam and spear frame order from the manifests; never sort frames by filename.
+- Do not add waves, sections, shops, audio or a second room to this slice without a new roadmap phase and tests.
+- Two Mumford test targets are placed on original floor tiles to exercise multi-enemy attacks. This is a test-slice extension, not original intro content.
 - The asset extraction script must remain reproducible and must not write into `original-godot/`.
 - If the room JSON changes, update the extraction script and the asset validation test together.
 
@@ -228,5 +229,5 @@ Stop and ask the user before:
 - Changing the architecture boundary (moving rules between Dart and Rust).
 - Adding a save system or meta-progression.
 - Committing signing material or changing release secrets.
-- Expanding beyond the documented Phase 1B slice before it is reviewed.
-- Presenting the Phase 1B intro-chamber slice as complete combat or a complete game.
+- Expanding beyond the documented Phase 3 slice before it is reviewed.
+- Presenting the Phase 3 intro-chamber slice as complete combat or a complete game.

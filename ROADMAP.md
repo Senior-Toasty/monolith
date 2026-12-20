@@ -1,6 +1,6 @@
 # Monolith — Migration Roadmap
 
-Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) implemented and locally validated. Phase 2 (sword, combat and cleansing) implemented and locally validated; Android runtime acceptance pending. Phase 3 not started.
+Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) complete. Phase 2 (sword, combat and cleansing) complete. Phase 3 (enemies and hazards) implemented and locally validated; Android runtime acceptance pending. Phase 4 not started.
 
 Guiding rule: preserve working gameplay before adding polish. A phase is complete only when its acceptance criteria are met, its tests pass, and `PROGRESS.md` and `HANDOFF.md` are updated.
 
@@ -12,7 +12,7 @@ Guiding rule: preserve working gameplay before adding polish. A phase is complet
 | 1A | Core foundation and Android build | Flutter + Rust + FRB + Android build; real diagnostics and settings | Complete |
 | 1B | Player vertical slice | Real player movement and dash in a real room | Complete (implementation); device runtime pending |
 | 2 | Sword, cleansing and core HUD | Three-hit combo, damage, shrines, currency, health/dash/currency HUD | Complete (implementation); device runtime pending |
-| 3 | Enemies and hazards | Mumford AI, telegraphs, spears, player damage/invuln/fall | Not started |
+| 3 | Enemies and hazards | Mumford AI, telegraphs, spears, player damage/invuln/fall | Complete (implementation); device runtime pending |
 | 4 | Sections, waves, shops and progression | Section loading, transitions, wave spawner, shops, upgrades | Not started |
 | 5 | Presentation and audio | Lighting, particles, VFX, camera shake, layered music, SFX | Not started |
 | 6 | Android UX and platform | Touch controls, gamepad, lifecycle, haptics, performance | Not started |
@@ -93,7 +93,7 @@ Establish the smallest end-to-end Flutter + Rust + Android foundation that can b
   - Idempotent native library initialization and a Dart-side API contract check.
   - Real host boundary test that loads the Rust library and exercises the API.
 - Android host:
-  - Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.1.0+1`.
+  - Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.2.0+2000`.
   - NDK 28.2.13676358, Cargokit Rust builds, debug and release APK paths.
   - Release signing reads `android/key.properties` when present; secrets are never committed.
 - Tooling and CI:
@@ -260,7 +260,7 @@ Implement the complete combat loop without enemies first: pick up the sword, per
 - [x] No placeholder target remains; the test target is the real Mumford hurtbox.
 - [ ] Android integration test observed on a physical device or KVM runner.
 - [ ] Profile-mode performance measured on a mid-range device.
-- [ ] Sword/attack SFX and music stems implemented (deferred to Phase 5 with the audio service).
+- [ ] Enemy hit SFX and music stems implemented (deferred to Phase 5 with the audio service).
 
 ### Risks
 - Recreating Godot's Area2D overlap semantics with Rapier sensors.
@@ -276,10 +276,10 @@ Implement the complete combat loop without enemies first: pick up the sword, per
 
 ---
 
-## Phase 3 — Enemies and hazards
+## Phase 3 — Enemies and hazards (complete, device runtime pending)
 
 ### Scope and objectives
-Implement Mumford's full state machine, attack telegraph, vertical spears, player damage, invulnerability, fall/respawn, and enemy death. Preserve the one-enemy design.
+Implement Mumford's full state machine, attack telegraph, vertical spears, player damage, invulnerability, fall/respawn, and enemy death. Preserve the one-enemy design. Two Mumford instances are placed on original intro-room floor tiles as a test-slice extension so multiple enemies and overlapping spear attacks can be exercised; this is not a new enemy type.
 
 ### Systems being implemented
 - Mumford spawn effect.
@@ -290,13 +290,13 @@ Implement Mumford's full state machine, attack telegraph, vertical spears, playe
 - Enemy hurt/death and white hit flash.
 - Player damage from spears, invulnerability, hit-stop, camera shake, haptics.
 - Fall detection/respawn with damage and `awaken` animation.
-- Enemy hit SFX.
+- Enemy hit SFX (deferred to Phase 5 with the audio service).
 
 ### Dependencies
 - Phase 2 combat and HUD.
 - Rapier sensors/collision groups.
-- Decision on stun state (recommended: omit it because it is unreachable; document).
-- Decision on unused horizontal spear (recommended: omit; document).
+- Stun state omitted because it is unreachable; documented in ADR-023.
+- Unused horizontal spear omitted; documented in ADR-023.
 
 ### Required tests
 - Rust:
@@ -315,12 +315,17 @@ Implement Mumford's full state machine, attack telegraph, vertical spears, playe
   - Telegraph readability, spear hit feel, fall respawn.
 
 ### Acceptance criteria
-- Mumford behaves like the original within tolerance.
-- Spears damage the player exactly once per landing window.
-- Player invulnerability and hit-stop match the original.
-- Fall/respawn works at open tile edges.
-- Enemy death works with no drops (matching the original).
-- No boss or extra enemy was added.
+- [x] Mumford behaves like the original within tolerance.
+- [x] Spears damage the player exactly once per landing window.
+- [x] Player invulnerability and hit-stop match the original.
+- [x] Fall/respawn works at open tile edges and applies 1 damage plus `awaken`.
+- [x] Enemy death works with no drops (matching the original).
+- [x] No boss or extra enemy type was added.
+- [x] Rust, Dart, widget, asset and real boundary tests pass.
+- [x] Debug APK builds and verifies with the Phase 3 assets.
+- [ ] Android integration test observed on a physical device or KVM runner.
+- [ ] Profile-mode performance measured on a mid-range device.
+- [ ] Enemy hit SFX implemented (deferred to Phase 5).
 
 ### Risks
 - Reproducing the large attack-area trigger and AI timing.
@@ -329,8 +334,9 @@ Implement Mumford's full state machine, attack telegraph, vertical spears, playe
 - Frame-rate independence.
 
 ### Deliverables
-- Enemy and hazard systems in Rust.
-- Damage/invulnerability/fall systems.
+- Enemy and hazard systems in Rust (`sim/enemy.rs`, `sim/hazard.rs`, `sim/rng.rs`).
+- Damage/invulnerability/fall systems and `awaken` animation.
+- Beam/spear rendering, HUD warning and asset extraction.
 - Tests and tuning notes.
 
 ---

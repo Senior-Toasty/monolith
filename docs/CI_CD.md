@@ -1,12 +1,12 @@
 # Monolith — CI/CD
 
-Status: Phase 2 implemented locally. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. The Phase 2 commit has not yet produced a new CI run at the time of writing; the last fully verified run is the Phase 1A/release run described below.
+Status: Phase 3 implemented locally. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. The Phase 3 CI run and the `v0.2.0` testing release are recorded below once they complete.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
 - `.github/workflows/release.yml` — signed release APK, signature verification, checksum and GitHub Release.
 
-The required Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. The manual emulator job is skipped on push and is advisory. Phase 1B adds asset validation and gameplay boundary tests; verify them in the next push run.
+The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Phase 2 and Phase 3 add asset validation, combat and enemy/hazard boundary tests. The manual emulator job is skipped on push and is advisory.
 
 ## 1. CI workflow (`ci.yml`)
 
@@ -50,7 +50,7 @@ Runs on every push/PR.
    - `project.godot` main scene/autoload/global class paths.
    - Every `res://` reference in scenes, resources and scripts.
    - Required documentation.
-6. Rerun `python3 tools/extract_game_assets.py` and fail on `git diff --exit-code -- app/assets/game` drift. Verify the Phase 2 combat manifests and representative assets.
+6. Rerun `python3 tools/extract_game_assets.py` and fail on `git diff --exit-code -- app/assets/game` drift. Verify the Phase 2 combat manifests and the Phase 3 Mumford/beam/spear assets.
 7. Fail if signing material is tracked (`key.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pem`, `*.key`).
 
 #### `rust`
@@ -129,7 +129,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 
 ### Triggers
 - `push` of tags matching `v*`
-- `workflow_dispatch` with a required `tag` input naming an existing tag, such as `v0.1.0`
+- `workflow_dispatch` with a required `tag` input naming an existing tag, such as `v0.2.0`, and an optional `prerelease` boolean
 
 ### Permissions
 - `contents: write` (needed to create the GitHub Release)
@@ -139,35 +139,36 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 #### `release`
 1. Validate the tag as a stable `vMAJOR.MINOR.PATCH`; compute `versionName` and `versionCode`.
 2. Checkout the tag. For manual dispatch, the required `tag` input selects the revision; for a tag push, `github.ref` is the tag.
-3. Verify the tag exists, points at the checked-out commit, and matches `app/pubspec.yaml` (`v0.1.0` ↔ `0.1.0`).
-4. Set up Java 21, Android SDK/NDK, Rust Android targets, Gradle cache and Flutter.
-5. Preflight Rust:
+3. Verify the tag exists, points at the checked-out commit, and matches `app/pubspec.yaml` (`v0.2.0` ↔ `0.2.0`). Fail clearly when the tag does not exist.
+4. Refuse to overwrite an existing GitHub Release for the tag; bump the version instead.
+5. Set up Java 21, Android SDK/NDK, Rust Android targets, Gradle cache and Flutter.
+6. Preflight Rust:
    - `cargo fmt --all -- --check`
    - `cargo clippy --workspace --all-targets --all-features -- -D warnings`
    - `cargo test --workspace --all-features`
-6. Preflight Dart–Rust: `bash tool/test_integration.sh`.
-7. Preflight Flutter with `MONOLITH_CORE_LIB`:
+7. Preflight Dart–Rust: `bash tool/test_integration.sh`.
+8. Preflight Flutter with `MONOLITH_CORE_LIB`:
    - `dart format --output=none --set-exit-if-changed lib test integration_test`
    - `flutter analyze`
    - `flutter test`
-8. Require all four signing secrets; fail with a clear message if any is missing. Do not print values.
-9. Reject a PKCS12 keystore whose key password differs from the store password; PKCS12 uses one password for both.
-10. Decode `ANDROID_KEYSTORE_BASE64` into `$RUNNER_TEMP/monolith-release.jks` with `umask 077`.
-11. Validate the keystore with `keytool` (`PKCS12`, store password, alias, key password) and read the certificate SHA-256 fingerprint. Do not print secrets.
-12. Write `app/android/key.properties` with the store path, passwords, alias and `storeType=PKCS12`, then `chmod 600`. `app/android/build.gradle.kts` reads it when present and uses the release signing config; otherwise it falls back to debug signing for local builds only.
-13. `flutter build apk --release --build-name="$VERSION" --build-number="$VERSION_CODE"`.
-14. Verify:
+9. Require all four signing secrets; fail with a clear message if any is missing. Do not print values.
+10. Reject a PKCS12 keystore whose key password differs from the store password; PKCS12 uses one password for both.
+11. Decode `ANDROID_KEYSTORE_BASE64` into `$RUNNER_TEMP/monolith-release.jks` with `umask 077`.
+12. Validate the keystore with `keytool` (`PKCS12`, store password, alias, key password) and read the certificate SHA-256 fingerprint. Do not print secrets.
+13. Write `app/android/key.properties` with the store path, passwords, alias and `storeType=PKCS12`, then `chmod 600`. `app/android/build.gradle.kts` reads it when present and uses the release signing config; otherwise it falls back to debug signing for local builds only.
+14. `flutter build apk --release --build-name="$VERSION" --build-number="$VERSION_CODE"`.
+15. Verify:
     - `bash tool/verify_apk.sh release` (ABIs, package, label, version name and version code).
     - `apksigner verify --verbose --print-certs app-release.apk`.
     - Compare the APK signer certificate SHA-256 with the keystore certificate. A debug-signed or wrong-key APK fails.
     - Stage `Monolith-<tag>-release.apk` and write `Monolith-<tag>-release.apk.sha256`.
-15. Upload the APK and checksum as `monolith-release-<tag>` (30-day retention).
-16. Publish a GitHub Release with `softprops/action-gh-release@v2`, attaching the APK and checksum. The release body contains version name, version code, tag, commit, build time, signing certificate fingerprint and APK SHA-256.
-17. Cleanup in an `if: always()` step: delete the keystore, CSR and `key.properties`.
+16. Upload the APK and checksum as `monolith-release-<tag>` (30-day retention).
+17. Publish a GitHub Release with `softprops/action-gh-release@v2`, attaching the APK and checksum. The release body contains version name, version code, tag, commit, build time, signing certificate fingerprint and APK SHA-256. When `prerelease` is true, mark the release as a prerelease and do not mark it latest.
+18. Cleanup in an `if: always()` step: delete the keystore, CSR and `key.properties`.
 
 ### Versioning
-- `app/pubspec.yaml` currently declares `version: 0.1.0+1`.
-- The release tag must be `vMAJOR.MINOR.PATCH` and its version name must match `app/pubspec.yaml` exactly. For example, tag `v0.1.0` requires pubspec `0.1.0`.
+- `app/pubspec.yaml` currently declares `version: 0.2.0+2000`.
+- The release tag must be `vMAJOR.MINOR.PATCH` and its version name must match `app/pubspec.yaml` exactly. For example, tag `v0.2.0` requires pubspec `0.2.0`.
 - Release `versionCode` is derived deterministically from the tag:
   `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`.
   - `v0.1.0` → `1000`
@@ -177,6 +178,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 - The workflow passes `--build-name` and `--build-number` to Flutter, so the APK metadata matches the tag even though the debug build keeps the pubspec build number.
 - Do not reuse or move a published tag. Bump at least the patch version for every release. Pre-release tags such as `v0.1.0-rc1` are rejected by the current stable-release workflow.
 - Debug builds keep the pubspec version and are never published as release assets.
+- A tag can only be released once. To rebuild after a failed publication, delete the failed release and rerun the workflow on the same tag; to change code, bump the version and create a new tag.
 
 ### Current published release
 
@@ -197,6 +199,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 - The keystore must be PKCS12. `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD` must contain the same value, because PKCS12 uses one password for the store and private key.
 - If the keystore is lost, Play Store updates are impossible. Back it up outside the repository.
 - Release notes must state what changed and whether any gameplay deviations were introduced.
+- Mark a testing build as a prerelease when it is not a full-game release.
 
 ## 3. Required GitHub configuration
 
@@ -311,8 +314,9 @@ Local release builds without `app/android/key.properties` use debug signing. Tha
 ## 8. Current status
 
 - `ci.yml` and `release.yml` are committed.
-- `foundation`, `rust`, `flutter`, `bindings`, `integration` and `android-debug` are implemented for the Phase 1A code.
+- `foundation`, `rust`, `flutter`, `bindings`, `integration` and `android-debug` are implemented for the Phase 3 code.
 - `android-runtime` is configured as manual/advisory. Software emulation booted in CI but `adb install` failed; it is not a required check.
 - No signing secrets exist in the repository. The release workflow cannot publish until the user creates the keystore and secrets.
-- Debug and release APKs were built and verified locally. The local release APK used a temporary PKCS12 test keystore; signed release `v0.1.0` was published by CI.
-- The required Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. The manual emulator job is skipped on push and is advisory. Phase 1B added asset validation and gameplay boundary tests. Phase 2 adds sword/combat/cleansing assets, manifests, Rust tests, renderer/HUD widget tests and combat boundary tests; verify them in the next push run.
+- Debug and release APKs were built and verified locally. The local release APK used the Android debug key; signed release `v0.1.0` was published by CI.
+- The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. The manual emulator job is skipped on push and is advisory.
+- Phase 3 adds Mumford/beam/spear assets, manifests, Rust AI/hazard tests, renderer/HUD widget tests and enemy/hazard/fall boundary tests. The Phase 3 push run and the `v0.2.0` prerelease run are recorded in `PROGRESS.md` after they complete.

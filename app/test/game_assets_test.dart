@@ -159,6 +159,8 @@ void main() {
     expect(assets.animations[PlayerAnimation.idle]!.frames.length, 16);
     expect(assets.animations[PlayerAnimation.walk]!.frames.length, 10);
     expect(assets.animations[PlayerAnimation.dash]!.frames.length, 10);
+    expect(assets.animations[PlayerAnimation.fallen]!.frames.length, 5);
+    expect(assets.animations[PlayerAnimation.awaken]!.frames.length, 5);
     expect(assets.background, isNotNull);
     expect(assets.tileTop, isNotNull);
   });

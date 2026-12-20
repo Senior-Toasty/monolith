@@ -52,6 +52,8 @@ pub enum PlayerAnimation {
     Idle,
     Walk,
     Dash,
+    Fallen,
+    Awaken,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -525,12 +527,18 @@ impl GameCore {
         }
 
         if !self.player.dead {
+            let falls_before = self.player.falls;
             self.player.step(
                 input,
                 dt,
                 |x, y| self.room.contains_floor(x, y),
                 &mut self.pickups,
             );
+            if self.player.falls > falls_before {
+                self.player.take_fall_damage(1);
+                self.camera.add_shake(10.0);
+                self.hit_stop_seconds = 0.2;
+            }
 
             if !self.sword.owned() {
                 let sword_position = Vec2::new(self.room.sword.x, self.room.sword.y);
@@ -1047,6 +1055,34 @@ mod tests {
         assert!((attacked.enemies[0].health - 4.0).abs() < 1e-9);
         assert!(attacked.enemies[0].hit_flash);
         assert!(attacked.camera.shake_strength > 0.0);
+    }
+
+    #[test]
+    fn falling_off_the_floor_damages_once_and_plays_awaken() {
+        let mut core = GameCore::new(12).expect("valid core");
+        core.load_room(test_room());
+        let left = InputFrame {
+            move_x: -1.0,
+            ..InputFrame::default()
+        };
+
+        let mut snapshot = core.game_snapshot();
+        for _ in 0..240 {
+            snapshot = core.tick(left, 1.0 / 60.0).expect("valid tick");
+            if snapshot.player.falls > 0 {
+                break;
+            }
+        }
+        assert_eq!(snapshot.player.falls, 1);
+        assert_eq!(snapshot.player.health, 2);
+        assert_eq!(snapshot.player.animation, PlayerAnimation::Awaken);
+        assert!(snapshot.hud.hit_stop);
+        assert!(snapshot.camera.shake_strength > 0.0);
+
+        let recovered = advance(&mut core, InputFrame::default(), 0.8);
+        assert!(!recovered.player.falling);
+        assert_eq!(recovered.player.animation, PlayerAnimation::Idle);
+        assert_eq!(recovered.player.health, 2);
     }
 
     #[test]

@@ -10,6 +10,7 @@ const DASH_DURATION: f64 = 0.5;
 const DASH_RECHARGE_SECONDS: f64 = 2.0;
 const DASH_PICKUP_RADIUS: f64 = 12.0;
 const FALL_RESPAWN_SECONDS: f64 = 0.2;
+const AWAKEN_SECONDS: f64 = 5.0 / 14.0;
 const FOOT_OFFSET_Y: f64 = 10.0;
 const MAX_HEALTH: i32 = 3;
 const INVULNERABLE_SECONDS: f64 = 2.0;
@@ -143,6 +144,21 @@ impl Player {
         true
     }
 
+    pub fn take_fall_damage(&mut self, amount: i32) -> bool {
+        if self.dead {
+            return false;
+        }
+        self.health = (self.health - amount.max(0)).max(0);
+        if self.health == 0 {
+            self.dead = true;
+            self.velocity = Vec2::ZERO;
+            self.dashing = false;
+            self.swinging = false;
+            self.set_animation(PlayerAnimation::Idle);
+        }
+        true
+    }
+
     pub fn start_swing(&mut self, direction: Vec2, speed: f64) {
         self.swinging = true;
         self.swing_direction = direction.normalized();
@@ -168,13 +184,21 @@ impl Player {
 
         if self.falling {
             self.animation_time += dt;
+            if self.animation == PlayerAnimation::Awaken {
+                if self.animation_time >= AWAKEN_SECONDS {
+                    self.falling = false;
+                    self.on_floor = true;
+                    self.set_animation(PlayerAnimation::Idle);
+                }
+                return;
+            }
             if self.animation_time >= FALL_RESPAWN_SECONDS {
                 self.position = self.last_safe;
                 self.velocity = Vec2::ZERO;
-                self.falling = false;
                 self.on_floor = true;
                 self.falls = self.falls.saturating_add(1);
-                self.set_animation(PlayerAnimation::Idle);
+                self.animation = PlayerAnimation::Awaken;
+                self.animation_time = 0.0;
             }
             return;
         }
@@ -249,6 +273,7 @@ impl Player {
         } else if !self.dashing {
             self.falling = true;
             self.velocity = Vec2::ZERO;
+            self.animation = PlayerAnimation::Fallen;
             self.animation_time = 0.0;
         }
 
@@ -456,9 +481,15 @@ mod tests {
         for _ in 0..13 {
             player.step(input(0.0, 0.0), 1.0 / 60.0, |_x, _y| false, &mut []);
         }
-        assert!(!player.falling);
         assert_eq!(player.falls, 1);
+        assert_eq!(player.animation(), PlayerAnimation::Awaken);
         assert_eq!(player.position, Vec2::ZERO);
+
+        for _ in 0..22 {
+            player.step(input(0.0, 0.0), 1.0 / 60.0, |_x, _y| false, &mut []);
+        }
+        assert!(!player.falling);
+        assert_eq!(player.animation(), PlayerAnimation::Idle);
     }
 
     #[test]

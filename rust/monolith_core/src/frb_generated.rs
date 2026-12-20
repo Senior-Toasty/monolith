@@ -1352,6 +1352,8 @@ impl SseDecode for crate::api::core::PlayerAnimation {
             0 => crate::api::core::PlayerAnimation::Idle,
             1 => crate::api::core::PlayerAnimation::Walk,
             2 => crate::api::core::PlayerAnimation::Dash,
+            3 => crate::api::core::PlayerAnimation::Fallen,
+            4 => crate::api::core::PlayerAnimation::Awaken,
             _ => unreachable!("Invalid variant for PlayerAnimation: {}", inner),
         };
     }
@@ -2192,6 +2194,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::core::PlayerAnimation {
             Self::Idle => 0.into_dart(),
             Self::Walk => 1.into_dart(),
             Self::Dash => 2.into_dart(),
+            Self::Fallen => 3.into_dart(),
+            Self::Awaken => 4.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -3008,6 +3012,8 @@ impl SseEncode for crate::api::core::PlayerAnimation {
                 crate::api::core::PlayerAnimation::Idle => 0,
                 crate::api::core::PlayerAnimation::Walk => 1,
                 crate::api::core::PlayerAnimation::Dash => 2,
+                crate::api::core::PlayerAnimation::Fallen => 3,
+                crate::api::core::PlayerAnimation::Awaken => 4,
                 _ => {
                     unimplemented!("");
                 }

@@ -275,6 +275,7 @@ These are external blockers recorded in `HANDOFF.md`. They are not code defects 
 - Signature: APK Signature Scheme v2 verified for all four APKs.
 - Checksums: both `Monolith-v0.8.0-release.apk.sha256` and `Monolith-v0.8.0-checksums.sha256` pass `sha256sum -c` on the downloaded assets.
 - Metadata: `aapt` reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.0`, version codes `8000`, `9000`, `10000` and `12000`, min SDK 24 and target SDK 36.
+- Contents: the universal APK contains `libapp.so` and `libmonolith_core.so` for all three ABIs, 207 game assets, 11 MP3 files (seven stems and four SFX) and the Bebas Neue OFL licence. No game content was removed from any artifact.
 
 The release workflow preflight also re-ran the full local gates: 88 Rust tests, 97 Flutter tests with the host library, 20 boundary/replay tests, clean format/analyze, `VALIDATION OK` and no asset drift. This is the release-CI evidence for section 2.
 

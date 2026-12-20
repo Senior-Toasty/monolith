@@ -25,7 +25,8 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 - Phase 2 (sword, combat and cleansing) is complete.
 - Phase 3 (enemies and hazards) is complete: Mumford idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, and two Mumford test targets in the original intro room.
 - Phase 4 (sections, waves, shops and progression) is complete: six-section chain, wave spawners, shops with four upgrades, gates and run-persistent progression.
-- Phase 5 (presentation and audio) is implemented and CI-verified: seven-stem music, four original SFX, per-section mutes, music/effects volume controls, lighting, section particles, slash light, background placement, section fade and Bebas Neue. Android runtime acceptance is pending.
+- Phase 5 (presentation and audio) is complete and CI-verified: seven-stem music, four original SFX, per-section mutes, music/effects volume controls, lighting, section particles, slash light, background placement, section fade and Bebas Neue. Device acceptance is pending.
+- Phase 6 (Android UX and platform) is implemented locally: immersive fullscreen, keep-awake, native Android audio focus, back-gesture pause/exit confirmation and dash/hit/hurt haptics behind a persisted setting. CI and Android runtime acceptance are pending.
 - Android runtime acceptance and profile-mode performance measurement are still pending because this sandbox has no KVM or physical device.
 - `app/` contains the Flutter shell plus the game page, custom Canvas renderer, input layer, real asset pipeline and the SoLoud audio service.
 - `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo, opaque `GameCore`, player/camera/room simulation, sword combo, cleansing, coins, Mumford AI, vertical spears, player health/damage/fall and one-shot presentation events.
@@ -34,7 +35,7 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 - Debug and release APKs build locally. Release signing was validated locally with a temporary PKCS12 keystore; `v0.2.0` and `v0.3.0` were built, signed, verified and published by CI (release runs 50564149439 and 50569435929). Phase 4 CI run 50568628764 and Phase 5 CI run 50618996428 are green.
 - CI is configured for Rust, Dart, widget, real boundary, binding-drift and Android debug APK jobs. The emulator job is manual and advisory because GitHub-hosted Linux runners have no KVM.
 - The release workflow runs on `v*` tags and manual dispatch with a `tag` input and an optional `prerelease` flag. It refuses to run when the tag does not exist or a release already exists.
-- The playable slice has movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops, gates, layered music, four original SFX, lighting, particles and a section fade. It has no haptics, audio-focus handling, golden HUD snapshots or run persistence. Do not describe it as a complete game.
+- The playable slice has movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops, gates, layered music, four original SFX, lighting, particles and a section fade. It has dash/hit/hurt haptics, Android audio focus, immersive mode and back-gesture pause. It has no controller support, right-stick aim, golden HUD snapshots or run persistence. Do not describe it as a complete game.
 
 ## 3. Read order
 
@@ -79,7 +80,7 @@ The full list is in `rulestofollow.md`. The short version:
 - Do not ship unused fonts or unlicensed assets.
 - Do not commit signing keys, passwords, tokens or keystores.
 - Do not claim a build/test passed unless it actually ran.
-- Phase 5 is implemented locally; do not add haptics, platform UX, saves, new content or new sounds without a documented plan.
+- Phase 6 is implemented locally; do not add controller support, right-stick aim, saves, new content or new sounds without a documented plan. Haptics stay limited to dash, sword hit and player hurt behind the persisted setting.
 - Use the `main` branch unless the user explicitly asks for another branch.
 - Update `PROGRESS.md` and `HANDOFF.md` when work changes.
 - Do not present the first playable slice as complete combat or a complete game.
@@ -240,8 +241,8 @@ Do not leave stale claims. If a build was not run, say so.
 - No Godot embedding.
 - No unused fonts/audio in the app bundle.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
-- `shared_preferences` stores theme, text scale, reduce motion, music volume, effects volume and mute.
-- Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.4.0+4000`; the published `v0.3.0` release uses versionCode `3000`. The icon is still the Flutter default.
+- `shared_preferences` stores theme, text scale, reduce motion, music volume, effects volume, mute and haptics.
+- Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.5.0+5000`; the published `v0.3.0` release uses versionCode `3000`. The icon is still the Flutter default.
 - The gameplay boundary is `GameCore.load_room`, `tick`, `game_snapshot`, `set_paused` and `is_paused`; `advance` remains the diagnostics clock probe.
 - `GameCore.tick` returns `GameSnapshot` (player, camera, pickups, sword, enemies, hazards, shrines, coins, HUD, section, one-shot events). Dart never advances gameplay rules itself.
 - Game assets are copied byte-for-byte from `original-godot/` by `tools/extract_game_assets.py`; the original remains untouched.
@@ -316,7 +317,7 @@ Do not modify the repository copy for experiments. Copy it to `/tmp` first.
 - No secrets, build outputs or original files are modified.
 - The change is committed on the correct branch with a clear message.
 
-## 18. Phase 2 to Phase 5 implementation notes
+## 18. Phase 2 to Phase 6 implementation notes
 
 Implemented:
 - Rust `sim/sword.rs`: ground pickup, idle follow, bob/lean, three attack variants, held-attack queueing, lunge, slash spawn, cleanse flight/plunge and return.
@@ -340,12 +341,16 @@ Implemented:
 - Dart `AudioManifest` / `PresentationAssets`: audio, lighting, particle and background manifests.
 - Dart `GameView`: screen-space background, additive lights, section particles, slash light, section fade and reduced-motion camera shake.
 - Dart `GamePage`: event-to-SFX mapping, section mute sync, pause/resume and lifecycle audio handling.
-- Dart settings: music/effects volume and mute, persisted with `shared_preferences`.
+- Dart settings: music/effects volume, mute and haptics, persisted with `shared_preferences`.
+- Dart `GamePlatform` / `AndroidGamePlatform`: a small `MethodChannel` for audio focus, keep-awake and lifecycle; `SilentGamePlatform` in tests.
+- Kotlin `MainActivity`: requests `USAGE_GAME` audio focus, abandons it on exit, sets `FLAG_KEEP_SCREEN_ON` and sends focus changes to Dart.
+- Dart `GameHaptics`: `HapticFeedback` cues for dash, sword hit and player hurt, gated by the Haptics setting.
+- Dart `GamePage`: immersive-sticky system UI, back-gesture pause/exit confirmation, audio-focus pause and keep-awake updates.
 - Asset extraction: `audio.json`, `presentation.json`, seven stems, four SFX, four lighting textures, Bebas Neue and its OFL licence.
 
-Known Phase 5 limitations:
+Known Phase 5 and Phase 6 limitations:
 - Audio, lighting and particles have not been observed on a physical Android device.
-- Stem sync, loop gaps, audio focus, headphone changes and background/resume audio are unverified.
+- Stem sync, loop gaps, audio focus, headphone changes and background/resume audio are unverified on a device. Audio focus now pauses the simulation; focus gain deliberately does not auto-resume.
 - Lighting is additive and approximates Godot `Light2D`; particles are deterministic points, not a GPU system.
 - Only four original SFX exist and are played; coin, dash, damage, gate, shop and UI events stay silent.
 - Music/SFX licensing is unresolved for public distribution.
@@ -353,9 +358,10 @@ Known Phase 5 limitations:
 - The intro floor has gaps between tile islands. The original movement can dash across them; do not add invisible bridges.
 - Profile-mode performance and memory are not measured.
 
-Phase 5 still needs:
+Phase 6 still needs:
 - A physical-device or KVM emulator run of the Android integration test.
-- A full-loop stem-sync and audio-focus check on a device.
-- Profile-mode frame-time and memory measurements, especially the 2000-particle hall.
-- A side-by-side visual comparison with the original Godot build.
-- Review and acceptance before Phase 6.
+- Audio-focus, immersive-mode, haptics and back-gesture verification on a device.
+- Touch-only play across common aspect ratios and notches.
+- Profile-mode frame-time, memory and 30-minute stability measurements, especially the 2000-particle hall.
+- A side-by-side visual/audio comparison with the original Godot build.
+- Review and acceptance before Phase 7.

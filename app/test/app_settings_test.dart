@@ -18,6 +18,7 @@ void main() {
         musicVolume: 0.4,
         sfxVolume: 0.6,
         audioMuted: true,
+        hapticsEnabled: false,
       );
 
       final tooLarge = settings.copyWith(textScale: 9, musicVolume: 2);
@@ -27,6 +28,7 @@ void main() {
       expect(tooLarge.musicVolume, 1.0);
       expect(tooLarge.sfxVolume, 0.6);
       expect(tooLarge.audioMuted, isTrue);
+      expect(tooLarge.hapticsEnabled, isFalse);
 
       final tooSmall = settings.copyWith(textScale: 0);
       expect(tooSmall.textScale, AppSettings.minimumTextScale);
@@ -62,6 +64,7 @@ void main() {
         musicVolume: 0.35,
         sfxVolume: 0.8,
         audioMuted: true,
+        hapticsEnabled: false,
       );
 
       await store.save(expected);
@@ -96,12 +99,14 @@ void main() {
       await controller.setThemePreference(AppThemePreference.dark);
       await controller.setTextScale(1.2);
       await controller.setReduceMotion(true);
+      await controller.setHapticsEnabled(false);
 
       expect(controller.settings.themePreference, AppThemePreference.dark);
       expect(controller.settings.textScale, 1.2);
       expect(controller.settings.reduceMotion, isTrue);
+      expect(controller.settings.hapticsEnabled, isFalse);
       expect(store.settings, controller.settings);
-      expect(store.saveCount, 3);
+      expect(store.saveCount, 4);
       expect(controller.persistenceError, isNull);
     });
 

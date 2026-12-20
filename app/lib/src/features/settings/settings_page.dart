@@ -189,6 +189,24 @@ class SettingsPage extends StatelessWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 16),
+                      SectionCard(
+                        title: 'Feedback',
+                        subtitle:
+                            'Haptics follow the original dash, hit and hurt '
+                            'feedback moments.',
+                        child: SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Haptics'),
+                          subtitle: const Text(
+                            'Vibrate on dash, sword hit and taking damage.',
+                          ),
+                          value: settings.hapticsEnabled,
+                          onChanged: (value) {
+                            unawaited(controller.setHapticsEnabled(value));
+                          },
+                        ),
+                      ),
                       if (controller.persistenceError != null) ...[
                         const SizedBox(height: 16),
                         Card(

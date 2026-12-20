@@ -12,6 +12,8 @@ import '../../game/game_core_service.dart';
 import '../../game/game_input.dart';
 import '../../game/game_view.dart';
 import '../../game/virtual_controls.dart';
+import '../../platform/game_haptics.dart';
+import '../../platform/game_platform.dart';
 import '../../rust/api/core.dart';
 
 class GamePage extends StatefulWidget {
@@ -22,6 +24,8 @@ class GamePage extends StatefulWidget {
     this.loadAssets,
     this.settings,
     this.audio,
+    this.platform,
+    this.haptics,
   });
 
   final GameCoreService core;
@@ -29,6 +33,8 @@ class GamePage extends StatefulWidget {
   final Future<GameAssets> Function()? loadAssets;
   final AppSettingsController? settings;
   final GameAudio? audio;
+  final GamePlatform? platform;
+  final GameHaptics? haptics;
 
   @override
   State<GamePage> createState() => _GamePageState();
@@ -47,6 +53,8 @@ class _GamePageState extends State<GamePage>
   bool _paused = false;
   bool _loading = true;
   late final GameAudio _audio;
+  late final GamePlatform _platform;
+  late final GameHaptics _haptics;
   String? _sectionName;
 
   @override
@@ -56,13 +64,45 @@ class _GamePageState extends State<GamePage>
     _audio =
         widget.audio ??
         (widget.settings == null ? const SilentGameAudio() : MonolithAudio());
+    _platform =
+        widget.platform ??
+        (widget.settings == null
+            ? const SilentGamePlatform()
+            : AndroidGamePlatform());
+    _haptics =
+        widget.haptics ??
+        (widget.settings == null
+            ? const SilentGameHaptics()
+            : const SystemGameHaptics());
     widget.settings?.addListener(_applyAudioSettings);
     SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    unawaited(_enterPlatformMode());
     _initializeAudio();
     _initialize();
+  }
+
+  Future<void> _enterPlatformMode() async {
+    try {
+      await _platform.enterGameMode(onAudioFocus: _handleAudioFocus);
+    } catch (_) {
+      // A missing platform channel must never block gameplay.
+    }
+  }
+
+  void _handleAudioFocus(AudioFocusEvent event) {
+    if (!mounted || event == AudioFocusEvent.gained) {
+      return;
+    }
+    if (!_paused &&
+        !_loading &&
+        _error == null &&
+        _snapshot.value?.player.dead != true) {
+      _togglePause();
+    }
   }
 
   Future<void> _initializeAudio() async {
@@ -131,6 +171,7 @@ class _GamePageState extends State<GamePage>
       _snapshot.value = next;
       if (next.player.dead) {
         _ticker?.stop();
+        unawaited(_platform.setKeepScreenOn(false));
       }
     } catch (error) {
       _ticker?.stop();
@@ -154,6 +195,11 @@ class _GamePageState extends State<GamePage>
       if (cue != null) {
         unawaited(_audio.playSfx(cue));
       }
+      final haptic = hapticCueFor(event.kind);
+      if (haptic != null &&
+          (widget.settings?.settings.hapticsEnabled ?? false)) {
+        _haptics.play(haptic);
+      }
     }
   }
 
@@ -176,7 +222,9 @@ class _GamePageState extends State<GamePage>
     } else {
       _ticker?.start();
       unawaited(_audio.resume());
+      unawaited(_enterPlatformMode());
     }
+    unawaited(_platform.setKeepScreenOn(!paused));
     setState(() => _paused = paused);
   }
 
@@ -195,6 +243,8 @@ class _GamePageState extends State<GamePage>
     _lastElapsed = null;
     _paused = false;
     unawaited(_audio.resume());
+    unawaited(_enterPlatformMode());
+    unawaited(_platform.setKeepScreenOn(true));
     _ticker?.stop();
     _ticker?.dispose();
     _ticker = createTicker(_onTick)..start();
@@ -263,6 +313,42 @@ class _GamePageState extends State<GamePage>
     return KeyEventResult.ignored;
   }
 
+  Future<void> _handleBack() async {
+    if (_loading || _error != null || _snapshot.value?.player.dead == true) {
+      await _confirmExit();
+      return;
+    }
+    if (!_paused) {
+      _togglePause();
+      return;
+    }
+    await _confirmExit();
+  }
+
+  Future<void> _confirmExit() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Leave Monolith?'),
+        content: const Text('The current run will be lost.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Stay'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Exit'),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) {
+      await _platform.exitGameMode();
+      await SystemNavigator.pop();
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed &&
@@ -278,22 +364,32 @@ class _GamePageState extends State<GamePage>
     WidgetsBinding.instance.removeObserver(this);
     widget.settings?.removeListener(_applyAudioSettings);
     unawaited(_audio.dispose());
+    unawaited(_platform.exitGameMode());
     _ticker?.dispose();
     _snapshot.dispose();
     _focus.dispose();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0B0D10),
-      body: Focus(
-        focusNode: _focus,
-        autofocus: true,
-        onKeyEvent: _onKey,
-        child: _buildBody(context),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          unawaited(_handleBack());
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0B0D10),
+        body: Focus(
+          focusNode: _focus,
+          autofocus: true,
+          onKeyEvent: _onKey,
+          child: _buildBody(context),
+        ),
       ),
     );
   }
@@ -404,7 +500,8 @@ class _GamePageState extends State<GamePage>
                   ),
                 ),
               ),
-            if (_paused) _PauseOverlay(onResume: _togglePause),
+            if (_paused)
+              _PauseOverlay(onResume: _togglePause, onExit: _confirmExit),
             if (snapshot.player.dead) _GameOverOverlay(onRestart: _restart),
           ],
         );
@@ -744,9 +841,10 @@ class _HudImage extends StatelessWidget {
 }
 
 class _PauseOverlay extends StatelessWidget {
-  const _PauseOverlay({required this.onResume});
+  const _PauseOverlay({required this.onResume, required this.onExit});
 
   final VoidCallback onResume;
+  final VoidCallback onExit;
 
   @override
   Widget build(BuildContext context) {
@@ -774,6 +872,12 @@ class _PauseOverlay extends StatelessWidget {
                   onPressed: onResume,
                   icon: const Icon(Icons.play_arrow),
                   label: const Text('Resume'),
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: onExit,
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Exit game'),
                 ),
               ],
             ),

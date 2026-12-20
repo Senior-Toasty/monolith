@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 5 implemented and CI-verified. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio focus and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 6 implemented locally; CI and device acceptance pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -244,7 +244,14 @@ CI reruns `tools/extract_game_assets.py`, fails if `app/assets/game/` drifts, an
 - `presentation.json` has a sky light, a slash light, six sections and particles for every section.
 - The renderer paints lighting, particles, slash light and background without throwing.
 
-The full local result is **15 boundary tests** (6 core + 9 gameplay). Flutter reports **59 passed, 0 failed, 2 skipped**; the two skips are the boundary files when `MONOLITH_CORE_LIB` is unset. Rust reports **85 passed**.
+### 5.8 Platform and haptics (Phase 6, implemented)
+
+- `test/platform_test.dart`: only dash, sword hit and player damage map to haptic cues; silent implementations are safe; the Android platform is a no-op off Android.
+- `test/app_settings_test.dart` and `test/settings_page_test.dart`: the haptics preference defaults to on, persists, resets and survives corrupt storage.
+- `test/game_page_test.dart`: audio-focus loss pauses the simulation and clears keep-awake; the first back gesture pauses and the second opens the leave confirmation.
+- The Kotlin platform channel is compiled by the Android debug APK job. Its runtime behaviour still needs a device or KVM runner.
+
+The full local result is **15 boundary tests** (6 core + 9 gameplay). Flutter reports **65 passed, 0 failed, 2 skipped** without the host library and **80 passed, 0 failed** with it; the two skips are the boundary files when `MONOLITH_CORE_LIB` is unset. Rust reports **85 passed**.
 
 ## 6. Android builds and integration tests
 
@@ -264,7 +271,7 @@ The full local result is **15 boundary tests** (6 core + 9 gameplay). Flutter re
   - Tap **Play**, wait for the intro chamber, and assert the game renderer and dash control appear.
   - Fail if the app shows the startup failure screen or the game load-failure screen.
 
-The emulator job runs only on manual `workflow_dispatch` and is advisory. GitHub-hosted Linux runners have no KVM; software emulation booted in about 6.6 minutes but `adb install` failed with `Broken pipe (32)`. Run it on a KVM runner or use a physical device. A physical-device smoke test is required before Phase 2 is accepted. The integration test now covers entering the game, not only the home page.
+The emulator job runs only on manual `workflow_dispatch` and is advisory. GitHub-hosted Linux runners have no KVM; software emulation booted in about 6.6 minutes but `adb install` failed with `Broken pipe (32)`. Run it on a KVM runner or use a physical device. A physical-device smoke test is required before Phase 6 is accepted. The integration test now covers entering the game, not only the home page.
 
 ### 6.2 Release builds
 
@@ -438,7 +445,7 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 ### 13.4 Phase 3
 
 - `cargo test --workspace --all-features`: **70 passed, 0 failed**.
-- `flutter test` with `MONOLITH_CORE_LIB`: **65 passed, 0 failed**.
+- `flutter test` with `MONOLITH_CORE_LIB`: **64 passed, 0 failed**.
 - `tool/test_integration.sh`: **13 passed** (6 core + 7 gameplay).
 - `flutter analyze`: no issues; `dart format` clean.
 - `flutter build apk --debug`: pass; `tool/verify_apk.sh debug`: pass; version `0.3.0`.

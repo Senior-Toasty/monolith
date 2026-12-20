@@ -42,6 +42,10 @@ class AppSettingsController extends ChangeNotifier {
     return _update(_settings.copyWith(audioMuted: value));
   }
 
+  Future<void> setHapticsEnabled(bool value) {
+    return _update(_settings.copyWith(hapticsEnabled: value));
+  }
+
   Future<void> reset() {
     return _update(AppSettings.defaults);
   }

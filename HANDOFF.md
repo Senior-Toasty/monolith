@@ -1,75 +1,52 @@
-# HANDOFF — Monolith Phase 5
+# HANDOFF — Monolith Phase 6
 
 Date: 2026-12-20
-Phase: 5 — Presentation and audio
-Status: Implemented and CI-verified. Rust, Dart, widget and real Dart–Rust boundary tests pass. A debug APK builds and verifies. Android runtime acceptance is pending.
+Phase: 6 — Android UX and platform
+Status: Implemented locally. Rust, Dart, widget, real boundary and Android debug builds pass. CI verification and Android runtime acceptance are pending.
 
 ## 1. What was done in this handoff
 
-- Re-read the original `test_level.tscn`, section scenes, lighting nodes, level particles, slash light, audio buses, stream players and font nodes.
-- Extended `tools/extract_game_assets.py` to emit `audio.json`, `presentation.json`, the seven music stems, the four original SFX, four lighting textures, Bebas Neue and its OFL licence, without modifying `original-godot/`.
-- Added `flutter_soloud` 5.6.1 behind a `GameAudio` interface with a silent test implementation and a real SoLoud implementation.
-- Loaded the seven stems once, started them together with looping enabled, and applied the original per-section mute patterns and default mute states.
-- Added `GameEvent` consumption for the four original SFX: `unsheath`, `woosh`, `sword_hit_3` and `monolith done`. No coin, dash, damage, gate, shop or UI sounds were invented.
-- Added music/effects volume sliders and a mute switch to settings, persisted with the existing `shared_preferences` store.
-- Added the original sky light, section lights, slash light, section particles, screen-space background gradient and a 0.35 s section fade.
-- Applied Bebas Neue to the title, app bar and game title and bundled its OFL licence.
-- Fixed the Dart core contract to accept API version 2 and corrected the stale boundary expectation.
-- Added `presentation_audio_test.dart`; extended CI foundation validation for audio, presentation, lighting, font and licence files.
-- Updated `AGENTS.md`, `rulestofollow.md`, `HANDOFF.md`, `PROGRESS.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `docs/TESTING.md` and `docs/CI_CD.md`.
+- Added `GamePlatform`, a small Dart abstraction for Android game mode, keep-awake and audio-focus events, with `SilentGamePlatform` for tests.
+- Added `MainActivity` platform channel `monolith/platform`:
+  - requests `AUDIOFOCUS_GAIN` with `USAGE_GAME` and `CONTENT_TYPE_MUSIC`;
+  - abandons focus on exit;
+  - maps gain, loss, transient loss and duck to Dart events;
+  - sets and clears `FLAG_KEEP_SCREEN_ON`.
+- Added immersive-sticky system UI on game entry and edge-to-edge restore on exit.
+- Added `PopScope` back handling: the first back pauses; a back while paused opens a leave confirmation. The pause overlay also has an explicit Exit game action.
+- Added a persisted Haptics setting, enabled by default.
+- Added `GameHaptics` using Flutter `HapticFeedback` for dash, sword hit and player hurt only.
+- Paused the simulation on audio-focus loss; focus gain deliberately does not auto-resume.
+- Added tests for settings persistence, haptic mapping, silent platform safety, audio-focus pause and back-gesture pause/confirmation.
+- Bumped the local build to `0.5.0+5000`, built and verified the debug APK.
+- Updated `AGENTS.md`, `rulestofollow.md`, `HANDOFF.md`, `PROGRESS.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `README.md`, `docs/TESTING.md` and `docs/CI_CD.md`.
 
 ## 2. What exists now
 
 ```
 app/
-  assets/game/audio.json              seven stems, four SFX, volume/pitch/loop data, provenance
-  assets/game/audio/stems/            seven original music stems
-  assets/game/audio/sfx/              four original SFX
-  assets/game/presentation.json       sky light, slash light, section lights, particles, background
-  assets/game/lighting/               sky_light, lantern_light, room_light, light_ray
-  assets/game/fonts/BebasNeue-Regular.ttf
-  assets/licenses/BebasNeue-OFL.txt
-  lib/src/audio/game_audio.dart       GameAudio, SilentGameAudio, MonolithAudio
-  lib/src/game/audio_assets.dart      audio stem/SFX manifest model
-  lib/src/game/presentation_assets.dart presentation manifest model and image loading
-  lib/src/game/game_view.dart         background, lights, particles, slash light, fade
-  lib/src/features/game/game_page.dart audio lifecycle, event-to-SFX, pause/resume
-  lib/src/features/settings/settings_page.dart music/effects sliders and mute
-  lib/src/app/app_theme.dart          Bebas Neue title style
-  lib/src/rust/                       regenerated FRB bindings (do not edit)
-rust/
-  monolith_core/src/api/core.rs       GameEventKind/GameEvent, API version 2
-tools/
-  extract_game_assets.py              audio/presentation/font/licence extraction
+  lib/src/platform/game_platform.dart  audio focus, keep-awake and silent test double
+  lib/src/platform/game_haptics.dart   haptic cue mapping and silent test double
+  lib/src/features/game/game_page.dart immersive UI, back handling, focus pause, haptics
+  lib/src/features/settings/settings_page.dart Haptics switch
+  lib/src/core/settings/                persisted haptics preference
+  android/app/src/main/kotlin/.../MainActivity.kt  Android audio focus and keep-awake
+  test/platform_test.dart              haptic mapping and silent platform tests
 ```
 
-The Rust core remains authoritative. Audio is driven by snapshot events and section mute data; Dart never decides damage, cleansing, purchases or section flow.
+Rust remains authoritative. Phase 6 does not change gameplay rules, `GameSnapshot`, `GameEvent` or the FRB boundary.
 
 ## 3. What does not exist yet
 
-- Android runtime evidence for audio, lighting, particles or performance.
-- Haptics, controller support, immersive-mode polish and audio-focus handling (Phase 6).
-- A master volume control. The original has no master bus; music and effects are independent.
-- A published Phase 5 release. The local version is `0.4.0+4000`.
+- Android runtime evidence for audio focus, immersive mode, haptics, touch-only play or back navigation.
+- Controller support and a right-stick aim control. Aim follows movement direction.
+- Profile-mode frame time, memory, 30-minute stability and the device matrix.
+- Golden HUD snapshots and configurable control scale/opacity.
+- A Phase 5 or Phase 6 release. `v0.3.0` remains the latest published release.
 - Public distribution clearance for the music/SFX. Only Bebas Neue has a bundled licence.
-- A side-by-side visual/audio comparison with the original Godot build.
 - Run saves or meta-progression. The original has none and none were added.
 
 ## 4. Validation performed
-
-### Original project and assets
-
-```bash
-python3 tools/validate_original_project.py
-python3 tools/extract_game_assets.py
-git diff --exit-code -- app/assets/game
-```
-
-- Original ZIP and extraction: pass, 619 files verified.
-- Asset extraction: pass; `original-godot/` was not modified.
-- The extractor now regenerates `sections.json` with per-section light data, plus `audio.json` and `presentation.json`.
-- `audio.json`: 7 stems, 4 SFX; every referenced file exists. Section mutes come from `sections.json`.
-- `presentation.json`: sky light, slash light, 6 sections, every section has particles.
 
 ### Rust
 
@@ -95,8 +72,9 @@ flutter test
 
 - `dart format`: pass.
 - `flutter analyze`: no issues.
-- `flutter test`: **59 passed, 0 failed, 2 skipped** (the two skips require `MONOLITH_CORE_LIB`).
-- New coverage: audio manifest stems/cues/files, decibel conversion, section mute mapping, stem pause/resume, music/effects volume and mute persistence, presentation lights/particles/slash, background placement data and the settings audio controls.
+- `flutter test`: **65 passed, 0 failed, 2 skipped** without the host library.
+- `flutter test` with `MONOLITH_CORE_LIB`: **80 passed, 0 failed**.
+- New coverage: haptic cue mapping, silent platform safety, haptics persistence, audio-focus pause, back-gesture pause/confirmation and keep-awake state.
 
 ### Dart–Rust boundary
 
@@ -105,8 +83,7 @@ bash tool/test_integration.sh
 ```
 
 - **15 passed** (6 core + 9 gameplay).
-- Includes the real section load/transition, shop purchase, Mumford telegraphs/spears, fall damage and death.
-- The core contract now accepts API version 2; the stale expectation that failed locally was fixed.
+- No Rust API change was made in Phase 6.
 
 ### Android debug build
 
@@ -118,39 +95,44 @@ bash tool/verify_apk.sh debug
 ```
 
 - Pass.
-- Package `com.seniortoasty.monolith`, label `Monolith`, version `0.4.0` / `4000`.
-- Size: about 205 MB.
-- SHA-256: `8606c0c36aefae51ae2cf681e4e7e213998dcf5e2d5bb54405842377ad96d3cb`.
+- Package `com.seniortoasty.monolith`, label `Monolith`, version `0.5.0` / `5000`.
+- Size: about 177 MB.
+- SHA-256: `c0a8834f2920add8e5f60da7bc98830a88785237788270f47714097fea1d3fb5`.
 - Contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`.
-- Contains the audio, presentation, lighting, font and licence assets.
+- The Kotlin platform channel compiles into the APK. This is the native compile check; runtime behaviour is not verified without a device or KVM runner.
 
-A local release build was not rebuilt in this phase; CI signing and release publication remain Phase 8 work.
+### CI
 
-## 5. Deliberate deviations and risks
+- Phase 5 CI run `50618996428` is green on commit `3b61dca`.
+- Phase 6 has not yet run through CI at the time of this record. The existing Android debug job is the native compile gate; no new CI job, permission or secret is required.
 
-- Lighting uses additive Flutter drawing over the world, not Godot `Light2D` blend modes. This is an approximation and needs a side-by-side check.
-- Particles are deterministic points derived from the original emission box, direction, speed, lifetime and gradient. They are not a GPU particle system; `hall_section_2` has 2000.
-- The background gradient is drawn in screen space with the original position and scale, mapped to a centred 640 × 360 design box. Ultra-wide aspect handling needs a device check.
-- The section fade is a 0.35 s dark overlay derived from the Rust transition timer. The original mood colour tween is not reproduced; colours apply on section entry.
-- SoLoud applies stem volume changes without an explicit 10–20 ms ramp. Clicks have not been observed or ruled out on a device.
-- Stem synchronization is implemented by starting all stems together. It has not been verified over a full loop on Android.
-- The four bundled SFX are the only ones with evidence in the original. Silent events remain silent.
-- Audio focus and headphone changes rely on SoLoud defaults; explicit focus handling is Phase 6.
-- Music/SFX licensing is unresolved. Do not publish a public build until provenance is cleared.
+## 5. Deliberate decisions and risks
+
+- Native `MethodChannel` was chosen over `audio_session`/`wakelock` dependencies. The native surface is two operations and needs no permission.
+- Audio-focus loss, transient loss and duck all pause the simulation. Automatic resume on focus gain was rejected: the project rule is to show pause and require user action.
+- Haptics are limited to dash, sword hit and player hurt. Spear landing, gates and purchases do not vibrate; adding them would be invented feedback.
+- Keep-awake is cleared on pause, death and exit. Immersive mode is restored to edge-to-edge on exit.
+- Back while paused exits the app after confirmation; it does not return to the home route. The game route owns the run, and there is no run save.
 - Android runtime acceptance remains manual because this sandbox has no KVM or physical device.
+- The Haptics setting is application feedback, not an original Godot setting. It defaults on and persists with the other presentation preferences.
 
-## 6. Exact objectives for Phase 6
+## 6. Exact objectives for Phase 7
 
-Phase 6 is Android UX and platform. Do not add new gameplay systems or content.
+Phase 7 is settings, accessibility and persistence. Do not add new gameplay systems or content.
 
-1. Implement immersive fullscreen, screen-awake behaviour and a back-gesture pause path.
-2. Add haptics for damage, spear landing, gate payment, purchases and sword hits, behind a setting.
-3. Implement explicit Android audio focus, duck/pause on loss and resume policy.
-4. Verify and, if needed, fix stem sync, loop gaps and section mute transitions on a device.
-5. Add a physical-device or KVM acceptance run for audio, lighting and 2000-particle sections.
-6. Measure profile-mode frame time, memory and APK size; optimise only with evidence.
-7. Keep Rust authoritative and all Phase 1A–5 tests green.
-8. Update `PROGRESS.md`, `HANDOFF.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `docs/TESTING.md` and `docs/CI_CD.md`.
+1. Decide and document the final settings scope: master volume, control scale/opacity, input preference and any additional accessibility options.
+2. Add schema versioning and corrupt-data recovery to the settings store.
+3. Add readable HUD scaling and optional high-contrast prompts without changing Rust rules.
+4. Add golden HUD snapshots at 640 × 360 and representative phone sizes.
+5. Keep the Haptics, reduce-motion, theme, text-scale, music, effects and mute settings working.
+6. Do not add a run save or meta-progression.
+7. Keep all Phase 1A–6 tests green and update the documentation set.
+
+Remaining Phase 6 acceptance before Phase 7:
+- Run the Android integration test on a physical device or KVM runner.
+- Verify audio focus, background/resume, immersive mode, haptics and back navigation.
+- Verify touch-only play across aspect ratios and notches.
+- Measure profile-mode frame time, memory and 30-minute stability.
 
 ## 7. Environment notes
 
@@ -183,22 +165,20 @@ cd app && flutter build apk --debug
 - Signing certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
 - CI run `50568628764` is green; release workflow run `50569435929` published the APK.
 
-`v0.2.0` is the Phase 3 slice; `v0.1.0` predates gameplay. No Phase 5 release exists.
+`v0.2.0` is the Phase 3 slice; `v0.1.0` predates gameplay. No Phase 5 or Phase 6 release exists.
 
 ## 9. Handoff checklist
 
-- [x] Original lighting, particle, background, audio and font data inspected.
-- [x] Audio and presentation manifests and assets extracted reproducibly.
-- [x] Seven stems, four SFX, per-section mutes and volume controls implemented.
-- [x] Lighting, particles, slash light, background and section fade implemented.
-- [x] Bebas Neue applied and its licence bundled.
-- [x] Core API contract updated to version 2.
+- [x] Android audio focus, keep-awake and focus-change channel implemented.
+- [x] Immersive fullscreen and edge-to-edge restore implemented.
+- [x] Back gesture pauses; a second back confirms exit.
+- [x] Haptics setting persisted; dash/hit/hurt cues implemented.
+- [x] Audio-focus loss pauses; focus gain does not auto-resume.
 - [x] Rust, Dart, widget and real boundary tests pass.
-- [x] Debug APK builds and verifies.
+- [x] Debug APK builds and verifies as `0.5.0` / `5000`.
 - [x] Documentation updated.
-- [x] CI run `50618996428` is green for the Phase 5 commit.
-- [ ] Android runtime audio/visual test observed on a physical device or KVM runner.
-- [ ] Stem sync, audio focus and background/resume verified on a device.
-- [ ] Profile-mode performance measured on a mid-range device.
-- [ ] Phase 5 reviewed and accepted.
-- [x] Phase 5 committed and pushed to `main` as `3b61dca`.
+- [ ] CI is green for the Phase 6 commit.
+- [ ] Android runtime audio-focus, immersive, haptic and back-navigation checks observed on a device or KVM runner.
+- [ ] Touch-only play verified across common aspect ratios and notches.
+- [ ] Profile-mode performance and 30-minute stability measured.
+- [ ] Phase 6 reviewed and accepted.

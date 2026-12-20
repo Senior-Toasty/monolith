@@ -10,6 +10,7 @@ class AppSettings {
     this.musicVolume = 1.0,
     this.sfxVolume = 1.0,
     this.audioMuted = false,
+    this.hapticsEnabled = true,
   });
 
   static const AppSettings defaults = AppSettings();
@@ -23,6 +24,7 @@ class AppSettings {
   final double musicVolume;
   final double sfxVolume;
   final bool audioMuted;
+  final bool hapticsEnabled;
 
   AppSettings copyWith({
     AppThemePreference? themePreference,
@@ -31,6 +33,7 @@ class AppSettings {
     double? musicVolume,
     double? sfxVolume,
     bool? audioMuted,
+    bool? hapticsEnabled,
   }) {
     return AppSettings(
       themePreference: themePreference ?? this.themePreference,
@@ -42,6 +45,7 @@ class AppSettings {
       musicVolume: (musicVolume ?? this.musicVolume).clamp(0.0, 1.0),
       sfxVolume: (sfxVolume ?? this.sfxVolume).clamp(0.0, 1.0),
       audioMuted: audioMuted ?? this.audioMuted,
+      hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
     );
   }
 
@@ -53,7 +57,8 @@ class AppSettings {
         other.reduceMotion == reduceMotion &&
         other.musicVolume == musicVolume &&
         other.sfxVolume == sfxVolume &&
-        other.audioMuted == audioMuted;
+        other.audioMuted == audioMuted &&
+        other.hapticsEnabled == hapticsEnabled;
   }
 
   @override
@@ -64,12 +69,14 @@ class AppSettings {
     musicVolume,
     sfxVolume,
     audioMuted,
+    hapticsEnabled,
   );
 
   @override
   String toString() {
     return 'AppSettings(theme: $themePreference, textScale: $textScale, '
         'reduceMotion: $reduceMotion, musicVolume: $musicVolume, '
-        'sfxVolume: $sfxVolume, audioMuted: $audioMuted)';
+        'sfxVolume: $sfxVolume, audioMuted: $audioMuted, '
+        'hapticsEnabled: $hapticsEnabled)';
   }
 }

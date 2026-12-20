@@ -96,6 +96,26 @@ void main() {
     expect(store.settings.audioMuted, isTrue);
   });
 
+  testWidgets('haptics switch updates and persists', (tester) async {
+    final store = InMemorySettingsStore();
+    final controller = AppSettingsController(
+      store,
+      initialSettings: AppSettings.defaults,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(_host(controller));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Haptics'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Haptics'));
+    await tester.pumpAndSettle();
+
+    expect(controller.settings.hapticsEnabled, isFalse);
+    expect(store.settings.hapticsEnabled, isFalse);
+  });
+
   testWidgets('reset restores defaults', (tester) async {
     final store = InMemorySettingsStore(
       initial: const AppSettings(

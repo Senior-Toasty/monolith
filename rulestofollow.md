@@ -130,7 +130,7 @@ Full matrix: `docs/TESTING.md`.
 - Approved direction:
   - `flutter_rust_bridge` v2 — bridge.
   - `rapier2d` — collision, approved but not yet used; Phase 1B uses analytic floor tests.
-  - `flutter_soloud` 5.6.1 — audio (stem sync and audio focus still need a device check; `audioplayers` is the fallback).
+  - `flutter_soloud` 5.6.1 — audio (stem sync and audio focus still need a device check; `audioplayers` is the fallback). Android audio focus uses a small `MethodChannel`, not a new dependency.
   - `shared_preferences` — settings only.
   - `material_ui` — official Material 3 widgets for Flutter 3.50.
   - A gamepad package only if controller support is approved.
@@ -208,7 +208,7 @@ A change is done only when:
 - [ ] Documentation is updated.
 - [ ] The commit is on the correct branch with a clear message.
 
-## 16. Current gameplay implementation rules (Phase 5)
+## 16. Current gameplay implementation rules (Phase 6)
 
 - The playable slice is the six-section original chain with the player, dash pickups, camera, sword, Mumford, shrines, shops, waves and gates.
 - Rust owns movement, dash, pickup collection, floor/fall, fall damage, sword combat, cleansing, Mumford AI, spear hazards, health/damage, sections, waves, shops, upgrades, gates, currency and pause state.
@@ -216,7 +216,9 @@ A change is done only when:
 - Use the original player, Mumford, beam, spear, gate and shop frame order from the manifests; never sort frames by filename.
 - Audio is driven by `GameEvent`s and section mute data. Only `SwordPickup`, `SwordSwing`, `SwordHit` and `CleanseCompleted` map to the four original SFX. Do not invent sounds for silent events.
 - Lighting is additive and particles are deterministic points; both are presentation approximations and must not affect gameplay.
-- Do not add haptics, platform UX, saves, new content or new sounds to this slice without a new roadmap phase and tests.
+- Haptics are limited to dash, sword hit and player hurt. They sit behind the persisted Haptics setting and never replace visual feedback.
+- Platform UX is limited to the documented Phase 6 scope: immersive mode, keep-awake, audio focus, back-gesture pause and exit confirmation. Do not add controller support, a right-stick aim control or new gameplay without a new roadmap phase and tests.
+- Do not add saves, new content or new sounds to this slice without a new roadmap phase and tests.
 - Two Mumford test targets are placed on original floor tiles to exercise multi-enemy attacks. This is a test-slice extension, not original intro content.
 - The asset extraction script must remain reproducible and must not write into `original-godot/`.
 - If the room JSON changes, update the extraction script and the asset validation test together.
@@ -231,5 +233,5 @@ Stop and ask the user before:
 - Changing the architecture boundary (moving rules between Dart and Rust).
 - Adding a save system or meta-progression.
 - Committing signing material or changing release secrets.
-- Expanding beyond the documented Phase 5 slice before it is reviewed.
-- Presenting the Phase 5 slice as a complete game, as having verified audio, or as cleared for public distribution.
+- Expanding beyond the documented Phase 6 slice before it is reviewed.
+- Presenting the Phase 6 slice as a complete game, as having verified Android runtime audio/input, or as cleared for public distribution.

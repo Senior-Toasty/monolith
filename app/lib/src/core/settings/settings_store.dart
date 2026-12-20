@@ -17,6 +17,7 @@ class SharedPreferencesSettingsStore implements SettingsStore {
   static const String _musicVolumeKey = 'settings.musicVolume';
   static const String _sfxVolumeKey = 'settings.sfxVolume';
   static const String _audioMutedKey = 'settings.audioMuted';
+  static const String _hapticsEnabledKey = 'settings.hapticsEnabled';
 
   final SharedPreferences _preferences;
 
@@ -46,6 +47,9 @@ class SharedPreferencesSettingsStore implements SettingsStore {
         _preferences.getDouble(_sfxVolumeKey) ?? AppSettings.defaults.sfxVolume;
     final audioMuted =
         _preferences.getBool(_audioMutedKey) ?? AppSettings.defaults.audioMuted;
+    final hapticsEnabled =
+        _preferences.getBool(_hapticsEnabledKey) ??
+        AppSettings.defaults.hapticsEnabled;
 
     return AppSettings(
       themePreference: themePreference,
@@ -57,6 +61,7 @@ class SharedPreferencesSettingsStore implements SettingsStore {
       musicVolume: musicVolume.clamp(0.0, 1.0),
       sfxVolume: sfxVolume.clamp(0.0, 1.0),
       audioMuted: audioMuted,
+      hapticsEnabled: hapticsEnabled,
     );
   }
 
@@ -69,6 +74,7 @@ class SharedPreferencesSettingsStore implements SettingsStore {
       _preferences.setDouble(_musicVolumeKey, settings.musicVolume),
       _preferences.setDouble(_sfxVolumeKey, settings.sfxVolume),
       _preferences.setBool(_audioMutedKey, settings.audioMuted),
+      _preferences.setBool(_hapticsEnabledKey, settings.hapticsEnabled),
     ]);
 
     if (results.contains(false)) {

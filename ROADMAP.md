@@ -1,6 +1,6 @@
 # Monolith — Migration Roadmap
 
-Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) complete. Phase 2 (sword, combat and cleansing) complete. Phase 3 (enemies and hazards) complete, CI-verified and published as `v0.2.0`. Phase 4 (sections, waves, shops and progression) complete, CI-verified and published as `v0.3.0`. Phase 5 (presentation and audio) implemented and CI-verified; Android runtime acceptance pending.
+Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) complete. Phase 2 (sword, combat and cleansing) complete. Phase 3 (enemies and hazards) complete, CI-verified and published as `v0.2.0`. Phase 4 (sections, waves, shops and progression) complete, CI-verified and published as `v0.3.0`. Phase 5 (presentation and audio) complete and CI-verified. Phase 6 (Android UX and platform) implemented locally; CI and Android runtime acceptance pending.
 
 Guiding rule: preserve working gameplay before adding polish. A phase is complete only when its acceptance criteria are met, its tests pass, and `PROGRESS.md` and `HANDOFF.md` are updated.
 
@@ -14,8 +14,8 @@ Guiding rule: preserve working gameplay before adding polish. A phase is complet
 | 2 | Sword, cleansing and core HUD | Three-hit combo, damage, shrines, currency, health/dash/currency HUD | Complete (implementation); device runtime pending |
 | 3 | Enemies and hazards | Mumford AI, telegraphs, spears, player damage/invuln/fall | Complete (implementation); device runtime pending |
 | 4 | Sections, waves, shops and progression | Section loading, transitions, wave spawner, shops, upgrades | Complete (implementation); device runtime pending |
-| 5 | Presentation and audio | Lighting, particles, VFX, camera shake, layered music, SFX | Implemented and CI-verified; device acceptance pending |
-| 6 | Android UX and platform | Touch controls, gamepad, lifecycle, haptics, performance | Not started |
+| 5 | Presentation and audio | Lighting, particles, VFX, camera shake, layered music, SFX | Complete; CI-verified; device acceptance pending |
+| 6 | Android UX and platform | Touch controls, gamepad, lifecycle, haptics, performance | Implemented locally; CI and device acceptance pending |
 | 7 | Settings, accessibility and persistence | Settings only; no run save; accessibility options | Not started |
 | 8 | Release engineering | Signed release APK, verification, GitHub Release | In progress — v0.1.0 published; gameplay release pending |
 | 9 | QA and gameplay regression | Full playthrough, device matrix, performance, bug fixes | Not started |
@@ -467,22 +467,28 @@ Match the original look and sound: lighting, particles, VFX, camera shake, layer
 
 ---
 
-## Phase 6 — Android UX and platform
+## Phase 6 — Android UX and platform (implemented locally; CI and device acceptance pending)
 
 ### Scope and objectives
 Make the game feel native and playable on Android: touch controls, gamepad, lifecycle, haptics, safe areas, performance and memory.
 
-### Systems being implemented
+### Systems implemented
 - Floating left joystick and right action buttons.
-- Aim policy (right stick or movement/auto-aim).
-- Contextual cleanse/return buttons (disabled when not applicable).
-- Controller support (if approved).
-- Pause via back gesture.
-- App lifecycle pause/resume and audio focus.
-- Immersive fullscreen, landscape lock, keep awake.
-- Haptics on dash/hit/hurt.
-- Safe-area handling and control scaling.
-- Device performance/memory profiling.
+- Movement-direction aim; the original mouse aim has no touch equivalent.
+- Contextual cleanse/return buttons that exist only when Rust reports them available.
+- Pause via back gesture; a second back asks before exiting.
+- App lifecycle pause; resume shows pause and never auto-resumes.
+- Native Android audio focus with pause on loss; focus gain does not auto-resume.
+- Immersive-sticky fullscreen, landscape lock and keep-awake.
+- Haptics on dash, sword hit and player hurt, behind a persisted setting.
+- Safe-area handling around controls and HUD.
+- Existing keyboard controls retained for desktop/dev builds.
+
+### Deferred
+- Controller support; no gamepad package was added.
+- A right-stick aim control; movement-direction aim is the current policy.
+- Device performance/memory profiling and the device matrix.
+- Golden HUD snapshots and control scaling.
 
 ### Dependencies
 - Phase 5 presentation.
@@ -497,6 +503,7 @@ Make the game feel native and playable on Android: touch controls, gamepad, life
 - Integration:
   - Android lifecycle pause/resume.
   - Back gesture opens pause.
+  - Audio-focus loss pauses the simulation.
 - Manual:
   - Device matrix: low-end, mid-range, high-end; different aspect ratios/notches.
   - 30-minute session memory/frame stability.
@@ -515,10 +522,14 @@ Make the game feel native and playable on Android: touch controls, gamepad, life
 - Device fragmentation.
 - Thermal throttling.
 
+### Current verification
+- Dart tests: haptics mapping/persistence, silent platform safety, audio-focus pause, back-gesture pause/confirmation.
+- Android debug build: Kotlin platform channel compiles and the APK verifies as version `0.5.0`.
+- Not verified: physical-device audio focus, haptics, immersive behavior, touch-only play, frame time, memory and 30-minute stability.
+
 ### Deliverables
-- Touch/gamepad input layer.
-- Platform integration.
-- Performance report and device matrix.
+- Touch input layer and platform integration.
+- Performance report and device matrix (pending).
 
 ---
 

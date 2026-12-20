@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 5 (presentation and audio) implemented and CI-verified: layered stem soundtrack, four original SFX, lighting, section particles, slash light, background placement, transition fade and music/effects volume controls. Android runtime acceptance is pending.
+Current phase: Phase 6 (Android UX and platform) implemented locally: immersive fullscreen, keep-awake, back-gesture pause/exit confirmation, native Android audio focus, dash/hit/hurt haptics behind a persisted setting, and the existing touch/keyboard controls. CI and Android runtime acceptance are pending.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -17,8 +17,8 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 | 2 | Sword, cleansing and core HUD | Complete (implementation); Android runtime acceptance pending |
 | 3 | Enemies and hazards | Complete (implementation); Android runtime acceptance pending |
 | 4 | Sections, waves, shops and progression | Complete (implementation, CI and signed release); Android runtime acceptance pending |
-| 5 | Presentation and audio | Implemented locally; CI and device acceptance pending |
-| 6 | Android UX and platform | Not started |
+| 5 | Presentation and audio | Complete; CI-verified; device acceptance pending |
+| 6 | Android UX and platform | Implemented locally; CI and device acceptance pending |
 | 7 | Settings, accessibility and persistence | Not started |
 | 8 | Release engineering | In progress — signed GitHub Release v0.1.0 published; Play/AAB, gameplay release and release QA pending |
 | 9 | QA and gameplay regression | Not started |
@@ -165,6 +165,24 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 - [ ] Compare lighting and particles side by side with the original Godot build.
 - [ ] Review and accept Phase 5.
 
+## Phase 6 checklist
+
+- [x] Added `GamePlatform` with a no-op test implementation and an Android `MethodChannel` implementation.
+- [x] Added native `MainActivity` audio-focus request/abandon with `USAGE_GAME` and `CONTENT_TYPE_MUSIC`.
+- [x] Added keep-awake through `FLAG_KEEP_SCREEN_ON`; no wake-lock permission is required.
+- [x] Added immersive-sticky system UI on game entry and restored edge-to-edge on exit.
+- [x] Added back-gesture handling: first back pauses, second back asks before exiting.
+- [x] Added an explicit Exit game action to the pause overlay.
+- [x] Added a persisted Haptics setting, enabled by default.
+- [x] Added event-driven haptics only for dash, sword hit and player damage.
+- [x] Added Dart tests for settings persistence, haptics mapping, silent platform safety, audio-focus pause and the back-gesture pause/confirmation path.
+- [x] Built and verified the debug APK with the Kotlin platform channel: version `0.5.0` / `5000`.
+- [ ] CI is green for the Phase 6 commit.
+- [ ] Verify audio focus, background/resume, immersive mode and haptics on a physical device or KVM runner.
+- [ ] Verify the game is fully playable with touch only across common aspect ratios and notches.
+- [ ] Measure profile-mode frame time, memory and 30-minute stability.
+- [ ] Review and accept Phase 6.
+
 ## Validation results
 
 ### Toolchain
@@ -210,9 +228,9 @@ MONOLITH_CORE_LIB=/workspace/project/monolith/rust/target/release/libmonolith_co
 Results:
 - `dart format`: pass.
 - `flutter analyze`: **No issues found**.
-- `flutter test`: **59 passed, 0 failed, 2 skipped**, including the real host Rust boundary tests when `MONOLITH_CORE_LIB` is set.
+- `flutter test`: **65 passed, 0 failed, 2 skipped** without the host library; **80 passed, 0 failed** with `MONOLITH_CORE_LIB` set, including the 15 real boundary tests.
 
-The test suite covers settings serialization and persistence, audio and presentation manifests, decibel conversion, section mutes, pause/resume, volume controls, the core API contract, bootstrap failure handling, startup loading/error/retry, home navigation and responsive layouts, diagnostics self-test/echo/probe, settings UI and persistence failures, player input mapping, the six-section asset chain, gate/shop HUD, game page pause/load-failure states, and the real generated Rust gameplay API.
+The test suite covers settings serialization and persistence, audio and presentation manifests, decibel conversion, section mutes, pause/resume, volume controls, haptics mapping and persistence, audio-focus pause, back-gesture pause/exit confirmation, the core API contract, bootstrap failure handling, startup loading/error/retry, home navigation and responsive layouts, diagnostics self-test/echo/probe, settings UI and persistence failures, player input mapping, the six-section asset chain, gate/shop HUD, game page pause/load-failure states, and the real generated Rust gameplay API.
 
 ### Dart–Rust boundary
 
@@ -231,10 +249,11 @@ cd ..
 bash tool/verify_apk.sh debug
 ```
 
-Result: **pass**. The APK contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, plus the extracted `assets/game/` files. Package `com.seniortoasty.monolith`, label `Monolith`, version `0.4.0` (version code `4000`).
+Result: **pass**. The APK contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, plus the extracted `assets/game/` files. Package `com.seniortoasty.monolith`, label `Monolith`, version `0.5.0` (version code `5000`).
 
-- Size: about 205 MB.
-- SHA-256: `8606c0c36aefae51ae2cf681e4e7e213998dcf5e2d5bb54405842377ad96d3cb`.
+- Size: about 177 MB.
+- SHA-256: `c0a8834f2920add8e5f60da7bc98830a88785237788270f47714097fea1d3fb5`.
+- The Kotlin `MainActivity` platform channel compiles into this APK; the build is the native integration check available without a device.
 
 Release:
 
@@ -261,16 +280,17 @@ Result: **pass** for the Phase 3 build. The release APK is about 53.6 MB, contai
 
 ### CI
 
-Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `50618996428` passed on commit `3b61dca`:
+Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `50618996428` passed on commit `3b61dca`. Phase 6 has not yet run through CI:
 
 - Original-project validation: pass locally.
 - Rust format, Clippy and tests: pass locally (85 tests).
-- Dart format, analysis and tests: pass locally (59 tests, 2 skipped).
+- Dart format, analysis and tests: pass locally (65 tests, 2 skipped; 80 with the host boundary).
 - Dart-Rust boundary integration: pass locally (15 tests).
-- Android debug APK build and verification: pass locally (version `0.4.0`).
+- Android debug APK build and verification: pass locally (version `0.5.0`).
 - Audio and presentation asset validation: pass locally.
-- CI verification: pass (run `50618996428`).
-- Release verification: no Phase 5 release has been created.
+- CI verification for Phase 5: pass (run `50618996428`).
+- Phase 6 CI verification: pending push.
+- Release verification: no Phase 5 or Phase 6 release has been created.
 
 The configured jobs are:
 
@@ -317,11 +337,11 @@ Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run
 
 ## Known issues / deviations
 
-Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md` §8 and `ARCHITECTURE.md` §16. Current Phase 5 items:
+Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md` §8 and `ARCHITECTURE.md` §16. Current Phase 6 items:
 
-1. The playable slice now contains movement, dash, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops, gates, run-persistent upgrades, layered music, four original SFX, lighting, particles, slash light and a section fade. It is not a complete game: Android runtime acceptance, haptics, audio focus and final visual comparison remain.
-2. Android runtime validation is manual and has not passed; a physical-device or KVM run is required before Phase 5 acceptance.
-3. Stem synchronization, Android audio focus, headphone changes and background/resume audio have not been observed on a device. They are implemented but unverified.
+1. The playable slice now contains movement, dash, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops, gates, run-persistent upgrades, layered music, four original SFX, lighting, particles, slash light, a section fade, immersive mode, keep-awake, audio focus, back-gesture pause and haptics. It is not a complete game: Android runtime acceptance, controller support, right-stick aim and final visual comparison remain.
+2. Android runtime validation is manual and has not passed; a physical-device or KVM run is required before Phase 6 acceptance.
+3. Stem synchronization, Android audio focus, headphone changes and background/resume audio have not been observed on a device. Audio focus is implemented and pauses on loss; focus gain does not auto-resume.
 4. Lighting is an additive approximation of Godot `Light2D`; the original uses blend modes Flutter does not expose directly. A side-by-side visual comparison is required.
 5. Section particles are deterministic approximations of `Particles2D`, not a GPU particle system. The 2000-particle hall is drawn as points and still needs profile-mode measurement.
 6. Only the four SFX present in the original project are bundled. Coin, dash, damage, gate, shop and UI sounds are silent because the original has no evidence of them.
@@ -331,7 +351,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 10. `shared_preferences` stores presentation settings only; there is no run save.
 11. The intro floor has gaps between tile islands. The original movement uses dash to cross them; Phase 2 does not add invisible bridges.
 12. The release workflow publishes a universal APK, not an Android App Bundle. Play Store work remains.
-13. The published `v0.1.0` APK predates gameplay; `v0.2.0` is the Phase 3 slice; `v0.3.0` is the Phase 4 slice. The Phase 5 build is `0.4.0` locally and is not yet released.
+13. The published `v0.1.0` APK predates gameplay; `v0.2.0` is the Phase 3 slice; `v0.3.0` is the Phase 4 slice. The Phase 6 build is `0.5.0` locally and is not yet released.
 14. The floor, slash, enemy and spear tests are analytic, not a full physics engine; revisit only if measured gameplay needs justify Rapier2D.
 15. Mumford stun and the unused horizontal spear are omitted; see ARCHITECTURE ADR-023.
 16. The intro room contains two Mumford test targets on original floor tiles. This is a test-slice extension, not original intro content.
@@ -340,18 +360,28 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 
 ## Next actions
 
-1. Push the Phase 5 change and confirm the CI foundation, Rust, Flutter, bindings, boundary and Android debug jobs are green.
+1. Push the Phase 6 change and confirm the CI foundation, Rust, Flutter, bindings, boundary and Android debug jobs are green.
 2. Run the Android integration test on a physical device or KVM runner; record the result.
-3. Listen to the seven stems on a device for one full loop; confirm sync and section mutes.
-4. Check audio focus, headphone changes, pause/resume and backgrounding on a device.
-5. Measure profile-mode frame time and memory on a mid-range device, especially `hall_section_2` with 2000 particles.
-6. Compare lighting, particles, slash light and background against the original Godot build side by side.
-7. Review and accept Phase 5.
-8. Back up the release keystore and passwords outside the repository; losing them prevents updates.
-9. Verify future releases the same way: download, `sha256sum -c`, `apksigner verify` and version metadata.
-10. Start Phase 6 only after Phase 5 acceptance: Android UX, immersive mode, haptics and lifecycle polish.
+3. Verify audio focus, background/resume, immersive mode, haptics and back navigation on a device.
+4. Verify touch-only play across common aspect ratios and notches.
+5. Listen to the seven stems on a device for one full loop; confirm sync and section mutes.
+6. Measure profile-mode frame time and memory on a mid-range device, especially `hall_section_2` with 2000 particles.
+7. Compare lighting, particles, slash light and background against the original Godot build side by side.
+8. Review and accept Phase 6.
+9. Back up the release keystore and passwords outside the repository; losing them prevents updates.
+10. Start Phase 7 only after Phase 6 acceptance: settings scope, schema versioning, accessibility and golden HUD snapshots.
 
 ## Changelog
+
+### 2026-12-20 — Phase 6 Android UX and platform
+
+- Added native Android audio focus, keep-awake and focus-change callbacks through `monolith/platform`.
+- Added immersive-sticky fullscreen, back-gesture pause/exit confirmation and an explicit Exit game action.
+- Added a persisted Haptics setting and dash/hit/hurt cues.
+- Paused on audio-focus loss; focus gain does not auto-resume.
+- Added platform and settings tests.
+- Validation: **85 Rust**, **65 Flutter (2 skipped; 80 with host boundary)**, **15 boundary** tests; `flutter analyze` clean; debug APK `0.5.0` built and verified (`c0a8834f...`).
+- CI and Android runtime acceptance remain pending; no release has been published for Phase 6.
 
 ### 2026-12-20 — Phase 5 presentation and audio
 
@@ -380,7 +410,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 - Added fall damage and the original `awaken` animation.
 - Added two Mumford test targets on original floor tiles for multi-enemy testing.
 - Added Mumford/beam/spear asset extraction and Flutter rendering plus the `SPEARS INCOMING` HUD warning.
-- Added 14 Rust tests and 1 Dart test; the suites are now 70 Rust, 65 Flutter and 13 boundary tests.
+- Added 14 Rust tests and 1 Dart test; the suites were then 70 Rust, 64 Flutter and 13 boundary tests.
 - Regenerated FRB bindings; repaired the release workflow with tag/release preflight and a prerelease input.
 - Built and verified a Phase 3 debug APK locally.
 

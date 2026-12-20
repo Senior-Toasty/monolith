@@ -1,6 +1,6 @@
 # Monolith — Architecture
 
-Status: Phase 5 implemented locally. The Flutter application shell, Rust core foundation, FRB gameplay boundary, Android build, CI, the playable intro chamber, sword pickup, three-hit combo, Mumford AI, beam telegraphs, vertical spears, fall damage/awaken, cleansing shrines, coins, health/damage, the health/dash/currency HUD, the six-section chain, wave spawners, shops, four upgrades, next-level gates, seven-stem music, four original SFX, lighting, section particles, slash light and section fade exist. CI verification, Android runtime acceptance, haptics and audio focus remain. This document is both a decision record and a description of the current implementation.
+Status: Phase 6 implemented locally. The Flutter application shell, Rust core foundation, FRB gameplay boundary, Android build, CI, the playable intro chamber, sword pickup, three-hit combo, Mumford AI, beam telegraphs, vertical spears, fall damage/awaken, cleansing shrines, coins, health/damage, the health/dash/currency HUD, the six-section chain, wave spawners, shops, four upgrades, next-level gates, seven-stem music, four original SFX, lighting, section particles, slash light, section fade, immersive fullscreen, keep-awake, native audio focus, back-gesture pause and haptics exist. CI verification and Android runtime acceptance remain. This document is both a decision record and a description of the current implementation.
 
 Source of truth for original behaviour: [`docs/ORIGINAL_GAME_AUDIT.md`](docs/ORIGINAL_GAME_AUDIT.md).
 
@@ -172,7 +172,7 @@ tool/
   verify_apk.sh                       APK ABI, package, label and version checks
 ```
 
-### 3.3 Phase 2, Phase 3, Phase 4 and Phase 5 implementation status
+### 3.3 Phase 2 to Phase 6 implementation status
 
 Phase 2 extends the slice with the first complete combat loop. Phase 3 adds the original enemy and hazard loop. Phase 4 adds the section chain, waves, shops, upgrades and gates:
 
@@ -192,6 +192,9 @@ app/lib/src/features/game/game_page.dart HUD, gate/wave status, shop overlay, ha
 app/lib/src/audio/game_audio.dart       SoLoud stem mixer and SFX player behind GameAudio
 app/lib/src/game/audio_assets.dart      audio stem/SFX manifest model
 app/lib/src/game/presentation_assets.dart lighting, particle and background manifest
+app/lib/src/platform/game_platform.dart Android audio-focus/keep-awake channel and silent test double
+app/lib/src/platform/game_haptics.dart haptic cue mapping and silent test double
+app/android/app/src/main/kotlin/.../MainActivity.kt Android audio focus and keep-awake host
 ```
 
 The original sword tuning is preserved: 32 px sprite, idle follow/bob/lean, three attack variants with 0.2 s, 0.2 s and 0.4 s recovery, lunge decay, slash spawn offsets and rotations, 1 damage per hit, Mumford's 5 health, shrine interaction offset `(0, 15)` and radius 27, cleanse 2000 units at 91 units/s, and one coin reward.
@@ -202,7 +205,9 @@ Phase 4 preserves the original section order and per-section data. The intro gat
 
 Phase 5 preserves the original presentation data: seven stems with default mute states and per-section mute patterns, four SFX with the original pitch range, sky/section/slash lights, section particle emitters and the screen-space background placement. It adds a 0.35 s section fade and applies the reduced-motion setting to camera shake.
 
-What is deliberately absent: haptics, explicit Android audio focus, run saves and golden HUD snapshots. Stun and the unused horizontal spear are omitted because the original has no reachable transition and no use. There are no fake gameplay buttons: the attack button appears only after the sword is owned, the cleanse button only when a shrine is in range, and the return button only while cleansing.
+Phase 6 adds platform behaviour without changing gameplay rules. `MainActivity` owns Android audio focus and `FLAG_KEEP_SCREEN_ON`; Dart owns immersive system UI, back-gesture pause/exit confirmation and haptics. Audio-focus loss pauses the simulation through the existing pause path, and focus gain deliberately does not auto-resume. Haptics are limited to dash, sword hit and player hurt and are gated by a persisted setting.
+
+What is deliberately absent: controller support, a right-stick aim control, run saves and golden HUD snapshots. Stun and the unused horizontal spear are omitted because the original has no reachable transition and no use. There are no fake gameplay buttons: the attack button appears only after the sword is owned, the cleanse button only when a shrine is in range, and the return button only while cleansing.
 
 ## 4. Responsibility split
 
@@ -349,7 +354,7 @@ The earlier bitfield sketch was not implemented because typed booleans are clear
 
 Aim:
 - Mouse: Dart converts pointer position to world coordinates using the camera from the last snapshot, then computes a normalised direction from the player.
-- Touch: right stick direction if present; otherwise the last movement direction or an auto-aim policy decided in Phase 6.
+- Touch: movement direction. A right-stick aim control is deferred; the original mouse aim has no direct touch equivalent.
 - Controller: right stick; apply the original 0.8 magnitude dead zone.
 
 ### 5.4 Render snapshot
@@ -620,7 +625,7 @@ Implemented:
 Not implemented:
 - A master volume control. The original has no master bus.
 - An explicit 10–20 ms volume ramp; SoLoud volume changes are applied directly.
-- Explicit Android audio focus. This is Phase 6.
+- Explicit Android audio focus is implemented by `MainActivity` and `AndroidGamePlatform`; focus loss pauses, focus gain does not auto-resume. Device verification is pending.
 - SFX for events without an original sound. Coin, dash, damage, gate, shop and UI events stay silent.
 
 Risk: stem synchronization and loop gaps are unverified on Android. Validate with a full-loop device check; if SoLoud drifts, fall back to pre-mixed stem combinations or a single mixed track per mood.
@@ -632,7 +637,7 @@ Risk: stem synchronization and loop gaps are unverified on Android. Validate wit
 | Game action | Touch | Keyboard/mouse | Controller |
 |---|---|---|---|
 | Move | Floating left stick | WASD / arrows | Left stick / D-pad |
-| Aim | Right stick or movement direction | Mouse position | Right stick |
+| Aim | Movement direction | Mouse position | Right stick (deferred) |
 | Attack | Attack button (hold for combo) | Left mouse | RB |
 | Dash | Dash button | Space | A |
 | Cleanse | Cleanse button (contextual) | F | X |
@@ -645,15 +650,15 @@ Touch controls are a new requirement. They must not change the underlying rules:
 
 - Left half: floating joystick; appears where the thumb lands, with a visible base and knob.
 - Right half: attack (large), dash, cleanse, return. Cleanse/return are contextual and disabled when not applicable; do not show fake enabled buttons.
-- Aim: right stick if the user uses it; otherwise aim follows movement or the nearest enemy (decision in Phase 6). The original mouse aim has no touch equivalent; document the chosen policy.
+- Aim: movement direction. A right-stick aim control is deferred; the original mouse aim has no direct touch equivalent.
 - Safe areas and notches: keep controls inside `MediaQuery.padding`.
-- Haptics: light on dash, medium on hit, heavy on player hurt.
+- Haptics: selection click on dash, light impact on sword hit, medium impact on player hurt; all gated by the persisted setting.
 - Landscape orientation, immersive fullscreen, keep screen awake during play.
 
 ### 9.3 Keyboard/mouse and controller
 
 - Preserve the original bindings for desktop/dev builds.
-- Controller support via a Flutter gamepad package or platform channel; decide in Phase 6. Do not block Phase 1B on it.
+- Controller support is deferred. Do not add a gamepad package without an ADR and a roadmap phase.
 - Input source switching mirrors `GlobalStats.keyboard_and_mouse_support`: last used device wins.
 
 ## 10. Android integration
@@ -672,7 +677,7 @@ app/android/
   key.properties                CI-only, never committed
 ```
 
-- `MainActivity` extends `FlutterActivity`; there is no native game UI. All UI is Flutter.
+- `MainActivity` extends `FlutterActivity`; there is no native game UI. All UI is Flutter. `MainActivity` exposes `monolith/platform` for audio focus, keep-awake and focus-change callbacks.
 - Cargokit packages the Rust `.so` files into the APK's `jniLibs` for the selected ABIs.
 - Flutter assets (atlases, audio, fonts, section JSON) are bundled under `app/assets/`.
 - `AndroidManifest.xml` declares landscape orientation, the application label/icon, and no network/storage/location permissions.
@@ -787,7 +792,7 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-013 | Use the official `material_ui` package on Flutter 3.50 | `package:flutter/material.dart` | The Flutter 3.50 toolchain deprecates the old Material import; `material_ui` is the current official package | Accepted |
 | ADR-014 | Use `shared_preferences` for settings only | File storage; database | Small, standard, sufficient for three presentation preferences; no run save | Accepted |
 | ADR-015 | Use synchronous FRB calls for `core_info`, `echo`, `self_test` and `GameCore::advance` | Async for everything | These calls are short; sync avoids event-loop latency and keeps the fixed-step probe simple | Accepted |
-| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.4.0+4000` for the local Phase 5 build | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
+| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.5.0+5000` for the local Phase 6 build | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
 | ADR-017 | Verify APK ABIs, package, label and version in CI | Trust the build | Catches missing Rust libraries, wrong labels and version drift before upload | Accepted |
 | ADR-018 | Run the Android emulator integration test on pushes and manual runs, not pull requests | Run on every PR | Keeps PR feedback fast while still proving native loading on `main` | Accepted |
 | ADR-019 | Keep gameplay out of the Phase 1A UI | Fake gameplay screen | No placeholders; the foundation must be honest about what exists | Accepted |
@@ -797,6 +802,9 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-023 | Omit the unreachable Mumford stun state and unused horizontal spear | Port every script branch | No transition enters stun and the horizontal spear is unused; porting them would add dead states and untested branches | Accepted |
 | ADR-024 | One-shot `GameEvent` list inside `GameSnapshot` | Separate event stream; poll snapshot state | Audio needs exact hit/swing edges; draining events per tick avoids replay and a second boundary call | Accepted |
 | ADR-025 | Additive lighting and deterministic point particles | Godot `Light2D`; GPU particle engine | Flutter Canvas has no direct `Light2D` blend; the approximation uses the original textures and data without a new renderer | Accepted; visual comparison pending |
+| ADR-026 | Use a small `MethodChannel` for Android audio focus and keep-awake | Add `audio_session`/`wakelock` packages | Two platform operations do not justify two dependencies; the native code is small and needs no permission | Accepted; device verification pending |
+| ADR-027 | Haptics only on dash, sword hit and player hurt | Vibrate on every event | These are the original feedback moments; more haptics would be invented feedback | Accepted |
+| ADR-028 | Audio-focus loss pauses and never auto-resumes | Duck and resume automatically | The project rule is to show pause on resume and require user action; pausing avoids surprise gameplay | Accepted |
 
 ## 16. Known risks and unresolved decisions
 
@@ -927,7 +935,7 @@ Input is mapped to one `InputFrame`: keyboard WASD/arrows, Space dash, J attack,
 - The original dash animation completion drives dash end; Phase 1B uses the 0.5 s animation duration explicitly.
 - Fall respawn updates the last safe position while walking, rather than only at dash start; this is more forgiving and avoids respawning at the initial spawn after a long walk.
 - Mumford stun and the unused horizontal spear are omitted; see ADR-023.
-- Audio playback and SFX remain Phase 5 work.
+- Audio playback and SFX were implemented in Phase 5.
 
 ### 18.6 Mumford AI
 
@@ -993,7 +1001,7 @@ Prices and upgrades persist across sections. `ShopSnapshot` exposes each item's 
 
 `GameView` draws the active section's tiles, gate button with the original up/down and 12 cost frames, the animated shop floor and the section canvas/background tint. `GamePage` shows the gate prompt (`NEED n COINS FOR THE GATE`), wave status and the shop overlay with four real purchase buttons. The shop overlay only appears when Rust reports `activeShop >= 0`; it does not invent inventory.
 
-Section mood changes are immediate. The original 0.3–0.5 s tween and audio mutes are Phase 5 work.
+Section mood changes are immediate; the 0.35 s section fade and section audio mutes are Phase 5 work.
 
 ## 20. Phase 5 implementation details
 
@@ -1037,6 +1045,12 @@ Light textures are drawn as rotated, scaled rects with `BlendMode.plus` and a co
 ### 20.4 SFX mapping and lifecycle
 
 `GamePage` drains `snapshot.events` once per snapshot, calls `_syncAudio` and then plays the mapped cue. The audio object is initialized asynchronously; events that arrive before initialization are not replayed. `_syncAudio` applies the section mutes whenever the section index changes. Pause, resume and dispose follow the game pause state and app lifecycle.
+
+### 20.5 Platform integration (Phase 6)
+
+`GamePage` enters immersive-sticky mode and requests platform game mode when it initializes. `AndroidGamePlatform` calls `enterGameMode`, which requests `AUDIOFOCUS_GAIN` with `USAGE_GAME`/`CONTENT_TYPE_MUSIC`, sets `FLAG_KEEP_SCREEN_ON`, and installs a method handler for focus changes. Focus loss, transient loss and duck all route through the existing pause path; `AUDIOFOCUS_GAIN` is ignored so the player must resume explicitly. `dispose` abandons focus, clears keep-awake and restores edge-to-edge system UI.
+
+Back is handled by `PopScope(canPop: false)`: the first back pauses, and a back while paused opens a leave confirmation. The pause overlay also exposes the same confirmation. Haptics are emitted from the same one-shot event drain as SFX: `Dash` → selection click, `SwordHit` → light impact, `PlayerDamaged` → medium impact. The setting is read on every event, so toggling it takes effect immediately.
 
 ### 20.5 Deliberate presentation deviations
 

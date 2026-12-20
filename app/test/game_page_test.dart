@@ -2,9 +2,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monolith/src/features/game/game_page.dart';
 import 'package:monolith/src/game/game_assets.dart';
+import 'package:monolith/src/platform/game_platform.dart';
 import 'package:monolith/src/rust/api/core.dart';
 
 import 'support/fake_game_core.dart';
+
+class _FakeGamePlatform implements GamePlatform {
+  void Function(AudioFocusEvent event)? onAudioFocus;
+  bool entered = false;
+  bool keepScreenOn = true;
+
+  @override
+  Future<void> enterGameMode({
+    required void Function(AudioFocusEvent event) onAudioFocus,
+  }) async {
+    entered = true;
+    this.onAudioFocus = onAudioFocus;
+  }
+
+  @override
+  Future<void> exitGameMode() async {
+    entered = false;
+  }
+
+  @override
+  Future<void> setKeepScreenOn(bool enabled) async {
+    keepScreenOn = enabled;
+  }
+}
 
 void main() {
   testWidgets('game page loads the room and toggles pause', (tester) async {
@@ -45,6 +70,85 @@ void main() {
     await tester.pump();
     expect(find.text('Paused'), findsNothing);
     expect(core.paused, isFalse);
+  });
+
+  testWidgets('audio focus loss pauses the simulation', (tester) async {
+    final core = FakeGameCoreService();
+    final platform = _FakeGamePlatform();
+    const room = RoomDefinition(
+      name: 'test',
+      spawnX: 10,
+      spawnY: 20,
+      tiles: [RoomTile(x: 0, y: 0)],
+      dashPickups: [],
+      sword: SwordDefinition(x: 0, y: 0, pickupRadius: 5),
+      shrines: [],
+      shrineInteraction: ShrineInteraction(offsetX: 0, offsetY: 15, radius: 27),
+      enemies: [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          core: core,
+          assets: GameAssets.empty(room: room),
+          platform: platform,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    expect(platform.entered, isTrue);
+    platform.onAudioFocus?.call(AudioFocusEvent.paused);
+    await tester.pump();
+
+    expect(find.text('Paused'), findsOneWidget);
+    expect(core.paused, isTrue);
+    expect(platform.keepScreenOn, isFalse);
+  });
+
+  testWidgets('back gesture pauses and confirms before leaving', (
+    tester,
+  ) async {
+    final core = FakeGameCoreService();
+    const room = RoomDefinition(
+      name: 'test',
+      spawnX: 10,
+      spawnY: 20,
+      tiles: [RoomTile(x: 0, y: 0)],
+      dashPickups: [],
+      sword: SwordDefinition(x: 0, y: 0, pickupRadius: 5),
+      shrines: [],
+      shrineInteraction: ShrineInteraction(offsetX: 0, offsetY: 15, radius: 27),
+      enemies: [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          core: core,
+          assets: GameAssets.empty(room: room),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text('Paused'), findsOneWidget);
+    expect(core.paused, isTrue);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text('Leave Monolith?'), findsOneWidget);
+
+    await tester.tap(find.text('Stay'));
+    await tester.pump();
+    expect(find.text('Leave Monolith?'), findsNothing);
+    expect(find.text('Paused'), findsOneWidget);
+    expect(core.paused, isTrue);
   });
 
   testWidgets('game page reports asset loading failures and retries', (

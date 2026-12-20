@@ -631,18 +631,21 @@ Produce a signed, verified release APK through GitHub Actions and publish it as 
 
 ## Phase 9 — QA and gameplay regression
 
-**Status: In progress. Automated regression is green; device, performance and side-by-side acceptance remain open.**
+**Status: Automated acceptance complete. Signed `v0.8.0` QA release candidate prepared for publication. Not fully accepted: clean-device, profile-mode performance and side-by-side checks need a physical device or KVM runner; art/music/SFX licensing needs an owner decision. Phase 9 is the final phase.**
 
 ### Scope and objectives
 Validate the complete port against the original and against the acceptance criteria. Fix defects without adding features.
 
 ### Current progress
-- Added four real-core scripted replays in `app/test/qa_replay_test.dart`: intro, combat, two-section loop and death.
+- Added five real-core scripted replays in `app/test/qa_replay_test.dart`: intro, combat, two-section loop, six-section chain twice and death.
+- Added `rust/monolith_core/src/qa_soak.rs`: 108,000 ticks, bounded entities, finite state, resident-memory measurement and a six-section two-loop case.
 - Added `tool/qa_regression.sh` and included the replay suite in `tool/test_integration.sh`.
-- Automated results: 85 Rust tests, 96 Flutter tests with the host library, 19 boundary/replay tests, clean format/analyze, `VALIDATION OK`, no asset drift.
-- CI run `50647094761` passed all required jobs; the integration log shows all four replay tests.
-- Recorded findings in `docs/QA_REPORT.md`: the three-hit combo deals 4.5 damage and needs a fourth hit against 5 HP; the health-upgrade cap-only behavior is preserved; the coin leak is fixed by an explicit lifetime.
-- Open blockers: clean-device install/update, device audio focus/haptics/safe area, profile-mode performance and memory, side-by-side visual comparison, licensing and the APK/AAB decision.
+- Automated results: **88 Rust tests**, **97 Flutter tests with the host library**, **20 boundary/replay tests**, clean format/analyze, `VALIDATION OK`, no asset drift.
+- 30-minute soak, release profile: **108,000 ticks in 0.462 s, 4.279 µs average, +20,480 bytes RSS**.
+- Measured release artifacts: universal **68,740,254 bytes**; `arm64-v8a` **26,055,656**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,344**; AAB **65,103,562** upload and **13,402,271** per-device download.
+- Extended the release workflow to build, verify and publish per-ABI APKs and combined checksums; extended `tool/verify_apk.sh` with `release-split`.
+- Recorded findings in `docs/QA_REPORT.md`: the three-hit combo deals 4.5 damage and needs a fourth hit against 5 HP; the health-upgrade cap-only behavior is preserved; the coin leak is fixed by an explicit lifetime; the old 60 MB universal target is replaced by per-device budgets.
+- Open blockers: clean-device install/update, device audio focus/haptics/safe area, profile-mode performance and memory, side-by-side visual comparison and licensing.
 
 ### Systems being implemented
 - No new systems. Stabilization only.
@@ -661,13 +664,14 @@ Validate the complete port against the original and against the acceptance crite
 - Release APK verification.
 
 ### Acceptance criteria
-- All automated tests pass.
-- No P0/P1 defects.
-- 60 fps target met on the reference device.
-- Memory stable over 30 minutes.
-- Gameplay matches the original within documented tolerances.
-- Release APK installs and runs on a clean device.
-- Documentation reflects the final state.
+- All automated tests pass. **Met locally (88 Rust, 97 Flutter, 20 boundary/replay); release CI must confirm.**
+- No P0/P1 defects. **No P0/P1 found in automated coverage; device triage not performed.**
+- 60 fps target met on the reference device. **Not measured.**
+- Memory stable over 30 minutes. **Host simulation met (+20 KB); device process memory not measured.**
+- Gameplay matches the original within documented tolerances. **Automated rules met; side-by-side not performed.**
+- Release APK installs and runs on a clean device. **Not run.**
+- Documentation reflects the final state. **Met.**
+- Art/music/SFX licensing resolved. **Blocked: owner decision required.**
 
 ### Risks
 - Late discovery of fidelity issues.

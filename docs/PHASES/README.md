@@ -2,7 +2,7 @@
 
 ## Current starting point
 
-**Phase 9 is in progress. Phase 8 is complete and release-verified; signed `v0.7.0` is published. Phases 0 through 8 are recorded as completed implementation phases, with clean-device Android acceptance still pending.** Do not rerun or overwrite completed work unless a later phase discovers a concrete regression or missing prerequisite.
+**Phase 9 automated acceptance is complete and the signed `v0.8.0` QA release candidate is prepared for publication. Phase 9 is not fully accepted: clean-device, performance and side-by-side checks need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phases 0 through 8 are recorded as completed implementation phases. Phase 9 is the final phase; do not create Phase 10.** Do not rerun or overwrite completed work unless a later phase discovers a concrete regression or missing prerequisite.
 
 Read this file and the current phase prompt before starting work.
 
@@ -12,7 +12,7 @@ Read this file and the current phase prompt before starting work.
 2. Phase 6 — Android UX and platform — complete and CI-verified
 3. Phase 7 — Settings, accessibility, and persistence — complete and published as `v0.6.0`
 4. Phase 8 — Release engineering — complete and published as `v0.7.0`
-5. Phase 9 — QA and gameplay regression — in progress; automated replay green
+5. Phase 9 — QA and gameplay regression — automated acceptance complete; `v0.8.0` release candidate prepared; device and licensing acceptance blocked
 
 Historical prompt records for Phases 0–3 are retained in this directory for traceability only.
 
@@ -61,4 +61,4 @@ When blocked:
 
 ## Starting instruction
 
-Phase 9 is in progress: read `docs/QA_REPORT.md`, HANDOFF.md and PROGRESS.md. Automated replay is green. Run the clean-device install/update acceptance test, profile-mode performance and side-by-side comparison before marking Phase 9 complete.
+Phase 9 automated work is complete: `docs/QA_REPORT.md` records 88 Rust tests, 97 Flutter tests, 20 boundary/replay tests, the 30-minute soak, the APK/AAB measurements and the release pipeline change. The remaining work is hardware and licensing acceptance: clean-device install/update, profile-mode performance, side-by-side comparison and the art/music/SFX rights decision. Do not mark Phase 9 fully accepted until those are recorded.

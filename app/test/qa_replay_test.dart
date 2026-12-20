@@ -196,6 +196,49 @@ void main() {
     expect(replay.last.tick, BigInt.from(10));
   });
 
+  test('section replay: six-section chain traversed twice', () {
+    final core = GameCore(seed: BigInt.from(25));
+    addTearDown(core.dispose);
+    const color = SectionColor(r: 0.31, g: 0.65, b: 0.58, a: 1);
+    final data = SectionsDefinition(
+      sections: [
+        for (var i = 0; i < 6; i++) _section('qa_$i', 0, (i + 1) % 6, color),
+      ],
+      enemyTemplate: const EnemyDefinition(
+        kind: 'mumford',
+        x: 0,
+        y: 0,
+        maxHealth: 5,
+        bodyOffsetX: 5,
+        bodyOffsetY: 10,
+        bodyRadius: 3,
+        hurtOffsetX: 5,
+        hurtOffsetY: 3,
+        hurtRadius: 7,
+      ),
+    );
+
+    core.loadSections(data: data, startIndex: 0);
+    final replay = _Replay(core);
+    final indices = <int>[];
+    for (var i = 0; i < 12; i++) {
+      final snapshot = replay.tick(input(), frames: 1);
+      indices.add(snapshot.section.index);
+      expect(snapshot.enemies, isEmpty);
+      expect(snapshot.coins, isEmpty);
+      expect(snapshot.spears, isEmpty);
+      expect(snapshot.telegraphs, isEmpty);
+      expect(snapshot.slashes, isEmpty);
+      _expectFinite(snapshot);
+    }
+
+    expect(indices, [1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 0]);
+    expect(
+      replay.kinds.where((kind) => kind == GameEventKind.sectionEntered).length,
+      greaterThanOrEqualTo(12),
+    );
+  });
+
   test('death replay: game over is emitted once', () {
     final core = GameCore(seed: BigInt.from(24));
     addTearDown(core.dispose);

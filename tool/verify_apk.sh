@@ -4,13 +4,24 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODE="${1:-debug}"
 APK="${2:-$ROOT/app/build/app/outputs/flutter-apk/app-$MODE.apk}"
+SPLIT_ABI="${3:-${APK_ABI:-}}"
 
 if [ ! -f "$APK" ]; then
   echo "error: APK not found at $APK" >&2
   exit 1
 fi
 
-for abi in arm64-v8a armeabi-v7a x86_64; do
+if [ "$MODE" = "release-split" ]; then
+  if [ -z "$SPLIT_ABI" ]; then
+    echo "error: release-split mode needs an ABI as the third argument or APK_ABI" >&2
+    exit 1
+  fi
+  ABIS="$SPLIT_ABI"
+else
+  ABIS="arm64-v8a armeabi-v7a x86_64"
+fi
+
+for abi in $ABIS; do
   if ! unzip -l "$APK" | grep -F "lib/$abi/libmonolith_core.so" >/dev/null; then
     echo "error: APK is missing lib/$abi/libmonolith_core.so" >&2
     exit 1
@@ -21,8 +32,8 @@ for abi in arm64-v8a armeabi-v7a x86_64; do
   fi
 done
 
-if [ "$MODE" = "release" ]; then
-  for abi in arm64-v8a armeabi-v7a x86_64; do
+if [ "$MODE" = "release" ] || [ "$MODE" = "release-split" ]; then
+  for abi in $ABIS; do
     if ! unzip -l "$APK" | grep -F "lib/$abi/libapp.so" >/dev/null; then
       echo "error: release APK is missing lib/$abi/libapp.so" >&2
       exit 1
@@ -61,8 +72,23 @@ if ! grep -Fq "versionName='$VERSION'" <<<"$BADGING"; then
 fi
 
 if [ -n "${VERSION_CODE:-}" ]; then
-  if ! grep -Fq "versionCode='$VERSION_CODE'" <<<"$BADGING"; then
-    echo "error: APK versionCode does not match the release versionCode ($VERSION_CODE)" >&2
+  EXPECTED_CODE="$VERSION_CODE"
+  if [ "$MODE" = "release-split" ]; then
+    # Flutter offsets each ABI split's versionCode so the Play Store can
+    # deliver the right split. These offsets are fixed by the Flutter tool.
+    case "$SPLIT_ABI" in
+      armeabi-v7a) ABI_OFFSET=1000 ;;
+      arm64-v8a) ABI_OFFSET=2000 ;;
+      x86_64) ABI_OFFSET=4000 ;;
+      *)
+        echo "error: unsupported split ABI $SPLIT_ABI" >&2
+        exit 1
+        ;;
+    esac
+    EXPECTED_CODE=$((VERSION_CODE + ABI_OFFSET))
+  fi
+  if ! grep -Fq "versionCode='$EXPECTED_CODE'" <<<"$BADGING"; then
+    echo "error: APK versionCode does not match the expected $EXPECTED_CODE" >&2
     exit 1
   fi
 fi
@@ -72,6 +98,10 @@ echo "  package: com.seniortoasty.monolith"
 echo "  label:   Monolith"
 echo "  version: $VERSION"
 if [ -n "${VERSION_CODE:-}" ]; then
-  echo "  code:    $VERSION_CODE"
+  echo "  code:    ${EXPECTED_CODE:-$VERSION_CODE}"
 fi
+if [ "$MODE" = "release-split" ]; then
+  echo "  abi:     $SPLIT_ABI"
+fi
+echo "  size:    $(stat -c '%s' "$APK" 2>/dev/null || stat -f '%z' "$APK") bytes"
 sha256sum "$APK"

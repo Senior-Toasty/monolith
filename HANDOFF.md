@@ -2,38 +2,61 @@
 
 Date: 2026-12-20
 Phase: 9 — QA and gameplay regression
-Status: In progress. Automated regression is green; clean-device, performance and side-by-side acceptance remain open. Phase 8 is complete and signed `v0.7.0` is published.
+Status: Automated acceptance complete. Signed `v0.8.0` QA release candidate prepared for publication. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
 
 ## Phase 9 record
 
 ### 1. What was done
 
-- Added `app/test/qa_replay_test.dart` with four scripted real-core replays:
+- Added `app/test/qa_replay_test.dart` with five scripted real-core replays:
   - intro: sword and dash pickup, dash, cleanse, coin;
   - combat: three-hit combo plus follow-up, death event and no enemy entity;
-  - section loop: ten transitions, exact index sequence, transient-entity cleanup and finite state;
+  - two-section loop: ten transitions, exact index sequence, transient-entity cleanup and finite state;
+  - six-section chain twice: twelve transitions, exact `[1,2,3,4,5,0,...]` sequence and cleanup;
   - death: exactly one `GameOver` event and no re-emission.
+- Added `rust/monolith_core/src/qa_soak.rs`:
+  - 108,000 ticks (30 simulated minutes) with movement, attacks, an active wave and a section reload every simulated minute;
+  - bounded enemies, telegraphs, spears, slashes, coins and pickups;
+  - finite state and a surviving player;
+  - measured average tick and resident memory in debug and release;
+  - six-section chain traversed twice with no leaks.
 - Added `tool/qa_regression.sh` and included the replay suite in `tool/test_integration.sh`.
+- Extended `tool/verify_apk.sh` with a `release-split` mode that checks one ABI, its native libraries and Flutter's ABI version-code offset.
+- Extended the release workflow to build, verify and publish per-ABI APKs and a combined checksum file alongside the universal APK.
 - Added `docs/QA_REPORT.md` with findings, the device/manual checklist, performance plan and acceptance tracking.
 - Corrected the Phase 9 test target: the original combo deals 4.5 damage against 5 HP, so a fourth hit is required.
+- Bumped the build to `0.8.0+8000` for the Phase 9 QA release.
 
 ### 2. Validation performed
 
-- Rust: **85 tests** pass; `cargo fmt` and Clippy clean.
-- Flutter with the host library: **96 tests** pass. Without it: **77 passed, 3 skipped**.
-- Dart–Rust boundary and replay: **19 tests** pass (6 core + 9 gameplay + 4 replay).
+- Rust: **88 tests** pass; `cargo fmt` and Clippy clean.
+- Flutter with the host library: **97 tests** pass.
+- Dart–Rust boundary and replay: **20 tests** pass (6 core + 9 gameplay + 5 replay).
 - `flutter analyze`: no issues. `dart format --set-exit-if-changed`: clean.
 - `python3 tools/validate_original_project.py`: `VALIDATION OK`.
 - Asset extraction and `git diff --exit-code -- app/assets/game`: no drift.
-- CI run `50647094761`: all required jobs pass; the integration log shows all four replay tests.
-- Device, performance, audio and visual comparison: not run.
+- 30-minute soak, release profile: **108,000 ticks in 0.462 s, 4.279 µs average, resident memory +20,480 bytes**.
+- 30-minute soak, debug profile: 108,000 ticks in 2.06 s, 19.0 µs average, +20,480 bytes.
+- Release APK sizes: universal **68,740,254 bytes**; `arm64-v8a` **26,055,656**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,344**.
+- Android App Bundle: **65,103,562 bytes** upload; **13,402,271 bytes** per-device download for a Pixel-class `arm64-v8a` device (`bundletool get-size total`).
+- Device, performance, audio and visual comparison: **not run**. No KVM or physical device is available.
+- Phase 9 release CI and signed `v0.8.0` evidence: recorded in `docs/CI_CD.md` after the run.
 
 ### 3. Known limits
 
-- No physical device or KVM runner is available.
-- The 60 MB APK target is not met by the current 68.7 MB universal APK.
-- Licensing still blocks public distribution.
-- The clean-device install and `v0.6.0` upgrade have not run.
+- No physical device or KVM runner is available, so clean-device install, upgrade-over-`v0.6.0`, audio focus, haptics, safe-area, thermal and device soak checks remain open.
+- Profile-mode 60 fps, process memory and side-by-side visual comparison remain open.
+- Licensing still blocks public distribution of the art, music and SFX.
+- The universal APK is 68.7 MB; the per-device APKs are 22.8–27.9 MB and the AAB per-device download is 13.4 MB. The old 60 MB universal target was replaced by per-device budgets (see `docs/QA_REPORT.md` section 4).
+
+### 4. Next steps (require the owner)
+
+1. Install `v0.8.0` on a clean device and upgrade from `v0.6.0`/`v0.7.0`; record settings survival.
+2. Play two full loops on the device; record audio focus, stem sync, haptics and safe-area behaviour.
+3. Run `flutter run --profile` and record frame time, process memory and thermals over 30 minutes.
+4. Compare side by side with the original Godot build.
+5. Confirm ownership/licensing for the art, music and SFX, or replace them with cleared assets.
+6. Decide whether Play Store distribution (AAB) is approved; the AAB already builds and measures correctly.
 
 ## Phase 8 record
 

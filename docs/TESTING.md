@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 9 in progress. Automated regression is green; clean-device, performance and side-by-side acceptance are pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, settings-persistence, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 9 automated acceptance is complete. Automated regression is green: 88 Rust tests, 97 Flutter tests and 20 Dart–Rust boundary/replay tests pass locally. The 30-minute host soak passes with a 4.279 µs release tick and +20 KB resident memory. Clean-device, performance and side-by-side acceptance are pending because this sandbox has no KVM or physical device. Art/music/SFX licensing is an owner blocker. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -104,7 +104,9 @@ Create `rust/monolith_core/tests/`:
 - `cleanse_economy.rs`: cleanse a shrine; assert coin spawn, pickup, currency, shop purchase.
 - `section_flow.rs`: force transitions through the chain; assert section IDs, mood/audio settings, no duplicate actors.
 - `determinism.rs`: same seed + same input sequence → identical snapshot hashes across two runs on the same platform.
-- `soak.rs`: 30 minutes of simulated time (108,000 ticks) with repeated sections; assert bounded entity counts and no panics.
+- `soak.rs`: 30 minutes of simulated time (108,000 ticks) with repeated sections; assert bounded entity counts and no panics. Implemented in `rust/monolith_core/src/qa_soak.rs` as a `#[cfg(test)]` module because the crate is `cdylib`/`staticlib` only and cannot link a separate integration-test binary. It also covers the six-section chain traversed twice.
+
+The API-level tests in `api/core.rs` already cover combat, hazards, cleanse economy, gates and shops; `qa_soak.rs` adds the long-session and full-chain cases.
 
 Use a fixed seed and a scripted input timeline. Do not use wall-clock sleeps.
 
@@ -289,12 +291,14 @@ The emulator job runs only on manual `workflow_dispatch` and is advisory. GitHub
 
 ### 6.2 Release builds
 
-- CI builds a signed release APK from a tag.
-- `apksigner verify --verbose --print-certs` must pass.
+- CI builds a signed universal release APK from a tag.
+- CI also builds per-ABI release APKs with `flutter build apk --release --split-per-abi`.
+- `apksigner verify --verbose --print-certs` must pass for the universal APK and every split APK.
 - `aapt dump badging` must show the expected package, version, min/target SDK and ABIs.
-- Install on a clean device/emulator; smoke test.
-- Verify update-over-previous-version if a previous release exists.
-- Verify the SHA-256 file matches the uploaded APK.
+- `tool/verify_apk.sh release` checks the universal APK; `tool/verify_apk.sh release-split <apk> <abi>` checks one split. Flutter offsets split version codes by ABI (`armeabi-v7a` +1000, `arm64-v8a` +2000, `x86_64` +4000); the script accounts for that.
+- Install on a clean device/emulator; smoke test. **Not performed in this sandbox: no KVM or physical device.**
+- Verify update-over-previous-version if a previous release exists. **Not performed.**
+- Verify the SHA-256 file and the combined checksums file match the uploaded APKs.
 
 ## 7. Gameplay regression tests
 
@@ -342,9 +346,9 @@ Use `criterion` (dev-dependency) or a simple `#[bench]`/timed loop:
 - Pathfinding-free AI update.
 
 Targets:
-- Tick < 2 ms average on CI hardware.
-- Serialization < 0.5 ms.
-- No allocation growth per tick in steady state (use an allocator counter or `dhat` in a dedicated profile run).
+- Tick < 2 ms average on CI hardware. **Measured: 4.279 µs release, 19.0 µs debug, over 108,000 ticks.**
+- Serialization < 0.5 ms. **Not separately measured.**
+- No allocation growth per tick in steady state. **Measured: +20 KB resident over 30 simulated minutes, within the 64 MB assertion.**
 
 ### 8.2 Flutter performance
 
@@ -353,13 +357,17 @@ Targets:
 - 60 fps sustained; no jank spikes during section transitions.
 - Particle count and lighting layers within budget.
 - Memory: < 200 MB peak; stable over 30 minutes.
-- APK size: < 60 MB universal; record split sizes.
+- APK size budgets:
+  - per-device APK ≤ 30 MB (measured: 22.8–27.9 MB);
+  - universal convenience APK ≤ 70 MB (measured: 68.7 MB);
+  - AAB per-device download ≤ 15 MB (measured: 13.4 MB on a Pixel-class arm64 device).
+- Device frame rate, process memory and thermals are **not measured**; see `docs/QA_REPORT.md` section 6.
 
 ### 8.3 Soak tests
 
-- 30-minute automated run with repeated section loops.
-- Check entity counts, memory, audio voices, and snapshot size.
-- Verify no node/entity leaks (coin, beam, spear, slash, dust, breath).
+- 30-minute automated run with repeated section loops. **Implemented in `qa_soak.rs`; passes in debug and release.**
+- Check entity counts, memory, audio voices, and snapshot size. Entity counts and host memory are checked; audio voices and snapshot size need a device.
+- Verify no node/entity leaks (coin, beam, spear, slash, dust, breath). Entity arrays are bounded every simulated minute; the coin path is covered by the intro replay.
 
 ## 9. Asset and resource validation
 

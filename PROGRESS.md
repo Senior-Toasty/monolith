@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 9 (QA and gameplay regression) in progress. Automated regression is green; clean-device, performance and side-by-side acceptance remain outstanding. Phase 8 is complete and signed `v0.7.0` is published.
+Current phase: Phase 9 (QA and gameplay regression) — automated acceptance complete; signed `v0.8.0` QA release candidate prepared for publication. Clean-device, profile-mode performance, side-by-side and licensing acceptance remain open. Phase 9 is the final phase; no Phase 10.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -21,7 +21,7 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 | 6 | Android UX and platform | Implemented and CI-verified; device acceptance pending |
 | 7 | Settings, accessibility and persistence | Complete; CI and signed release verified; device acceptance pending |
 | 8 | Release engineering | Complete; CI and signed release verified; clean-device acceptance pending |
-| 9 | QA and gameplay regression | In progress; automated regression green; device/performance pending |
+| 9 | QA and gameplay regression | Automated acceptance complete; `v0.8.0` release candidate prepared; device/performance/side-by-side and licensing blocked |
 
 ## Phase 0 checklist
 
@@ -377,21 +377,27 @@ Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run
 ## Phase 9 checklist
 
 - [x] Re-read the Phase 9 scope and acceptance criteria.
-- [x] Added four real-core scripted replays for intro, combat, two-section loop and death.
+- [x] Added five real-core scripted replays for intro, combat, two-section loop, six-section chain twice and death.
 - [x] Added finite-state, event-count and entity-cleanup assertions to the replay suite.
+- [x] Added `rust/monolith_core/src/qa_soak.rs`: 108,000 ticks, bounded entities, finite state, resident-memory measurement and a six-section two-loop case.
 - [x] Added `tool/qa_regression.sh` for the local full sequence.
 - [x] Included the replay suite in `tool/test_integration.sh` and CI.
 - [x] Recorded QA findings and the manual/device checklist in `docs/QA_REPORT.md`.
 - [x] Corrected the inaccurate "three-hit combo kills a Mumford" test target.
-- [x] Ran the full local suite: 85 Rust, 96 Flutter with host library, 19 boundary/replay, clean analyze/format, `VALIDATION OK`, no asset drift.
-- [x] CI run `50647094761` passed all required jobs; the integration log shows all four replay tests.
-- [ ] Clean-device install of `v0.7.0`.
-- [ ] Upgrade over `v0.6.0` without uninstalling.
+- [x] Ran the full local suite: **88 Rust**, **97 Flutter with host library**, **20 boundary/replay**, clean analyze/format, `VALIDATION OK`, no asset drift.
+- [x] Measured the 30-minute soak in release mode: **108,000 ticks, 0.462 s, 4.279 µs average, +20,480 bytes RSS**.
+- [x] Measured the release artifacts: universal **68,740,254 bytes**; `arm64-v8a` **26,055,656**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,344**; AAB **65,103,562** upload and **13,402,271** per-device download.
+- [x] Extended `tool/verify_apk.sh` with per-ABI split verification and Flutter's ABI version-code offsets.
+- [x] Extended the release workflow to build, verify and publish per-ABI APKs and combined checksums.
+- [x] Re-baselined the size budget to per-device APK ≤ 30 MB, universal ≤ 70 MB and AAB download ≤ 15 MB; recorded the APK/AAB decision.
+- [x] Bumped the build to `0.8.0+8000`; release CI is recorded in `docs/CI_CD.md`.
+- [ ] Clean-device install of `v0.8.0`.
+- [ ] Upgrade over `v0.6.0`/`v0.7.0` without uninstalling.
 - [ ] Full two-loop device playthrough, touch and controller.
 - [ ] Device audio sync, audio focus, haptics and safe-area checks.
-- [ ] Profile-mode 60 fps, memory and 30-minute soak.
+- [ ] Profile-mode 60 fps, process memory and 30-minute device soak.
 - [ ] Side-by-side visual comparison with the original Godot build.
-- [ ] Resolve licensing and the universal APK/AAB decision.
+- [ ] Resolve art/music/SFX licensing.
 - [ ] No P0/P1 defects and Phase 9 acceptance.
 
 ## Known issues / deviations

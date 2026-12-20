@@ -1,10 +1,10 @@
 # Monolith — CI/CD
 
-Status: Phase 9 in progress. Automated replay is green; clean-device acceptance pending. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`.
+Status: Phase 9 automated acceptance is complete; clean-device and licensing acceptance remain blocked. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`. The Phase 9 release run and `v0.8.0` assets are recorded below after publication.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
-- `.github/workflows/release.yml` — signed release APK, signature verification, checksum and GitHub Release.
+- `.github/workflows/release.yml` — signed universal and per-ABI release APKs, signature verification, checksums and GitHub Release.
 
 The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Phase 2 and Phase 3 add asset validation, combat and enemy/hazard boundary tests. Phase 4 adds section/gate/shop asset validation, section/wave/shop Rust tests, Flutter section/shop tests and real boundary coverage for a section transition and a shop purchase. Phase 5 adds audio/presentation asset validation, audio/presentation Dart tests and a host clang install for `flutter_soloud`. Phase 6 adds the Kotlin `MainActivity` platform channel, compiled by the existing Android debug job; no new permissions, dependencies or secrets are required. Phase 6 CI run `50624372003` passed every required job on commit `5da134a`. Phase 7 adds settings persistence and accessibility tests; the same jobs cover them. Release run `50637540717` published `v0.6.0` with a verified signature and checksum. The manual emulator job is skipped on push and is advisory.
 
@@ -165,17 +165,23 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 17. Validate the keystore with `keytool` and read the certificate SHA-256 fingerprint. Do not print secrets.
 18. Write `app/android/key.properties` with the store path, passwords, alias and `storeType=PKCS12`, then `chmod 600`.
 19. `flutter build apk --release --build-name="$VERSION" --build-number="$VERSION_CODE"`.
-20. Verify:
+20. Verify the universal APK:
     - `bash tool/verify_apk.sh release` checks package, label, version name/code, `libmonolith_core.so` and `libflutter.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, and `libapp.so` for every packaged ABI.
     - `apksigner verify --verbose --print-certs app-release.apk`.
     - Compare the APK signer certificate SHA-256 with the keystore certificate. A debug-signed or wrong-key APK fails.
     - Stage `Monolith-<tag>-release.apk`, write the `.sha256`, then run `sha256sum -c` on the staged file.
-21. Upload the APK and checksum as `monolith-release-<tag>` (30-day retention).
-22. Publish a GitHub Release with `softprops/action-gh-release@v2`. The body contains version, code, tag, commit, build time, signing certificate fingerprint, APK SHA-256 and changes since the previous release. A prerelease flag is honoured.
-23. Cleanup in an `if: always()` step: delete the keystore, CSR and `key.properties`.
+21. `flutter build apk --release --split-per-abi --build-name="$VERSION" --build-number="$VERSION_CODE"`.
+22. Verify each split APK:
+    - `bash tool/verify_apk.sh release-split <apk> <abi>` checks the package, label, version name, the Flutter ABI version-code offset (`armeabi-v7a` +1000, `arm64-v8a` +2000, `x86_64` +4000), the required native libraries and the release version.
+    - `apksigner verify --verbose --print-certs <apk>` and compare the signer certificate SHA-256 with the keystore certificate.
+    - Stage `Monolith-<tag>-arm64-v8a.apk`, `Monolith-<tag>-armeabi-v7a.apk` and `Monolith-<tag>-x86_64.apk`.
+    - Write `Monolith-<tag>-checksums.sha256` covering all four APKs and run `sha256sum -c`.
+23. Upload the APKs and checksums as `monolith-release-<tag>` (30-day retention).
+24. Publish a GitHub Release with `softprops/action-gh-release@v2`. The body contains version, code, tag, commit, build time, signing certificate fingerprint, universal APK SHA-256 and changes since the previous release. A prerelease flag is honoured.
+25. Cleanup in an `if: always()` step: delete the keystore, CSR and `key.properties`.
 
 ### Versioning
-- `app/pubspec.yaml` currently declares `version: 0.7.0+7000` for Phase 8.
+- `app/pubspec.yaml` currently declares `version: 0.8.0+8000` for Phase 9.
 - The release tag must be `vMAJOR.MINOR.PATCH` and its version name must match `app/pubspec.yaml` exactly. For example, tag `v0.2.0` requires pubspec `0.2.0`.
 - Release `versionCode` is derived deterministically from the tag:
   `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`.
@@ -183,6 +189,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
   - `v0.1.1` → `1001`
   - `v0.6.0` → `6000`
   - `v0.7.0` → `7000`
+  - `v0.8.0` → `8000`
 - This is monotonic for stable semantic versions and avoids duplicate codes. Each component is range-checked (`MAJOR ≤ 2100`, `MINOR ≤ 999`, `PATCH ≤ 999`).
 - The workflow passes `--build-name` and `--build-number` to Flutter, so the APK metadata matches the tag even though the debug build keeps the pubspec build number.
 - Do not reuse or move a published tag. Bump at least the patch version for every release. Pre-release tags such as `v0.1.0-rc1` are rejected by the current stable-release workflow.

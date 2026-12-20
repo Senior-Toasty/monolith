@@ -371,6 +371,63 @@ jobs:
             sha256sum -c "$ASSET.sha256"
           )
 
+      - name: Build per-ABI release APKs
+        working-directory: app
+        run: |
+          set -eu
+          flutter build apk --release --split-per-abi \
+            --build-name="$VERSION" --build-number="$VERSION_CODE"
+          ls -l build/app/outputs/flutter-apk/
+
+      - name: Verify per-ABI APK contents
+        env:
+          VERSION_CODE: ${{ env.VERSION_CODE }}
+        run: |
+          set -eu
+          OUT="app/build/app/outputs/flutter-apk"
+          for pair in "arm64-v8a:app-arm64-v8a-release.apk" \
+                      "armeabi-v7a:app-armeabi-v7a-release.apk" \
+                      "x86_64:app-x86_64-release.apk"; do
+            ABI="${pair%%:*}"
+            FILE="${pair#*:}"
+            bash tool/verify_apk.sh release-split "$OUT/$FILE" "$ABI"
+          done
+
+      - name: Verify per-ABI APK signatures
+        run: |
+          set -eu
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -n "$APKSIGNER"
+          OUT="app/build/app/outputs/flutter-apk"
+          for FILE in app-arm64-v8a-release.apk app-armeabi-v7a-release.apk app-x86_64-release.apk; do
+            "$APKSIGNER" verify --verbose --print-certs "$OUT/$FILE" > "$RUNNER_TEMP/$FILE.apksigner.txt" 2>&1
+            grep -Eq 'Verified using (v1|v2|v3) scheme.*: true' "$RUNNER_TEMP/$FILE.apksigner.txt"
+            CERT_SHA256="$(grep -i 'certificate SHA-256 digest' "$RUNNER_TEMP/$FILE.apksigner.txt" | head -1 | sed 's/.*digest:[[:space:]]*//' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            if [ "$CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+              echo "::error::$FILE is not signed with the configured release certificate."
+              exit 1
+            fi
+            echo "$FILE signature verified."
+          done
+
+      - name: Stage per-ABI release assets and combined checksums
+        run: |
+          set -eu
+          OUT="app/build/app/outputs/flutter-apk"
+          cp "$OUT/app-arm64-v8a-release.apk" "release/Monolith-${RELEASE_TAG}-arm64-v8a.apk"
+          cp "$OUT/app-armeabi-v7a-release.apk" "release/Monolith-${RELEASE_TAG}-armeabi-v7a.apk"
+          cp "$OUT/app-x86_64-release.apk" "release/Monolith-${RELEASE_TAG}-x86_64.apk"
+          (
+            cd release
+            sha256sum "Monolith-${RELEASE_TAG}-release.apk" \
+                      "Monolith-${RELEASE_TAG}-arm64-v8a.apk" \
+                      "Monolith-${RELEASE_TAG}-armeabi-v7a.apk" \
+                      "Monolith-${RELEASE_TAG}-x86_64.apk" \
+              > "Monolith-${RELEASE_TAG}-checksums.sha256"
+            sha256sum -c "Monolith-${RELEASE_TAG}-checksums.sha256"
+            ls -l
+          )
+
       - name: Write release notes
         env:
           PRERELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}
@@ -397,10 +454,16 @@ jobs:
 
           ### Assets
 
-          - \`${ASSET_NAME}\`
+          - \`${ASSET_NAME}\` — universal APK, every packaged ABI, for sideloading.
           - \`${ASSET_NAME}.sha256\`
+          - \`Monolith-${RELEASE_TAG}-arm64-v8a.apk\` — per-device APK for modern phones and tablets.
+          - \`Monolith-${RELEASE_TAG}-armeabi-v7a.apk\` — per-device APK for 32-bit ARM devices.
+          - \`Monolith-${RELEASE_TAG}-x86_64.apk\` — per-device APK for x86_64 emulators and Chromebooks.
+          - \`Monolith-${RELEASE_TAG}-checksums.sha256\` — SHA-256 for every APK in this release.
 
-          This APK was compiled from the tagged source revision, signed with the repository release keystore, and verified with \`apksigner\` before publication. Debug APKs remain separate CI artifacts and are not release assets.
+          The universal APK is the convenience sideload artifact. The per-ABI APKs are the recommended download: each contains one ABI and is roughly one third of the universal size. No game content is removed from any artifact.
+
+          Every APK was compiled from the tagged source revision, signed with the repository release keystore, and verified with \`apksigner\` before publication. Debug APKs remain separate CI artifacts and are not release assets.
           EOF
           if [ "$PRERELEASE" = "true" ]; then
             printf '\nThis GitHub Release is marked as a prerelease/testing build. It is intended for external gameplay testing, not as a production release.\n' >> release-notes.md
@@ -414,6 +477,10 @@ jobs:
           path: |
             release/Monolith-${{ env.RELEASE_TAG }}-release.apk
             release/Monolith-${{ env.RELEASE_TAG }}-release.apk.sha256
+            release/Monolith-${{ env.RELEASE_TAG }}-arm64-v8a.apk
+            release/Monolith-${{ env.RELEASE_TAG }}-armeabi-v7a.apk
+            release/Monolith-${{ env.RELEASE_TAG }}-x86_64.apk
+            release/Monolith-${{ env.RELEASE_TAG }}-checksums.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -426,6 +493,10 @@ jobs:
           files: |
             release/Monolith-${{ env.RELEASE_TAG }}-release.apk
             release/Monolith-${{ env.RELEASE_TAG }}-release.apk.sha256
+            release/Monolith-${{ env.RELEASE_TAG }}-arm64-v8a.apk
+            release/Monolith-${{ env.RELEASE_TAG }}-armeabi-v7a.apk
+            release/Monolith-${{ env.RELEASE_TAG }}-x86_64.apk
+            release/Monolith-${{ env.RELEASE_TAG }}-checksums.sha256
           fail_on_unmatched_files: true
           draft: false
           prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}

@@ -151,7 +151,7 @@ Full matrix: `docs/TESTING.md`.
 - Haptics only on the original feedback moments (dash, hit, hurt) and never as a substitute for visual feedback.
 - No unnecessary permissions.
 - Keep min/target SDK, NDK, Java, Flutter and Rust versions pinned. The Phase 1A pins are in `app/android/build.gradle.kts`, `.flutter-version`, `rust-toolchain.toml` and the CI workflows.
-- Build a universal release APK initially; split ABIs only if size requires it. Debug builds are universal for easy device/emulator installation.
+- Build a universal release APK for convenience and per-ABI release APKs for the recommended download. Debug builds are universal for easy device/emulator installation. Do not drop an ABI that a supported device needs.
 - Test on low-end, mid-range and high-end devices, and at least one notched/aspect-ratio variant.
 
 ## 12. CI/CD rules
@@ -167,7 +167,7 @@ Full matrix: `docs/TESTING.md`.
 - Verify APK ABIs, package, label and version before upload.
 - Run the Android native-core integration test on pushes or a physical device.
 - Release only from tags that match the app version.
-- Verify the release APK signature and published SHA-256 checksum before calling a phase complete.
+- Verify the release APK signature and published SHA-256 checksum before calling a phase complete. When per-ABI APKs are published, verify each one and the combined checksums file.
 - Publish release assets through GitHub Releases and record the workflow run URL, release URL, checksum and commit in the phase documentation.
 - Never commit signing material.
 - Keep workflows maintainable: conditional jobs, caches, concurrency, timeouts.

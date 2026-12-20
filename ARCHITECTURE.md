@@ -798,7 +798,7 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-013 | Use the official `material_ui` package on Flutter 3.50 | `package:flutter/material.dart` | The Flutter 3.50 toolchain deprecates the old Material import; `material_ui` is the current official package | Accepted |
 | ADR-014 | Use `shared_preferences` for settings only | File storage; database | Small, standard, sufficient for presentation preferences; no run save | Accepted |
 | ADR-015 | Use synchronous FRB calls for `core_info`, `echo`, `self_test` and `GameCore::advance` | Async for everything | These calls are short; sync avoids event-loop latency and keeps the fixed-step probe simple | Accepted |
-| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.7.0+7000` for Phase 8 | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
+| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.8.0+8000` for Phase 9 | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
 | ADR-017 | Verify APK ABIs, package, label and version in CI | Trust the build | Catches missing Rust libraries, wrong labels and version drift before upload | Accepted |
 | ADR-018 | Run the Android emulator integration test on pushes and manual runs, not pull requests | Run on every PR | Keeps PR feedback fast while still proving native loading on `main` | Accepted |
 | ADR-019 | Keep gameplay out of the Phase 1A UI | Fake gameplay screen | No placeholders; the foundation must be honest about what exists | Accepted |
@@ -815,7 +815,9 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-030 | Master volume multiplies music and SFX gains | Add a new audio bus; omit master | The original has no master bus, but Android users expect one; multiplying existing gains is simple, reversible and does not change the audio mix | Accepted |
 | ADR-031 | High contrast changes the Material colour scheme; control opacity changes rendered touch controls | Add an overlay filter; add decorative toggles | Both settings have a direct, testable effect without replacing the original art or creating a second theme system | Accepted |
 | ADR-032 | Release CI revalidates the candidate and enforces monotonic versions and `main` ancestry | Trust the ordinary CI run; publish any tag | A tag can point at unvalidated code; release preflight, version and branch gates prevent accidental downgrade, branch releases and unverified publication | Accepted |
-| ADR-033 | Publish a universal APK, not an AAB | Add Play Store packaging | No store distribution is approved; a universal APK is installable for testing and preserves all ABIs | Accepted; revisit if Play distribution is approved |
+| ADR-033 | Publish a universal APK plus per-ABI APKs, with combined checksums | Universal APK only; AAB only | Sideloading needs an installable file; per-ABI APKs cut the download from 68.7 MB to 22.8–27.9 MB without removing content; the universal APK stays for unknown devices | Accepted |
+| ADR-034 | Defer AAB publication until Play distribution and licensing are approved | Publish the AAB now | An AAB is not directly installable from GitHub Releases; it builds and measures at 13.4 MB per-device download, so it is ready when the store path is approved | Accepted; revisit with Play/licensing decision |
+| ADR-035 | Re-baseline APK size budgets to per-device 30 MB, universal 70 MB, AAB download 15 MB | Keep the 60 MB universal target | The universal APK carries three ABI copies of the engine; the old target measured the wrong artifact. Per-device size is what users download | Accepted |
 
 ## 16. Known risks and unresolved decisions
 
@@ -831,7 +833,7 @@ Risks:
 - FRB/NDK/Cargokit build complexity and CI time.
 - Release signing secrets and key ownership.
 - Android emulator integration is configured in CI but has not yet been observed locally; no KVM is available in the Phase 1A sandbox.
-- Release signing secrets and key ownership remain with the repository owner. Signed releases `v0.1.0`, `v0.2.0` and `v0.3.0` were published by CI; local builds without `key.properties` still fall back to debug signing and must never be distributed.
+- Release signing secrets and key ownership remain with the repository owner. Signed releases `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.6.0`, `v0.7.0` and `v0.8.0` were published by CI; local builds without `key.properties` still fall back to debug signing and must never be distributed.
 
 Unresolved decisions (see audit §12 for the full list):
 - Fix or preserve original bugs.
@@ -840,7 +842,7 @@ Unresolved decisions (see audit §12 for the full list):
 - Audio engine confirmation (SoLoud chosen; device validation pending).
 - Resolution/aspect adaptation.
 - Application icon (the current icon is the Flutter default).
-- Play Store vs sideload.
+- Play Store vs sideload. Sideload is the current release channel (universal + per-ABI APKs); the AAB is built and measured but not published. Play distribution remains an owner decision tied to licensing.
 - Restart/menu scope.
 
 ## 17. What Phase 1A, Phase 1B, Phase 2 and Phase 3 proved

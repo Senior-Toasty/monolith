@@ -114,6 +114,81 @@ class SettingsPage extends StatelessWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 16),
+                      SectionCard(
+                        title: 'Audio',
+                        subtitle:
+                            'Music and effects use the original soundtrack '
+                            'stems and sound effects.',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Mute all audio'),
+                              value: settings.audioMuted,
+                              onChanged: (value) {
+                                unawaited(controller.setAudioMuted(value));
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Music',
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                ),
+                                Text(
+                                  '${(settings.musicVolume * 100).round()}%',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                            Slider(
+                              value: settings.musicVolume,
+                              min: 0,
+                              max: 1,
+                              divisions: 20,
+                              label: '${(settings.musicVolume * 100).round()}%',
+                              onChanged: settings.audioMuted
+                                  ? null
+                                  : (value) {
+                                      unawaited(
+                                        controller.setMusicVolume(value),
+                                      );
+                                    },
+                            ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Effects',
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                ),
+                                Text(
+                                  '${(settings.sfxVolume * 100).round()}%',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                            Slider(
+                              value: settings.sfxVolume,
+                              min: 0,
+                              max: 1,
+                              divisions: 20,
+                              label: '${(settings.sfxVolume * 100).round()}%',
+                              onChanged: settings.audioMuted
+                                  ? null
+                                  : (value) {
+                                      unawaited(controller.setSfxVolume(value));
+                                    },
+                            ),
+                          ],
+                        ),
+                      ),
                       if (controller.persistenceError != null) ...[
                         const SizedBox(height: 16),
                         Card(

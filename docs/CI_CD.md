@@ -1,12 +1,12 @@
 # Monolith — CI/CD
 
-Status: Phase 4 implemented, CI-verified and published as `v0.3.0`. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`.
+Status: Phase 5 implemented locally; CI verification is pending. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. No Phase 5 release exists.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
 - `.github/workflows/release.yml` — signed release APK, signature verification, checksum and GitHub Release.
 
-The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Phase 2 and Phase 3 add asset validation, combat and enemy/hazard boundary tests. Phase 4 adds section/gate/shop asset validation, section/wave/shop Rust tests, Flutter section/shop tests and real boundary coverage for a section transition and a shop purchase. The manual emulator job is skipped on push and is advisory.
+The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Phase 2 and Phase 3 add asset validation, combat and enemy/hazard boundary tests. Phase 4 adds section/gate/shop asset validation, section/wave/shop Rust tests, Flutter section/shop tests and real boundary coverage for a section transition and a shop purchase. Phase 5 adds audio/presentation asset validation, audio/presentation Dart tests and a host clang install for `flutter_soloud`. The manual emulator job is skipped on push and is advisory.
 
 ## 1. CI workflow (`ci.yml`)
 
@@ -52,7 +52,8 @@ Runs on every push/PR.
    - Required documentation.
 6. Rerun `python3 tools/extract_game_assets.py` and fail on `git diff --exit-code -- app/assets/game` drift. Verify the Phase 2 combat manifests, the Phase 3 Mumford/beam/spear assets and the Phase 4 section/gate/shop assets.
 7. Validate `sections.json`: six-section order, non-empty tiles, seven audio mutes, valid next indices, intro gate cost 1, intro sword and two dash pickups, hall wave/shop data and the Mumford template health.
-8. Fail if signing material is tracked (`key.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pem`, `*.key`).
+8. Validate Phase 5 assets: `audio.json` has seven stems and four SFX whose files exist; `presentation.json` has a sky light, slash light, six sections and particles for every section; the lighting textures, Bebas Neue and its OFL licence exist.
+9. Fail if signing material is tracked (`key.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pem`, `*.key`).
 
 #### `rust`
 Runs after `foundation`.
@@ -69,11 +70,12 @@ Runs after `foundation`.
 2. Set up Rust 1.100.1 and cache Cargo.
 3. Set up Flutter 3.50.3 with cache.
 4. Build the host Rust library in release mode.
-5. `flutter pub get`
-6. `dart format --output=none --set-exit-if-changed lib test integration_test`
-7. `flutter analyze`
-8. `flutter test --coverage` with `MONOLITH_CORE_LIB` pointing at the host library, so the real boundary test runs.
-9. Upload `app/coverage/lcov.info` as `coverage-<sha>` (14-day retention).
+5. Install `clang`; `flutter_soloud` builds a native host library for tests.
+6. `flutter pub get`
+7. `dart format --output=none --set-exit-if-changed lib test integration_test`
+8. `flutter analyze`
+9. `flutter test --coverage` with `MONOLITH_CORE_LIB` pointing at the host library, so the real boundary test runs.
+10. Upload `app/coverage/lcov.info` as `coverage-<sha>` (14-day retention).
 
 #### `bindings`
 Runs after `rust` and `flutter`.
@@ -331,3 +333,4 @@ Local release builds without `app/android/key.properties` use debug signing. Tha
 - Debug and release APKs were built and verified locally. The local release APK used the Android debug key; signed releases `v0.2.0` and `v0.3.0` were published by CI.
 - The Phase 1A CI run (50541213815) passed every required job, and the release runs (50541221348, 50542335940) published `v0.1.0`. Release run `50564149439` published `v0.2.0`; Phase 4 CI run `50568628764` passed and release run `50569435929` published `v0.3.0`. The manual emulator job is skipped on push and is advisory.
 - Phase 3 added Mumford/beam/spear assets, manifests, Rust AI/hazard tests, renderer/HUD widget tests and enemy/hazard/fall boundary tests. Phase 4 adds the section chain, waves, shops and gates; CI run `50568628764` passed every required job and release run `50569435929` published `v0.3.0`.
+- Phase 5 adds the audio/presentation manifests, seven stems, four SFX, lighting, particles, slash light, section fade, Bebas Neue and audio settings. CI has not yet run on the Phase 5 commit.

@@ -30,6 +30,18 @@ class AppSettingsController extends ChangeNotifier {
     return _update(_settings.copyWith(reduceMotion: value));
   }
 
+  Future<void> setMusicVolume(double value) {
+    return _update(_settings.copyWith(musicVolume: value));
+  }
+
+  Future<void> setSfxVolume(double value) {
+    return _update(_settings.copyWith(sfxVolume: value));
+  }
+
+  Future<void> setAudioMuted(bool value) {
+    return _update(_settings.copyWith(audioMuted: value));
+  }
+
   Future<void> reset() {
     return _update(AppSettings.defaults);
   }

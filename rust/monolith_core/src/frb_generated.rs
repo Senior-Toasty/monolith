@@ -1192,6 +1192,53 @@ impl SseDecode for f64 {
     }
 }
 
+impl SseDecode for crate::api::core::GameEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <u64>::sse_decode(deserializer);
+        let mut var_kind = <crate::api::core::GameEventKind>::sse_decode(deserializer);
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        let mut var_variant = <u32>::sse_decode(deserializer);
+        return crate::api::core::GameEvent {
+            id: var_id,
+            kind: var_kind,
+            x: var_x,
+            y: var_y,
+            variant: var_variant,
+        };
+    }
+}
+
+impl SseDecode for crate::api::core::GameEventKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::core::GameEventKind::SwordPickup,
+            1 => crate::api::core::GameEventKind::SwordSwing,
+            2 => crate::api::core::GameEventKind::SwordHit,
+            3 => crate::api::core::GameEventKind::EnemyDefeated,
+            4 => crate::api::core::GameEventKind::PlayerDamaged,
+            5 => crate::api::core::GameEventKind::PlayerFell,
+            6 => crate::api::core::GameEventKind::Dash,
+            7 => crate::api::core::GameEventKind::CleanseStarted,
+            8 => crate::api::core::GameEventKind::CleanseCompleted,
+            9 => crate::api::core::GameEventKind::CoinCollected,
+            10 => crate::api::core::GameEventKind::GateOpened,
+            11 => crate::api::core::GameEventKind::SectionEntered,
+            12 => crate::api::core::GameEventKind::BeamTelegraph,
+            13 => crate::api::core::GameEventKind::SpearLaunched,
+            14 => crate::api::core::GameEventKind::SpearLanded,
+            15 => crate::api::core::GameEventKind::ShopOpened,
+            16 => crate::api::core::GameEventKind::ShopPurchased,
+            17 => crate::api::core::GameEventKind::EnemySpawned,
+            18 => crate::api::core::GameEventKind::GameOver,
+            _ => unreachable!("Invalid variant for GameEventKind: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::core::GameSnapshot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1212,6 +1259,7 @@ impl SseDecode for crate::api::core::GameSnapshot {
         let mut var_spears = <Vec<crate::api::core::SpearSnapshot>>::sse_decode(deserializer);
         let mut var_hud = <crate::api::core::HudSnapshot>::sse_decode(deserializer);
         let mut var_section = <crate::api::core::SectionSnapshot>::sse_decode(deserializer);
+        let mut var_events = <Vec<crate::api::core::GameEvent>>::sse_decode(deserializer);
         return crate::api::core::GameSnapshot {
             api_version: var_apiVersion,
             tick: var_tick,
@@ -1229,6 +1277,7 @@ impl SseDecode for crate::api::core::GameSnapshot {
             spears: var_spears,
             hud: var_hud,
             section: var_section,
+            events: var_events,
         };
     }
 }
@@ -1441,6 +1490,18 @@ impl SseDecode for Vec<crate::api::core::EnemySnapshot> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::core::EnemySnapshot>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::core::GameEvent> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::core::GameEvent>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -2540,6 +2601,65 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::core::EnemyState>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::GameEvent {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.variant.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::core::GameEvent {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::GameEvent>
+    for crate::api::core::GameEvent
+{
+    fn into_into_dart(self) -> crate::api::core::GameEvent {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::core::GameEventKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::SwordPickup => 0.into_dart(),
+            Self::SwordSwing => 1.into_dart(),
+            Self::SwordHit => 2.into_dart(),
+            Self::EnemyDefeated => 3.into_dart(),
+            Self::PlayerDamaged => 4.into_dart(),
+            Self::PlayerFell => 5.into_dart(),
+            Self::Dash => 6.into_dart(),
+            Self::CleanseStarted => 7.into_dart(),
+            Self::CleanseCompleted => 8.into_dart(),
+            Self::CoinCollected => 9.into_dart(),
+            Self::GateOpened => 10.into_dart(),
+            Self::SectionEntered => 11.into_dart(),
+            Self::BeamTelegraph => 12.into_dart(),
+            Self::SpearLaunched => 13.into_dart(),
+            Self::SpearLanded => 14.into_dart(),
+            Self::ShopOpened => 15.into_dart(),
+            Self::ShopPurchased => 16.into_dart(),
+            Self::EnemySpawned => 17.into_dart(),
+            Self::GameOver => 18.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::core::GameEventKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::core::GameEventKind>
+    for crate::api::core::GameEventKind
+{
+    fn into_into_dart(self) -> crate::api::core::GameEventKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::core::GameSnapshot {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2559,6 +2679,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::core::GameSnapshot {
             self.spears.into_into_dart().into_dart(),
             self.hud.into_into_dart().into_dart(),
             self.section.into_into_dart().into_dart(),
+            self.events.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3567,6 +3688,50 @@ impl SseEncode for f64 {
     }
 }
 
+impl SseEncode for crate::api::core::GameEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u64>::sse_encode(self.id, serializer);
+        <crate::api::core::GameEventKind>::sse_encode(self.kind, serializer);
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
+        <u32>::sse_encode(self.variant, serializer);
+    }
+}
+
+impl SseEncode for crate::api::core::GameEventKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::core::GameEventKind::SwordPickup => 0,
+                crate::api::core::GameEventKind::SwordSwing => 1,
+                crate::api::core::GameEventKind::SwordHit => 2,
+                crate::api::core::GameEventKind::EnemyDefeated => 3,
+                crate::api::core::GameEventKind::PlayerDamaged => 4,
+                crate::api::core::GameEventKind::PlayerFell => 5,
+                crate::api::core::GameEventKind::Dash => 6,
+                crate::api::core::GameEventKind::CleanseStarted => 7,
+                crate::api::core::GameEventKind::CleanseCompleted => 8,
+                crate::api::core::GameEventKind::CoinCollected => 9,
+                crate::api::core::GameEventKind::GateOpened => 10,
+                crate::api::core::GameEventKind::SectionEntered => 11,
+                crate::api::core::GameEventKind::BeamTelegraph => 12,
+                crate::api::core::GameEventKind::SpearLaunched => 13,
+                crate::api::core::GameEventKind::SpearLanded => 14,
+                crate::api::core::GameEventKind::ShopOpened => 15,
+                crate::api::core::GameEventKind::ShopPurchased => 16,
+                crate::api::core::GameEventKind::EnemySpawned => 17,
+                crate::api::core::GameEventKind::GameOver => 18,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::core::GameSnapshot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3586,6 +3751,7 @@ impl SseEncode for crate::api::core::GameSnapshot {
         <Vec<crate::api::core::SpearSnapshot>>::sse_encode(self.spears, serializer);
         <crate::api::core::HudSnapshot>::sse_encode(self.hud, serializer);
         <crate::api::core::SectionSnapshot>::sse_encode(self.section, serializer);
+        <Vec<crate::api::core::GameEvent>>::sse_encode(self.events, serializer);
     }
 }
 
@@ -3727,6 +3893,16 @@ impl SseEncode for Vec<crate::api::core::EnemySnapshot> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::core::EnemySnapshot>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::core::GameEvent> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::core::GameEvent>::sse_encode(item, serializer);
         }
     }
 }

@@ -49,7 +49,8 @@ class HomePage extends StatelessWidget {
                       Text(
                         'MONOLITH',
                         style: theme.textTheme.displaySmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontFamily: 'BebasNeue',
+                          fontWeight: FontWeight.w400,
                           letterSpacing: wide ? 12 : 8,
                         ),
                       ),
@@ -75,12 +76,13 @@ class HomePage extends StatelessWidget {
                       const SizedBox(height: 16),
                       SectionCard(
                         title: 'Playable slice',
-                        subtitle: 'Phase 1B',
+                        subtitle: 'Phase 5',
                         child: Text(
-                          'The intro chamber is now playable with the original '
-                          'player art and movement tuning. Collect the two dash '
-                          'pickups, move with the joystick or WASD, and dash with '
-                          'the button or Space. Combat is not implemented yet.',
+                          'All six original sections are playable with the '
+                          'original art, camera, combat, shop and cleanse '
+                          'systems. Lighting, particles and the original '
+                          'stem-based soundtrack are being restored on top of '
+                          'the Rust simulation.',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 
 import '../rust/api/core.dart';
+import 'presentation_assets.dart';
 
 class AnimationClip {
   const AnimationClip({
@@ -58,6 +59,7 @@ class GameAssets {
     required this.shopFloor,
     required this.room,
     required this.sections,
+    this.presentation,
   });
 
   final Map<PlayerAnimation, AnimationClip> animations;
@@ -88,6 +90,7 @@ class GameAssets {
   final AnimationClip? shopFloor;
   final RoomDefinition room;
   final SectionsDefinition sections;
+  final PresentationAssets? presentation;
 
   static Future<GameAssets> load({AssetBundle? bundle}) async {
     final assets = bundle ?? rootBundle;
@@ -286,6 +289,7 @@ class GameAssets {
         await _loadImage(assets, 'assets/game/shop/floor_$index.png'),
       );
     }
+    final presentation = await PresentationAssets.load(bundle: assets);
 
     return GameAssets(
       animations: animations,
@@ -331,6 +335,7 @@ class GameAssets {
       shopFloor: AnimationClip(fps: 16, loop: true, frames: shopFloorFrames),
       room: room,
       sections: sections,
+      presentation: presentation,
     );
   }
 

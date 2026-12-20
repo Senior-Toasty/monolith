@@ -1,6 +1,6 @@
 # Monolith — Migration Roadmap
 
-Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) complete. Phase 2 (sword, combat and cleansing) complete. Phase 3 (enemies and hazards) complete, CI-verified and published as `v0.2.0`. Phase 4 (sections, waves, shops and progression) complete, CI-verified and published as `v0.3.0`; Android runtime acceptance pending.
+Status: Phase 0 complete. Phase 1A (core foundation and Android build) complete. Phase 1B (player vertical slice) complete. Phase 2 (sword, combat and cleansing) complete. Phase 3 (enemies and hazards) complete, CI-verified and published as `v0.2.0`. Phase 4 (sections, waves, shops and progression) complete, CI-verified and published as `v0.3.0`. Phase 5 (presentation and audio) implemented locally; CI and Android runtime acceptance pending.
 
 Guiding rule: preserve working gameplay before adding polish. A phase is complete only when its acceptance criteria are met, its tests pass, and `PROGRESS.md` and `HANDOFF.md` are updated.
 
@@ -14,7 +14,7 @@ Guiding rule: preserve working gameplay before adding polish. A phase is complet
 | 2 | Sword, cleansing and core HUD | Three-hit combo, damage, shrines, currency, health/dash/currency HUD | Complete (implementation); device runtime pending |
 | 3 | Enemies and hazards | Mumford AI, telegraphs, spears, player damage/invuln/fall | Complete (implementation); device runtime pending |
 | 4 | Sections, waves, shops and progression | Section loading, transitions, wave spawner, shops, upgrades | Complete (implementation); device runtime pending |
-| 5 | Presentation and audio | Lighting, particles, VFX, camera shake, layered music, SFX | Not started |
+| 5 | Presentation and audio | Lighting, particles, VFX, camera shake, layered music, SFX | Implemented locally; CI and device acceptance pending |
 | 6 | Android UX and platform | Touch controls, gamepad, lifecycle, haptics, performance | Not started |
 | 7 | Settings, accessibility and persistence | Settings only; no run save; accessibility options | Not started |
 | 8 | Release engineering | Signed release APK, verification, GitHub Release | In progress — v0.1.0 published; gameplay release pending |
@@ -397,38 +397,48 @@ Rebuild the section flow, wave spawner, shops, upgrades and next-level gates fro
 
 ---
 
-## Phase 5 — Presentation and audio
+## Phase 5 — Presentation and audio (implemented locally; CI and device acceptance pending)
 
 ### Scope and objectives
 Match the original look and sound: lighting, particles, VFX, camera shake, layered music, SFX, fonts, HUD polish.
 
-### Systems being implemented
-- CanvasModulate tint and Light2D-equivalent lighting.
-- Background gradient and sky light.
-- Level particles.
-- Dash trail, dust, breath, cleanse effect, slash light.
-- White hit flash.
-- Seven-stem music with per-section mutes and bus volumes.
-- SFX mapping and pitch variation.
-- Bebas Neue typography.
-- HUD final layout at 640 × 360.
-- Reduced-motion option for shake (accessibility).
+### Systems implemented
+- CanvasModulate section tint and additive Light2D-equivalent lighting.
+- Screen-space background gradient at its original position and scale.
+- Sky light, per-section lights and slash light.
+- Section particles from the original emission boxes, direction, speed, lifetime and gradient.
+- Existing white hit flash retained.
+- Seven-stem music with per-section mutes and default mute states.
+- Four original SFX with pitch variation on the sword swing.
+- Music and effects volume sliders plus a mute switch.
+- Bebas Neue typography with its OFL licence.
+- Reduced-motion setting applied to camera shake.
+- Section transition fade from the Rust transition timer.
+
+### Deferred to a later phase
+- Dash trail, dust, breath and cleanse particle effects without an original emitter to copy.
+- Golden HUD snapshots at 640 × 360 and phone sizes.
+- Explicit 10–20 ms stem volume ramp.
+- Haptics (Phase 6).
 
 ### Dependencies
 - Phase 4 complete.
 - SoLoud decision and integration.
 - Asset atlas pipeline.
-- Decision on coin SFX (recommended: keep silent).
-- Decision on stem mute ramp (recommended: 10–20 ms to avoid clicks).
+- Decision on coin SFX: keep silent because the original has no coin sound.
+- Decision on stem mute ramp: deferred; SoLoud volume changes are applied directly.
 
 ### Required tests
 - Dart:
   - Animation manifest matches original frame counts/order.
-  - Audio event mapping.
-  - Stem mute state per section.
+  - Audio manifest stems/cues/files.
+  - Audio event mapping and decibel conversion.
+  - Stem mute state per section and pause/resume.
+  - Presentation lights/particles/slash and background data.
   - Particle budget.
 - Widget/golden:
-  - HUD at 640 × 360 and phone sizes.
+  - Settings audio controls.
+  - HUD at 640 × 360 and phone sizes (golden snapshots still deferred).
 - Manual:
   - Side-by-side visual/audio comparison with the original Godot build.
   - 10-minute music loop sync check.
@@ -441,17 +451,19 @@ Match the original look and sound: lighting, particles, VFX, camera shake, layer
 - Particles and lighting do not break the frame budget.
 - Fonts are correct and licensed.
 - No unused fonts/audio are bundled.
+- Android runtime acceptance observed on a device or KVM runner.
 
 ### Risks
 - Flutter blend modes vs Godot lighting.
 - Large sky-light texture memory.
 - Stem drift.
 - Visual over/under-saturation.
+- Music/SFX licensing for public distribution.
 
 ### Deliverables
-- Final presentation layer.
+- Presentation layer.
 - Audio service.
-- Golden tests and visual comparison notes.
+- Audio/presentation tests and a visual comparison note.
 
 ---
 

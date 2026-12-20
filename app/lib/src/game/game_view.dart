@@ -5,18 +5,29 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/core.dart';
 import 'game_assets.dart';
+import 'presentation_assets.dart';
 
 class GameView extends StatelessWidget {
-  const GameView({super.key, required this.snapshot, required this.assets});
+  const GameView({
+    super.key,
+    required this.snapshot,
+    required this.assets,
+    this.reduceMotion = false,
+  });
 
   final GameSnapshot snapshot;
   final GameAssets assets;
+  final bool reduceMotion;
 
   @override
   Widget build(BuildContext context) {
     return RepaintBoundary(
       child: CustomPaint(
-        painter: _GamePainter(snapshot: snapshot, assets: assets),
+        painter: _GamePainter(
+          snapshot: snapshot,
+          assets: assets,
+          reduceMotion: reduceMotion,
+        ),
         size: Size.infinite,
       ),
     );
@@ -24,20 +35,38 @@ class GameView extends StatelessWidget {
 }
 
 class _GamePainter extends CustomPainter {
-  _GamePainter({required this.snapshot, required this.assets});
+  _GamePainter({
+    required this.snapshot,
+    required this.assets,
+    required this.reduceMotion,
+  });
 
   final GameSnapshot snapshot;
   final GameAssets assets;
+  final bool reduceMotion;
 
   @override
   void paint(Canvas canvas, Size size) {
     final section = snapshot.section;
     final background = assets.background;
+    final presentation = assets.presentation;
     if (background != null) {
+      final design = presentation?.background;
+      final screenScale = size.height / 360.0;
+      final left = design == null
+          ? 0.0
+          : size.width / 2 - 320 * screenScale + design.x * screenScale;
+      final top = design == null ? 0.0 : design.y * screenScale;
+      final width = design == null
+          ? size.width
+          : design.width * design.scaleX * screenScale;
+      final height = design == null
+          ? size.height
+          : design.height * design.scaleY * screenScale;
       _drawImage(
         canvas,
         background,
-        Rect.fromLTWH(0, 0, size.width, size.height),
+        Rect.fromLTWH(left, top, width, height),
         filter: ColorFilter.mode(
           Color.fromRGBO(
             (section.backgroundColor.r * 255).round(),
@@ -67,20 +96,132 @@ class _GamePainter extends CustomPainter {
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(scale);
     canvas.translate(
-      -snapshot.camera.x + snapshot.camera.shakeX,
-      -snapshot.camera.y + snapshot.camera.shakeY,
+      -snapshot.camera.x + (reduceMotion ? 0 : snapshot.camera.shakeX),
+      -snapshot.camera.y + (reduceMotion ? 0 : snapshot.camera.shakeY),
     );
 
     final sectionDefinition = section.index < assets.sections.sections.length
         ? assets.sections.sections[section.index]
         : null;
+    final sectionPresentation = presentation?.forSection(section.name);
     _drawTiles(canvas, sectionDefinition?.tiles ?? assets.room.tiles);
+    _drawLights(canvas, presentation, sectionPresentation);
+    _drawParticles(canvas, sectionPresentation?.particles);
     _drawGateAndShops(canvas, sectionDefinition);
     _drawPickups(canvas);
     _drawActors(canvas);
-    _drawSlashes(canvas);
+    _drawSlashes(canvas, presentation?.slashLight);
 
     canvas.restore();
+
+    if (section.transitionSeconds > 0) {
+      final alpha = (section.transitionSeconds / 0.35).clamp(0.0, 1.0) * 0.65;
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()..color = Colors.black.withValues(alpha: alpha),
+      );
+    }
+  }
+
+  void _drawLights(
+    Canvas canvas,
+    PresentationAssets? presentation,
+    SectionPresentation? section,
+  ) {
+    final skyLight = presentation?.skyLight;
+    if (skyLight != null) {
+      _drawLight(canvas, skyLight);
+    }
+    for (final light in section?.lights ?? const <LightDefinition>[]) {
+      _drawLight(canvas, light);
+    }
+  }
+
+  void _drawLight(Canvas canvas, LightDefinition light) {
+    final image = light.texture;
+    final scale = light.textureScale;
+    final color = light.color;
+    canvas.save();
+    canvas.translate(light.x, light.y);
+    canvas.rotate(light.rotation);
+    canvas.scale(light.scaleX * scale, light.scaleY * scale);
+    canvas.drawImage(
+      image,
+      Offset(-image.width / 2, -image.height / 2),
+      Paint()
+        ..filterQuality = FilterQuality.none
+        ..isAntiAlias = false
+        ..blendMode = BlendMode.plus
+        ..color = color.withValues(
+          alpha: (color.a * light.energy).clamp(0.0, 1.0),
+        ),
+    );
+    canvas.restore();
+  }
+
+  void _drawParticles(Canvas canvas, ParticleDefinition? particles) {
+    if (particles == null ||
+        particles.amount <= 0 ||
+        particles.lifetime <= 0 ||
+        particles.gradient.isEmpty) {
+      return;
+    }
+    final time = snapshot.tick.toDouble() / 60.0;
+    const buckets = 8;
+    final points = List.generate(buckets, (_) => <Offset>[]);
+    final rawDirection = Offset(particles.directionX, particles.directionY);
+    final length = rawDirection.distance == 0 ? 1.0 : rawDirection.distance;
+    final direction = rawDirection / length;
+    for (var index = 0; index < particles.amount; index++) {
+      final phase = (time / particles.lifetime + _particleHash(index, 1)) % 1.0;
+      final angle = _particleHash(index, 2) * math.pi * 2;
+      final drift = particles.speed * particles.lifetime * phase;
+      final baseX =
+          particles.x + (_particleHash(index, 3) - 0.5) * particles.boxX * 2;
+      final baseY =
+          particles.y + (_particleHash(index, 4) - 0.5) * particles.boxY * 2;
+      final spread = 6.0 * phase;
+      final x =
+          baseX +
+          direction.dx * drift +
+          math.cos(angle) * spread +
+          math.sin(phase * math.pi * 2) * 2;
+      final y = baseY + direction.dy * drift - phase * phase * 12;
+      final bucket = (phase * buckets).floor().clamp(0, buckets - 1);
+      points[bucket].add(Offset(x, y));
+    }
+    for (var bucket = 0; bucket < buckets; bucket++) {
+      if (points[bucket].isEmpty) {
+        continue;
+      }
+      final phase = (bucket + 0.5) / buckets;
+      final color = _gradientColor(particles.gradient, phase);
+      canvas.drawPoints(
+        ui.PointMode.points,
+        points[bucket],
+        Paint()
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.square
+          ..isAntiAlias = false
+          ..color = color,
+      );
+    }
+  }
+
+  double _particleHash(int index, int salt) {
+    var value = (index + 1) * 0x9E3779B1 + salt * 0x85EBCA77;
+    value = (value ^ (value >> 13)) * 0x27D4EB2F;
+    value = value ^ (value >> 16);
+    return (value & 0xFFFFFF) / 0xFFFFFF;
+  }
+
+  Color _gradientColor(List<Color> gradient, double phase) {
+    if (gradient.length == 1) {
+      return gradient.first;
+    }
+    final scaled = phase.clamp(0.0, 1.0) * (gradient.length - 1);
+    final index = scaled.floor().clamp(0, gradient.length - 2);
+    return Color.lerp(gradient[index], gradient[index + 1], scaled - index)!;
   }
 
   void _drawTiles(Canvas canvas, List<RoomTile> roomTiles) {
@@ -389,7 +530,7 @@ class _GamePainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _drawSlashes(Canvas canvas) {
+  void _drawSlashes(Canvas canvas, LightDefinition? slashLight) {
     for (final slash in snapshot.slashes) {
       if (!slash.active) {
         continue;
@@ -408,8 +549,35 @@ class _GamePainter extends CustomPainter {
         const Rect.fromLTWH(33 - 64, -1 - 32, 128, 64),
         blendMode: BlendMode.plus,
       );
+      if (slashLight != null) {
+        final fade = (1 - slash.animationTime / 0.2).clamp(0.0, 1.0);
+        if (fade > 0) {
+          _drawSlashLight(canvas, slashLight, fade);
+        }
+      }
       canvas.restore();
     }
+  }
+
+  void _drawSlashLight(Canvas canvas, LightDefinition light, double fade) {
+    final image = light.texture;
+    final scale = light.textureScale;
+    final color = light.color;
+    canvas.save();
+    canvas.translate(light.x, light.y);
+    canvas.scale(light.scaleX * scale, light.scaleY * scale);
+    canvas.drawImage(
+      image,
+      Offset(-image.width / 2, -image.height / 2),
+      Paint()
+        ..filterQuality = FilterQuality.none
+        ..isAntiAlias = false
+        ..blendMode = BlendMode.plus
+        ..color = color.withValues(
+          alpha: (color.a * light.energy * fade).clamp(0.0, 1.0),
+        ),
+    );
+    canvas.restore();
   }
 
   void _drawImage(

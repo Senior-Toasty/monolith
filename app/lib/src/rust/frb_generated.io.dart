@@ -118,6 +118,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  GameEvent dco_decode_game_event(dynamic raw);
+
+  @protected
+  GameEventKind dco_decode_game_event_kind(dynamic raw);
+
+  @protected
   GameSnapshot dco_decode_game_snapshot(dynamic raw);
 
   @protected
@@ -157,6 +163,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<EnemySnapshot> dco_decode_list_enemy_snapshot(dynamic raw);
+
+  @protected
+  List<GameEvent> dco_decode_list_game_event(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -390,6 +399,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  GameEvent sse_decode_game_event(SseDeserializer deserializer);
+
+  @protected
+  GameEventKind sse_decode_game_event_kind(SseDeserializer deserializer);
+
+  @protected
   GameSnapshot sse_decode_game_snapshot(SseDeserializer deserializer);
 
   @protected
@@ -439,6 +454,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<EnemySnapshot> sse_decode_list_enemy_snapshot(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<GameEvent> sse_decode_list_game_event(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -717,6 +735,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_game_event(GameEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_game_event_kind(GameEventKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_game_snapshot(GameSnapshot self, SseSerializer serializer);
 
   @protected
@@ -773,6 +797,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_enemy_snapshot(
     List<EnemySnapshot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_game_event(
+    List<GameEvent> self,
     SseSerializer serializer,
   );
 

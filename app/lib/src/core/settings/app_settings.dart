@@ -7,6 +7,9 @@ class AppSettings {
     this.themePreference = AppThemePreference.system,
     this.textScale = 1.0,
     this.reduceMotion = false,
+    this.musicVolume = 1.0,
+    this.sfxVolume = 1.0,
+    this.audioMuted = false,
   });
 
   static const AppSettings defaults = AppSettings();
@@ -17,11 +20,17 @@ class AppSettings {
   final AppThemePreference themePreference;
   final double textScale;
   final bool reduceMotion;
+  final double musicVolume;
+  final double sfxVolume;
+  final bool audioMuted;
 
   AppSettings copyWith({
     AppThemePreference? themePreference,
     double? textScale,
     bool? reduceMotion,
+    double? musicVolume,
+    double? sfxVolume,
+    bool? audioMuted,
   }) {
     return AppSettings(
       themePreference: themePreference ?? this.themePreference,
@@ -30,6 +39,9 @@ class AppSettings {
         maximumTextScale,
       ),
       reduceMotion: reduceMotion ?? this.reduceMotion,
+      musicVolume: (musicVolume ?? this.musicVolume).clamp(0.0, 1.0),
+      sfxVolume: (sfxVolume ?? this.sfxVolume).clamp(0.0, 1.0),
+      audioMuted: audioMuted ?? this.audioMuted,
     );
   }
 
@@ -38,15 +50,26 @@ class AppSettings {
     return other is AppSettings &&
         other.themePreference == themePreference &&
         other.textScale == textScale &&
-        other.reduceMotion == reduceMotion;
+        other.reduceMotion == reduceMotion &&
+        other.musicVolume == musicVolume &&
+        other.sfxVolume == sfxVolume &&
+        other.audioMuted == audioMuted;
   }
 
   @override
-  int get hashCode => Object.hash(themePreference, textScale, reduceMotion);
+  int get hashCode => Object.hash(
+    themePreference,
+    textScale,
+    reduceMotion,
+    musicVolume,
+    sfxVolume,
+    audioMuted,
+  );
 
   @override
   String toString() {
     return 'AppSettings(theme: $themePreference, textScale: $textScale, '
-        'reduceMotion: $reduceMotion)';
+        'reduceMotion: $reduceMotion, musicVolume: $musicVolume, '
+        'sfxVolume: $sfxVolume, audioMuted: $audioMuted)';
   }
 }

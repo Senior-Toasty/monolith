@@ -111,7 +111,7 @@ void main() {
   testWidgets('the renderer paints a real snapshot', (tester) async {
     final assets = (await tester.runAsync(GameAssets.load))!;
     final snapshot = GameSnapshot(
-      apiVersion: 1,
+      apiVersion: 2,
       tick: BigInt.zero,
       paused: false,
       roomLoaded: true,
@@ -188,6 +188,7 @@ void main() {
         activeShop: -1,
       ),
       section: _section(),
+      events: const [],
     );
 
     await tester.pumpWidget(
@@ -243,7 +244,7 @@ void main() {
     final assets = (await tester.runAsync(GameAssets.load))!;
     final room = assets.room;
     final snapshot = GameSnapshot(
-      apiVersion: 1,
+      apiVersion: 2,
       tick: BigInt.from(60),
       paused: false,
       roomLoaded: true,
@@ -387,6 +388,7 @@ void main() {
         activeShop: -1,
       ),
       section: _section(),
+      events: const [],
     );
 
     await tester.pumpWidget(

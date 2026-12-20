@@ -21,7 +21,7 @@ void main() {
   const validInfo = CoreInfo(
     name: 'monolith_core',
     version: '0.1.0',
-    apiVersion: 1,
+    apiVersion: 2,
     fixedStepHz: 60,
     target: 'android-aarch64',
     buildProfile: 'release',
@@ -58,7 +58,7 @@ void main() {
       final info = CoreInfo(
         name: validInfo.name,
         version: validInfo.version,
-        apiVersion: 2,
+        apiVersion: 99,
         fixedStepHz: validInfo.fixedStepHz,
         target: validInfo.target,
         buildProfile: validInfo.buildProfile,
@@ -151,7 +151,7 @@ void main() {
         const CoreInfo(
           name: 'wrong_core',
           version: '0.1.0',
-          apiVersion: 1,
+          apiVersion: 2,
           fixedStepHz: 60,
           target: 'android-aarch64',
           buildProfile: 'release',

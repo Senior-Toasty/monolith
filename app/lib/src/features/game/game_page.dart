@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../audio/game_audio.dart';
+import '../../core/settings/app_settings_controller.dart';
 import '../../game/game_assets.dart';
 import '../../game/game_core_service.dart';
 import '../../game/game_input.dart';
@@ -12,11 +15,20 @@ import '../../game/virtual_controls.dart';
 import '../../rust/api/core.dart';
 
 class GamePage extends StatefulWidget {
-  const GamePage({super.key, required this.core, this.assets, this.loadAssets});
+  const GamePage({
+    super.key,
+    required this.core,
+    this.assets,
+    this.loadAssets,
+    this.settings,
+    this.audio,
+  });
 
   final GameCoreService core;
   final GameAssets? assets;
   final Future<GameAssets> Function()? loadAssets;
+  final AppSettingsController? settings;
+  final GameAudio? audio;
 
   @override
   State<GamePage> createState() => _GamePageState();
@@ -34,16 +46,38 @@ class _GamePageState extends State<GamePage>
   Object? _error;
   bool _paused = false;
   bool _loading = true;
+  late final GameAudio _audio;
+  String? _sectionName;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _audio =
+        widget.audio ??
+        (widget.settings == null ? const SilentGameAudio() : MonolithAudio());
+    widget.settings?.addListener(_applyAudioSettings);
     SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
+    _initializeAudio();
     _initialize();
+  }
+
+  Future<void> _initializeAudio() async {
+    await _audio.initialize();
+    _applyAudioSettings();
+    await _audio.startMusic();
+  }
+
+  void _applyAudioSettings() {
+    final settings = widget.settings?.settings;
+    if (settings == null) {
+      return;
+    }
+    _audio.setMuted(settings.audioMuted);
+    _audio.setVolumes(music: settings.musicVolume, sfx: settings.sfxVolume);
   }
 
   Future<void> _initialize() async {
@@ -60,6 +94,7 @@ class _GamePageState extends State<GamePage>
       }
       final snapshot = widget.core.gameSnapshot();
       _assets = assets;
+      _syncAudio(snapshot);
       _snapshot.value = snapshot;
       _ticker?.dispose();
       _ticker = createTicker(_onTick)..start();
@@ -92,6 +127,7 @@ class _GamePageState extends State<GamePage>
         input: _input.consume(),
         deltaSeconds: delta.clamp(0.0, 0.25),
       );
+      _syncAudio(next);
       _snapshot.value = next;
       if (next.player.dead) {
         _ticker?.stop();
@@ -99,6 +135,25 @@ class _GamePageState extends State<GamePage>
     } catch (error) {
       _ticker?.stop();
       setState(() => _error = error);
+    }
+  }
+
+  void _syncAudio(GameSnapshot snapshot) {
+    if (snapshot.section.name != _sectionName) {
+      _sectionName = snapshot.section.name;
+      unawaited(_audio.applySectionMutes(snapshot.section.audioMutes));
+    }
+    for (final event in snapshot.events) {
+      final cue = switch (event.kind) {
+        GameEventKind.swordPickup => 'sword_pickup',
+        GameEventKind.swordSwing => 'sword_swing',
+        GameEventKind.swordHit => 'sword_hit',
+        GameEventKind.cleanseCompleted => 'cleanse_completed',
+        _ => null,
+      };
+      if (cue != null) {
+        unawaited(_audio.playSfx(cue));
+      }
     }
   }
 
@@ -117,8 +172,10 @@ class _GamePageState extends State<GamePage>
     _lastElapsed = null;
     if (paused) {
       _ticker?.stop();
+      unawaited(_audio.pause());
     } else {
       _ticker?.start();
+      unawaited(_audio.resume());
     }
     setState(() => _paused = paused);
   }
@@ -131,9 +188,13 @@ class _GamePageState extends State<GamePage>
     widget.core.reset(seed: 1);
     widget.core.setPaused(paused: false);
     _input.clear();
-    _snapshot.value = widget.core.gameSnapshot();
+    _sectionName = null;
+    final snapshot = widget.core.gameSnapshot();
+    _syncAudio(snapshot);
+    _snapshot.value = snapshot;
     _lastElapsed = null;
     _paused = false;
+    unawaited(_audio.resume());
     _ticker?.stop();
     _ticker?.dispose();
     _ticker = createTicker(_onTick)..start();
@@ -215,6 +276,8 @@ class _GamePageState extends State<GamePage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.settings?.removeListener(_applyAudioSettings);
+    unawaited(_audio.dispose());
     _ticker?.dispose();
     _snapshot.dispose();
     _focus.dispose();
@@ -271,7 +334,11 @@ class _GamePageState extends State<GamePage>
         return Stack(
           fit: StackFit.expand,
           children: [
-            GameView(snapshot: snapshot, assets: assets),
+            GameView(
+              snapshot: snapshot,
+              assets: assets,
+              reduceMotion: widget.settings?.settings.reduceMotion ?? false,
+            ),
             _GameHud(
               snapshot: snapshot,
               assets: assets,
@@ -383,9 +450,10 @@ class _GameHud extends StatelessWidget {
                   'MONOLITH',
                   style: TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.w700,
+                    fontFamily: 'BebasNeue',
+                    fontWeight: FontWeight.w400,
                     letterSpacing: 3,
-                    fontSize: 16,
+                    fontSize: 22,
                   ),
                 ),
                 const SizedBox(width: 18),

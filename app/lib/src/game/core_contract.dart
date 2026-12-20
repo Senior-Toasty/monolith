@@ -6,7 +6,7 @@ class CoreContract {
   const CoreContract._();
 
   static const String expectedName = 'monolith_core';
-  static const int supportedApiVersion = 1;
+  static const int supportedApiVersion = 2;
   static const int expectedFixedStepHz = 60;
 
   static void validate(CoreInfo info) {

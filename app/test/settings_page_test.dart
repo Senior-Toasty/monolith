@@ -46,7 +46,7 @@ void main() {
     await tester.pumpWidget(_host(controller));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Reduce motion'));
     await tester.pumpAndSettle();
 
     expect(controller.settings.reduceMotion, isTrue);
@@ -64,11 +64,36 @@ void main() {
     await tester.pumpWidget(_host(controller));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(Slider), const Offset(80, 0));
+    await tester.drag(find.byType(Slider).first, const Offset(80, 0));
     await tester.pumpAndSettle();
 
     expect(controller.settings.textScale, greaterThan(1.0));
     expect(store.settings.textScale, controller.settings.textScale);
+  });
+
+  testWidgets('audio controls update and persist', (tester) async {
+    final store = InMemorySettingsStore();
+    final controller = AppSettingsController(
+      store,
+      initialSettings: AppSettings.defaults,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(_host(controller));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byType(Slider).at(1));
+    await tester.drag(find.byType(Slider).at(1), const Offset(-80, 0));
+    await tester.pumpAndSettle();
+    expect(controller.settings.musicVolume, lessThan(1.0));
+    expect(store.settings.musicVolume, controller.settings.musicVolume);
+
+    await tester.ensureVisible(find.text('Mute all audio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mute all audio'));
+    await tester.pumpAndSettle();
+    expect(controller.settings.audioMuted, isTrue);
+    expect(store.settings.audioMuted, isTrue);
   });
 
   testWidgets('reset restores defaults', (tester) async {
@@ -88,6 +113,8 @@ void main() {
     await tester.pumpWidget(_host(controller));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Reset to defaults'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Reset to defaults'));
     await tester.pumpAndSettle();
 
@@ -106,7 +133,7 @@ void main() {
     await tester.pumpWidget(_host(controller));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Reduce motion'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('could not be saved'), findsOneWidget);

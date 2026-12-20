@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 3 implemented. The Rust, Dart, widget, enemy/hazard-renderer, asset, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Wave/shop/section/audio suites remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 5 implemented locally. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio focus and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -139,7 +139,13 @@ Use a fixed seed and a scripted input timeline. Do not use wall-clock sleeps.
 - Audio:
   - Event → SFX mapping.
   - Stem mute state per section.
-  - Volume ramps.
+  - Decibel → linear volume conversion.
+  - Pause/resume calls.
+  - Volume/mute settings persistence.
+- Presentation:
+  - Sky/section/slash light data.
+  - Particle emitter data and budget.
+  - Background placement data.
 - Settings:
   - Defaults, serialization, migration, corrupt data fallback.
 - Snapshot codec (if binary optimization is added):
@@ -227,7 +233,18 @@ CI reruns `tools/extract_game_assets.py`, fails if `app/assets/game/` drifts, an
 
 `test/game_assets_test.dart` validates the generated six-section chain, gate costs, wave caps, shop count, camera zoom, audio-mute count and enemy template.
 
-The full local result is **15 boundary tests** (6 core + 9 gameplay). Flutter reports **54 passed, 0 failed, 2 skipped**; the two skips are the boundary files when `MONOLITH_CORE_LIB` is unset. Rust reports **83 passed**.
+### 5.7 Audio and presentation (Phase 5, implemented)
+
+`test/presentation_audio_test.dart` validates:
+- `audio.json` has seven stems in stable order and four SFX, and every referenced file exists.
+- Section mute arrays have seven entries and map to the correct stems.
+- `linearVolume` converts dB correctly and treats -60 dB as silence.
+- Pause/resume calls reach every stem handle.
+- Music/effects volume and mute persist through the settings store.
+- `presentation.json` has a sky light, a slash light, six sections and particles for every section.
+- The renderer paints lighting, particles, slash light and background without throwing.
+
+The full local result is **15 boundary tests** (6 core + 9 gameplay). Flutter reports **59 passed, 0 failed, 2 skipped**; the two skips are the boundary files when `MONOLITH_CORE_LIB` is unset. Rust reports **85 passed**.
 
 ## 6. Android builds and integration tests
 
@@ -329,12 +346,12 @@ Add `tool/validate_assets.py` or a Dart equivalent to CI:
 - Every manifest entry points to an existing atlas and in-bounds rect.
 - Frame counts match the audit for every animation.
 - Frame order matches the extracted Godot metadata.
-- Audio files exist and decode.
-- Fonts: only Bebas Neue is bundled; OFL license file present.
+- Audio files exist and are listed in `audio.json` with the correct stem/SFX role.
+- Fonts: only Bebas Neue is bundled; its OFL licence is present under `app/assets/licenses/`.
 - No unused fonts/audio in the app bundle.
 - Section JSON matches the original tile positions/flags (spot-check plus full count).
 - The six-section order, gate costs, wave caps, hall shops, camera zoom and audio mutes match the original scenes.
-- Gate/shop art exists and is regenerated deterministically.
+- Gate/shop, lighting, audio and presentation assets exist and are regenerated deterministically.
 - No original asset is modified (hash comparison for source assets).
 
 ## 10. CI mapping
@@ -349,8 +366,8 @@ Add `tool/validate_assets.py` or a Dart equivalent to CI:
 | Android debug APK and verification | `ci.yml` / `android-debug` | Yes |
 | Android emulator native-core test | `ci.yml` / `android-runtime` | Manual only; advisory |
 | Release build/sign/verify/publish | `release.yml` | Yes for tags and manual dispatch with a tag input |
-| Asset validation | later phase | Required once assets exist |
-| Performance benchmarks | later phase | Required before release |
+| Asset validation | `ci.yml` / `foundation` | Yes |
+| Performance benchmarks | manual/device | Required before release |
 
 ## 11. Manual QA checklist
 
@@ -365,6 +382,10 @@ Before a release:
 - [ ] Loop twice; verify no duplicate geometry/enemies.
 - [ ] Die; verify game-over overlay and restart policy.
 - [ ] Pause/resume; background/foreground; audio focus.
+- [ ] Music stems stay synchronized for a full loop; section mutes match the original.
+- [ ] Music/effects volume and mute persist across restart.
+- [ ] Lighting and particles do not drop frames on the 2000-particle hall.
+- [ ] Reduced motion removes camera shake.
 - [ ] Rotate/notch/safe-area check (landscape only).
 - [ ] 30-minute session: memory, thermals, frame pacing.
 - [ ] Touch-only playthrough.

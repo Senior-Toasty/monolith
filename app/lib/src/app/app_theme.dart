@@ -32,8 +32,9 @@ class AppTheme {
         centerTitle: false,
         titleTextStyle: TextStyle(
           color: scheme.onSurface,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
+          fontFamily: 'BebasNeue',
+          fontSize: 22,
+          fontWeight: FontWeight.w400,
           letterSpacing: 2.4,
         ),
       ),

@@ -1000,11 +1000,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GameEvent dco_decode_game_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return GameEvent(
+      id: dco_decode_u_64(arr[0]),
+      kind: dco_decode_game_event_kind(arr[1]),
+      x: dco_decode_f_64(arr[2]),
+      y: dco_decode_f_64(arr[3]),
+      variant: dco_decode_u_32(arr[4]),
+    );
+  }
+
+  @protected
+  GameEventKind dco_decode_game_event_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return GameEventKind.values[raw as int];
+  }
+
+  @protected
   GameSnapshot dco_decode_game_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 16)
-      throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
+    if (arr.length != 17)
+      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
     return GameSnapshot(
       apiVersion: dco_decode_u_32(arr[0]),
       tick: dco_decode_u_64(arr[1]),
@@ -1022,6 +1043,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       spears: dco_decode_list_spear_snapshot(arr[13]),
       hud: dco_decode_hud_snapshot(arr[14]),
       section: dco_decode_section_snapshot(arr[15]),
+      events: dco_decode_list_game_event(arr[16]),
     );
   }
 
@@ -1156,6 +1178,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<EnemySnapshot> dco_decode_list_enemy_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_enemy_snapshot).toList();
+  }
+
+  @protected
+  List<GameEvent> dco_decode_list_game_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_game_event).toList();
   }
 
   @protected
@@ -1973,6 +2001,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GameEvent sse_decode_game_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_u_64(deserializer);
+    var var_kind = sse_decode_game_event_kind(deserializer);
+    var var_x = sse_decode_f_64(deserializer);
+    var var_y = sse_decode_f_64(deserializer);
+    var var_variant = sse_decode_u_32(deserializer);
+    return GameEvent(
+      id: var_id,
+      kind: var_kind,
+      x: var_x,
+      y: var_y,
+      variant: var_variant,
+    );
+  }
+
+  @protected
+  GameEventKind sse_decode_game_event_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return GameEventKind.values[inner];
+  }
+
+  @protected
   GameSnapshot sse_decode_game_snapshot(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_apiVersion = sse_decode_u_32(deserializer);
@@ -1991,6 +2043,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_spears = sse_decode_list_spear_snapshot(deserializer);
     var var_hud = sse_decode_hud_snapshot(deserializer);
     var var_section = sse_decode_section_snapshot(deserializer);
+    var var_events = sse_decode_list_game_event(deserializer);
     return GameSnapshot(
       apiVersion: var_apiVersion,
       tick: var_tick,
@@ -2008,6 +2061,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       spears: var_spears,
       hud: var_hud,
       section: var_section,
+      events: var_events,
     );
   }
 
@@ -2219,6 +2273,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <EnemySnapshot>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_enemy_snapshot(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<GameEvent> sse_decode_list_game_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <GameEvent>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_game_event(deserializer));
     }
     return ans_;
   }
@@ -3126,6 +3192,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_game_event(GameEvent self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.id, serializer);
+    sse_encode_game_event_kind(self.kind, serializer);
+    sse_encode_f_64(self.x, serializer);
+    sse_encode_f_64(self.y, serializer);
+    sse_encode_u_32(self.variant, serializer);
+  }
+
+  @protected
+  void sse_encode_game_event_kind(
+    GameEventKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_game_snapshot(GameSnapshot self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.apiVersion, serializer);
@@ -3144,6 +3229,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_spear_snapshot(self.spears, serializer);
     sse_encode_hud_snapshot(self.hud, serializer);
     sse_encode_section_snapshot(self.section, serializer);
+    sse_encode_list_game_event(self.events, serializer);
   }
 
   @protected
@@ -3294,6 +3380,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_enemy_snapshot(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_game_event(
+    List<GameEvent> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_game_event(item, serializer);
     }
   }
 

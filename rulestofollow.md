@@ -68,8 +68,8 @@ If the user asks for new content, treat it as a new feature with its own scope a
 - Do not add an ECS, a second game loop, a second physics engine or a second state store without an ADR and measured justification.
 - Do not embed Godot or ship the original engine.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
-- `shared_preferences` stores presentation settings only. It must not become a run save or gameplay state store.
-- The home screen may present the Phase 3 intro-chamber slice as playable, but must not present it as a complete game.
+- `shared_preferences` stores presentation and audio settings only (theme, text scale, reduce motion, music volume, effects volume, mute). It must not become a run save or gameplay state store.
+- The home screen may present the current playable slice, but must not present it as a complete game.
 
 ## 6. Determinism and timing
 
@@ -130,7 +130,7 @@ Full matrix: `docs/TESTING.md`.
 - Approved direction:
   - `flutter_rust_bridge` v2 — bridge.
   - `rapier2d` — collision, approved but not yet used; Phase 1B uses analytic floor tests.
-  - `flutter_soloud` — audio (validate sync; `audioplayers` is the fallback).
+  - `flutter_soloud` 5.6.1 — audio (stem sync and audio focus still need a device check; `audioplayers` is the fallback).
   - `shared_preferences` — settings only.
   - `material_ui` — official Material 3 widgets for Flutter 3.50.
   - A gamepad package only if controller support is approved.
@@ -208,13 +208,15 @@ A change is done only when:
 - [ ] Documentation is updated.
 - [ ] The commit is on the correct branch with a clear message.
 
-## 16. Current gameplay implementation rules (Phase 4)
+## 16. Current gameplay implementation rules (Phase 5)
 
 - The playable slice is the six-section original chain with the player, dash pickups, camera, sword, Mumford, shrines, shops, waves and gates.
 - Rust owns movement, dash, pickup collection, floor/fall, fall damage, sword combat, cleansing, Mumford AI, spear hazards, health/damage, sections, waves, shops, upgrades, gates, currency and pause state.
-- Dart owns the game loop call, input mapping, rendering, HUD, gate/wave status, shop overlay, hazard warning and pause overlay.
+- Dart owns the game loop call, input mapping, rendering, HUD, gate/wave status, shop overlay, hazard warning, pause overlay and audio playback.
 - Use the original player, Mumford, beam, spear, gate and shop frame order from the manifests; never sort frames by filename.
-- Do not add audio, final VFX, platform UX, saves or later content to this slice without a new roadmap phase and tests.
+- Audio is driven by `GameEvent`s and section mute data. Only `SwordPickup`, `SwordSwing`, `SwordHit` and `CleanseCompleted` map to the four original SFX. Do not invent sounds for silent events.
+- Lighting is additive and particles are deterministic points; both are presentation approximations and must not affect gameplay.
+- Do not add haptics, platform UX, saves, new content or new sounds to this slice without a new roadmap phase and tests.
 - Two Mumford test targets are placed on original floor tiles to exercise multi-enemy attacks. This is a test-slice extension, not original intro content.
 - The asset extraction script must remain reproducible and must not write into `original-godot/`.
 - If the room JSON changes, update the extraction script and the asset validation test together.
@@ -229,5 +231,5 @@ Stop and ask the user before:
 - Changing the architecture boundary (moving rules between Dart and Rust).
 - Adding a save system or meta-progression.
 - Committing signing material or changing release secrets.
-- Expanding beyond the documented Phase 4 slice before it is reviewed.
-- Presenting the Phase 4 slice as a complete game or as having audio.
+- Expanding beyond the documented Phase 5 slice before it is reviewed.
+- Presenting the Phase 5 slice as a complete game, as having verified audio, or as cleared for public distribution.

@@ -1,0 +1,436 @@
+{
+  "skyLight": {
+    "texture": "assets/game/lighting/sky_light.png",
+    "x": -339.0,
+    "y": 18.0,
+    "rotation": -0.428293,
+    "scaleX": 0.235867,
+    "scaleY": 0.643265,
+    "textureScale": 0.63,
+    "energy": 1.0,
+    "color": [
+      1.0,
+      0.945098,
+      0.505882,
+      1.0
+    ]
+  },
+  "slashLight": {
+    "texture": "assets/game/lighting/lantern_light.png",
+    "x": 11.0,
+    "y": 0.0,
+    "rotation": 0.0,
+    "scaleX": 1.0,
+    "scaleY": 1.28606,
+    "textureScale": 0.52,
+    "energy": 1.68,
+    "color": [
+      0.192157,
+      0.85098,
+      0.901961,
+      1.0
+    ]
+  },
+  "background": {
+    "x": 123.0,
+    "y": 186.0,
+    "scaleX": 1.63437,
+    "scaleY": 2.14444,
+    "width": 640,
+    "height": 180
+  },
+  "order": [
+    "intro_section",
+    "intro_game_loop",
+    "hall_section",
+    "combat_section_1",
+    "hall_section_2",
+    "combat_section_2"
+  ],
+  "sections": {
+    "intro_section": {
+      "lights": [
+        {
+          "texture": "assets/game/lighting/light_ray.png",
+          "x": -514.0,
+          "y": 270.0,
+          "rotation": 0.0,
+          "scaleX": 1.0,
+          "scaleY": 1.0,
+          "textureScale": 1.0,
+          "energy": 1.0,
+          "color": [
+            0.960784,
+            0.666667,
+            0.25098,
+            1.0
+          ]
+        },
+        {
+          "texture": "assets/game/lighting/light_ray.png",
+          "x": -633.0,
+          "y": 303.0,
+          "rotation": 0.0,
+          "scaleX": 1.0,
+          "scaleY": 1.0,
+          "textureScale": 1.0,
+          "energy": 1.0,
+          "color": [
+            0.960784,
+            0.666667,
+            0.25098,
+            1.0
+          ]
+        },
+        {
+          "texture": "assets/game/lighting/room_light.png",
+          "x": -187.0,
+          "y": 85.0,
+          "rotation": 0.764987,
+          "scaleX": -1.0,
+          "scaleY": 1.0,
+          "textureScale": 0.71,
+          "energy": 1.0,
+          "color": [
+            0.960784,
+            0.666667,
+            0.25098,
+            1.0
+          ]
+        },
+        {
+          "texture": "assets/game/lighting/room_light.png",
+          "x": -362.0,
+          "y": 210.0,
+          "rotation": 0.233622,
+          "scaleX": -1.0,
+          "scaleY": 1.0,
+          "textureScale": 0.71,
+          "energy": 1.0,
+          "color": [
+            0.960784,
+            0.666667,
+            0.25098,
+            1.0
+          ]
+        },
+        {
+          "texture": "assets/game/lighting/light_ray.png",
+          "x": 100.0,
+          "y": -104.0,
+          "rotation": 0.0,
+          "scaleX": 1.0,
+          "scaleY": 1.0,
+          "textureScale": 1.0,
+          "energy": 1.0,
+          "color": [
+            0.780392,
+            0.611765,
+            0.447059,
+            0.694118
+          ]
+        }
+      ],
+      "particles": {
+        "amount": 400,
+        "lifetime": 5.0,
+        "x": 99.0,
+        "y": -25.0,
+        "boxX": 300.0,
+        "boxY": 200.0,
+        "directionX": 1.0,
+        "directionY": -0.2,
+        "speed": 10.0,
+        "gradient": [
+          [
+            0.339844,
+            0.458466,
+            1.0,
+            0.0
+          ],
+          [
+            0.402344,
+            1.0,
+            0.845917,
+            1.0
+          ],
+          [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ]
+      }
+    },
+    "intro_game_loop": {
+      "lights": [],
+      "particles": {
+        "amount": 900,
+        "lifetime": 5.0,
+        "x": 149.0,
+        "y": -18.0,
+        "boxX": 300.0,
+        "boxY": 200.0,
+        "directionX": 1.0,
+        "directionY": -0.2,
+        "speed": 10.0,
+        "gradient": [
+          [
+            0.339844,
+            0.458466,
+            1.0,
+            0.0
+          ],
+          [
+            0.402344,
+            1.0,
+            0.845917,
+            1.0
+          ],
+          [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ]
+      }
+    },
+    "hall_section": {
+      "lights": [
+        {
+          "texture": "assets/game/lighting/light_ray.png",
+          "x": 122.0,
+          "y": -118.0,
+          "rotation": 0.0,
+          "scaleX": 1.0,
+          "scaleY": 1.0,
+          "textureScale": 1.0,
+          "energy": 1.0,
+          "color": [
+            0.780392,
+            0.611765,
+            0.447059,
+            0.694118
+          ]
+        }
+      ],
+      "particles": {
+        "amount": 400,
+        "lifetime": 5.0,
+        "x": 100.0,
+        "y": -193.0,
+        "boxX": 300.0,
+        "boxY": 200.0,
+        "directionX": 1.0,
+        "directionY": -0.2,
+        "speed": 10.0,
+        "gradient": [
+          [
+            0.339844,
+            0.458466,
+            1.0,
+            0.0
+          ],
+          [
+            0.402344,
+            1.0,
+            0.845917,
+            1.0
+          ],
+          [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ]
+      }
+    },
+    "combat_section_1": {
+      "lights": [],
+      "particles": {
+        "amount": 900,
+        "lifetime": 5.0,
+        "x": 171.0,
+        "y": -101.0,
+        "boxX": 300.0,
+        "boxY": 200.0,
+        "directionX": 1.0,
+        "directionY": -0.2,
+        "speed": 10.0,
+        "gradient": [
+          [
+            0.339844,
+            0.458466,
+            1.0,
+            0.0
+          ],
+          [
+            0.402344,
+            1.0,
+            0.845917,
+            1.0
+          ],
+          [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ]
+      }
+    },
+    "hall_section_2": {
+      "lights": [
+        {
+          "texture": "assets/game/lighting/light_ray.png",
+          "x": 151.0,
+          "y": -157.0,
+          "rotation": 0.0,
+          "scaleX": 1.0,
+          "scaleY": 1.0,
+          "textureScale": 1.0,
+          "energy": 1.0,
+          "color": [
+            0.780392,
+            0.611765,
+            0.447059,
+            0.694118
+          ]
+        },
+        {
+          "texture": "assets/game/lighting/light_ray.png",
+          "x": 483.0,
+          "y": -206.0,
+          "rotation": 0.0,
+          "scaleX": 1.0,
+          "scaleY": 1.0,
+          "textureScale": 1.0,
+          "energy": 1.0,
+          "color": [
+            0.780392,
+            0.611765,
+            0.447059,
+            0.694118
+          ]
+        }
+      ],
+      "particles": {
+        "amount": 2000,
+        "lifetime": 5.0,
+        "x": 251.0,
+        "y": -182.0,
+        "boxX": 300.0,
+        "boxY": 200.0,
+        "directionX": 1.0,
+        "directionY": -0.2,
+        "speed": 10.0,
+        "gradient": [
+          [
+            0.339844,
+            0.458466,
+            1.0,
+            0.0
+          ],
+          [
+            0.402344,
+            1.0,
+            0.845917,
+            1.0
+          ],
+          [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ]
+      }
+    },
+    "combat_section_2": {
+      "lights": [
+        {
+          "texture": "assets/game/lighting/room_light.png",
+          "x": 86.0,
+          "y": -301.0,
+          "rotation": 0.0,
+          "scaleX": 1.0,
+          "scaleY": 1.0,
+          "textureScale": 1.0,
+          "energy": 1.0,
+          "color": [
+            0.839216,
+            0.52549,
+            0.192157,
+            1.0
+          ]
+        },
+        {
+          "texture": "assets/game/lighting/room_light.png",
+          "x": 374.0,
+          "y": -26.0,
+          "rotation": 0.0,
+          "scaleX": 1.0,
+          "scaleY": 1.0,
+          "textureScale": 1.0,
+          "energy": 1.0,
+          "color": [
+            0.839216,
+            0.52549,
+            0.192157,
+            1.0
+          ]
+        },
+        {
+          "texture": "assets/game/lighting/room_light.png",
+          "x": 331.0,
+          "y": -214.0,
+          "rotation": 0.0,
+          "scaleX": 1.0,
+          "scaleY": 1.0,
+          "textureScale": 1.0,
+          "energy": 1.0,
+          "color": [
+            0.839216,
+            0.52549,
+            0.192157,
+            1.0
+          ]
+        }
+      ],
+      "particles": {
+        "amount": 900,
+        "lifetime": 5.0,
+        "x": 199.0,
+        "y": -25.0,
+        "boxX": 300.0,
+        "boxY": 200.0,
+        "directionX": 1.0,
+        "directionY": -0.2,
+        "speed": 10.0,
+        "gradient": [
+          [
+            0.339844,
+            0.458466,
+            1.0,
+            0.0
+          ],
+          [
+            0.402344,
+            1.0,
+            0.845917,
+            1.0
+          ],
+          [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ]
+      }
+    }
+  }
+}

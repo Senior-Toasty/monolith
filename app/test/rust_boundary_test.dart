@@ -31,7 +31,7 @@ void main() {
     final info = coreInfo();
 
     expect(info.name, 'monolith_core');
-    expect(info.apiVersion, 1);
+    expect(info.apiVersion, 2);
     expect(info.fixedStepHz, 60);
     expect(info.version, isNotEmpty);
     expect(info.target, contains('-'));

@@ -20,21 +20,21 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 
 - Phase 0 (audit and foundation) is complete.
 - Phase 1A (core foundation and Android build) is complete.
-- Signed release `v0.3.0` is published with the Phase 4 gameplay slice: https://github.com/Senior-Toasty/monolith/releases/tag/v0.3.0
-- Signed release `v0.2.0` is published with the Phase 3 gameplay slice: https://github.com/Senior-Toasty/monolith/releases/tag/v0.2.0
-- `v0.1.0` remains published but predates gameplay.
+- Signed release `v0.3.0` is the latest published release and contains the Phase 4 gameplay slice: https://github.com/Senior-Toasty/monolith/releases/tag/v0.3.0
+- Signed release `v0.2.0` contains the Phase 3 gameplay slice. `v0.1.0` predates gameplay.
 - Phase 2 (sword, combat and cleansing) is complete.
-- Phase 3 (enemies and hazards) is complete, CI-verified and published as `v0.2.0`: Mumford idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, and two Mumford test targets in the original intro room.
-- Phase 4 (sections, waves, shops and progression) is implemented, CI-verified and published as `v0.3.0`: six-section chain, wave spawners, shops with four upgrades, gates and run-persistent progression. Android device acceptance is pending.
+- Phase 3 (enemies and hazards) is complete: Mumford idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, and two Mumford test targets in the original intro room.
+- Phase 4 (sections, waves, shops and progression) is complete: six-section chain, wave spawners, shops with four upgrades, gates and run-persistent progression.
+- Phase 5 (presentation and audio) is implemented locally: seven-stem music, four original SFX, per-section mutes, music/effects volume controls, lighting, section particles, slash light, background placement, section fade and Bebas Neue. CI and Android runtime acceptance are pending.
 - Android runtime acceptance and profile-mode performance measurement are still pending because this sandbox has no KVM or physical device.
-- `app/` contains the Flutter shell plus the game page, custom Canvas renderer, input layer and real asset pipeline.
-- `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo, opaque `GameCore`, player/camera/room simulation, sword combo, cleansing, coins, Mumford AI, vertical spears and player health/damage/fall.
+- `app/` contains the Flutter shell plus the game page, custom Canvas renderer, input layer, real asset pipeline and the SoLoud audio service.
+- `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo, opaque `GameCore`, player/camera/room simulation, sword combo, cleansing, coins, Mumford AI, vertical spears, player health/damage/fall and one-shot presentation events.
 - `flutter_rust_bridge` 2.13.0 bindings are generated and committed.
 - `tool/test_integration.sh` and `tool/verify_apk.sh` exist and are used by CI.
-- Debug and release APKs build locally. Release signing was validated locally with a temporary PKCS12 keystore; `v0.2.0` and `v0.3.0` were built, signed, verified and published by CI (release runs 50564149439 and 50569435929). Phase 4 CI run 50568628764 is green.
+- Debug and release APKs build locally. Release signing was validated locally with a temporary PKCS12 keystore; `v0.2.0` and `v0.3.0` were built, signed, verified and published by CI (release runs 50564149439 and 50569435929). Phase 4 CI run 50568628764 is green. Phase 5 has not yet run through CI.
 - CI is configured for Rust, Dart, widget, real boundary, binding-drift and Android debug APK jobs. The emulator job is manual and advisory because GitHub-hosted Linux runners have no KVM.
 - The release workflow runs on `v*` tags and manual dispatch with a `tag` input and an optional `prerelease` flag. It refuses to run when the tag does not exist or a release already exists.
-- The playable slice has movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops and gates. It has no audio playback, final VFX, transition tweens or run persistence yet. Do not describe it as a complete game.
+- The playable slice has movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops, gates, layered music, four original SFX, lighting, particles and a section fade. It has no haptics, audio-focus handling, golden HUD snapshots or run persistence. Do not describe it as a complete game.
 
 ## 3. Read order
 
@@ -79,7 +79,7 @@ The full list is in `rulestofollow.md`. The short version:
 - Do not ship unused fonts or unlicensed assets.
 - Do not commit signing keys, passwords, tokens or keystores.
 - Do not claim a build/test passed unless it actually ran.
-- Phase 4 is implemented; do not add audio, final VFX, platform UX, saves or later content without a documented plan.
+- Phase 5 is implemented locally; do not add haptics, platform UX, saves, new content or new sounds without a documented plan.
 - Use the `main` branch unless the user explicitly asks for another branch.
 - Update `PROGRESS.md` and `HANDOFF.md` when work changes.
 - Do not present the first playable slice as complete combat or a complete game.
@@ -91,7 +91,7 @@ The full list is in `rulestofollow.md`. The short version:
 - Rust core: fixed 60 Hz simulation, player, sword, cleansing, Mumford, waves, sections, shops, collision, RNG, snapshots, events.
 - `flutter_rust_bridge` v2: generated bindings; `GameCore.tick(InputFrame, deltaSeconds) -> GameSnapshot`.
 - Custom Flutter Canvas renderer: isometric camera, Y-sort, sprite atlases, lighting blend modes, particles in Dart.
-- Audio: SoLoud behind `AudioService`, seven stems + used SFX.
+- Audio: SoLoud behind `GameAudio`, seven stems + four original SFX, section mutes, volume controls.
 - Persistence: settings only. No run save.
 - Android: landscape, immersive, NDK, CargoKit, split ABIs for release.
 - CI: GitHub Actions is authoritative. See `docs/CI_CD.md`.
@@ -103,14 +103,15 @@ Key boundary rule: if a change can alter gameplay outcomes, it belongs in Rust a
 Current:
 ```
 app/                              Flutter application and playable intro chamber
-  assets/game/                    original player/tile/background assets + manifests
+  assets/game/                    original player/tile/background/audio/lighting/font assets + manifests
   lib/src/app/                    theme, routes, bootstrap, startup gate
+  lib/src/audio/                  GameAudio, silent test audio and SoLoud implementation
   lib/src/core/settings/          settings model, persistence, controller
   lib/src/features/home/          real core status, Play entry point
   lib/src/features/diagnostics/   self-test, echo, fixed-step probe
-  lib/src/features/settings/      theme, text scale, reduce motion
-  lib/src/features/game/          game page, HUD, pause overlay, load failure
-  lib/src/game/                   boundary, assets, input, renderer, controls
+  lib/src/features/settings/      theme, text scale, reduce motion, audio volumes
+  lib/src/features/game/          game page, HUD, pause overlay, load failure, audio lifecycle
+  lib/src/game/                   boundary, assets, audio/presentation manifests, input, renderer, controls
   lib/src/rust/                   FRB-generated bindings (do not edit)
   test/                           Dart unit, widget, asset and real boundary tests
   integration_test/               Android native-core and game integration test
@@ -143,7 +144,7 @@ recovered-project.zip             canonical original archive
 .github/workflows/                CI and release
 ```
 
-Phase 1B added the game page, renderer, input, player simulation and asset pipeline. Phase 2 added sword, combat, cleansing, coins, health/damage, HUD and game over. Phase 3 added Mumford AI, beam telegraphs, vertical spears and fall damage. Phase 4 added the section chain, wave spawner, shops, upgrades, gates and progression. The boundary must not change: gameplay rules live in Rust, presentation lives in Dart.
+Phase 1B added the game page, renderer, input, player simulation and asset pipeline. Phase 2 added sword, combat, cleansing, coins, health/damage, HUD and game over. Phase 3 added Mumford AI, beam telegraphs, vertical spears and fall damage. Phase 4 added the section chain, wave spawner, shops, upgrades, gates and progression. Phase 5 added the audio service, seven stems, four SFX, section mutes, volume settings, lighting, particles, slash light, background placement, section fade and Bebas Neue. The boundary must not change: gameplay rules live in Rust, presentation lives in Dart.
 
 ## 8. Commands
 
@@ -233,16 +234,16 @@ Do not leave stale claims. If a build was not run, say so.
 - No physics engine yet. Phase 1B uses analytic floor and pickup tests in Rust; add Rapier2D only when collision needs it.
 - Plain structs, no ECS initially.
 - Custom Flutter Canvas renderer, not Flame (revisit with evidence).
-- SoLoud for audio (validate stem sync) in a later phase.
+- SoLoud (`flutter_soloud` 5.6.1) for audio; stem sync still needs a device check.
 - Settings persistence only; no run save.
 - Touch controls are a new input layer, not a gameplay change.
 - No Godot embedding.
 - No unused fonts/audio in the app bundle.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
-- `shared_preferences` stores theme, text scale and reduce motion only.
-- Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.3.0+3000`; the `v0.3.0` release uses versionCode `3000`. The icon is still the Flutter default.
+- `shared_preferences` stores theme, text scale, reduce motion, music volume, effects volume and mute.
+- Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.4.0+4000`; the published `v0.3.0` release uses versionCode `3000`. The icon is still the Flutter default.
 - The gameplay boundary is `GameCore.load_room`, `tick`, `game_snapshot`, `set_paused` and `is_paused`; `advance` remains the diagnostics clock probe.
-- `GameCore.tick` returns `GameSnapshot` (player, camera, pickups, sword, enemies, hazards, shrines, coins, HUD, flow state). Dart never advances gameplay rules itself.
+- `GameCore.tick` returns `GameSnapshot` (player, camera, pickups, sword, enemies, hazards, shrines, coins, HUD, section, one-shot events). Dart never advances gameplay rules itself.
 - Game assets are copied byte-for-byte from `original-godot/` by `tools/extract_game_assets.py`; the original remains untouched.
 
 Open decisions (see `docs/ORIGINAL_GAME_AUDIT.md` §12 and `ARCHITECTURE.md` §16):
@@ -251,7 +252,7 @@ Open decisions (see `docs/ORIGINAL_GAME_AUDIT.md` §12 and `ARCHITECTURE.md` §1
 - Restart/game-over policy.
 - Touch aim policy.
 - Controller support priority.
-- Audio engine confirmation.
+- Audio engine confirmation (SoLoud chosen; device validation pending).
 - Resolution/aspect adaptation.
 - Application icon (the current icon is the Flutter default).
 - Play Store vs sideload.
@@ -315,7 +316,7 @@ Do not modify the repository copy for experiments. Copy it to `/tmp` first.
 - No secrets, build outputs or original files are modified.
 - The change is committed on the correct branch with a clear message.
 
-## 18. Phase 2, Phase 3 and Phase 4 implementation notes
+## 18. Phase 2 to Phase 5 implementation notes
 
 Implemented:
 - Rust `sim/sword.rs`: ground pickup, idle follow, bob/lean, three attack variants, held-attack queueing, lunge, slash spawn, cleanse flight/plunge and return.
@@ -334,17 +335,28 @@ Implemented:
 - Rust `api/core.rs`: `load_sections`, section transitions, gate payment/full heal/forced dash, shop proximity, `buy_upgrade`, four original upgrades with +1 price escalation and invalid-next-section protection.
 - Dart `GameAssets`: parses the six-section chain, gate costs and shop positions.
 - Dart `GameView` / `GamePage`: section tiles, gate button/cost frames, shop floor, section tint, gate/wave HUD and the shop overlay.
+- Rust `GameEvent`/`GameEventKind`: one-shot events drained by `GameCore.tick` for sword, cleanse, coin, gate, section, hazard, shop, spawn, damage and game-over facts.
+- Dart `GameAudio`: SoLoud stem mixer and SFX player; `SilentGameAudio` for tests.
+- Dart `AudioManifest` / `PresentationAssets`: audio, lighting, particle and background manifests.
+- Dart `GameView`: screen-space background, additive lights, section particles, slash light, section fade and reduced-motion camera shake.
+- Dart `GamePage`: event-to-SFX mapping, section mute sync, pause/resume and lifecycle audio handling.
+- Dart settings: music/effects volume and mute, persisted with `shared_preferences`.
+- Asset extraction: `audio.json`, `presentation.json`, seven stems, four SFX, four lighting textures, Bebas Neue and its OFL licence.
 
-Known Phase 4 limitations:
-- Audio playback, section audio mutes, transition tweens and final VFX are not implemented.
-- Audio playback is not implemented; extracted SFX are not bundled.
+Known Phase 5 limitations:
+- Audio, lighting and particles have not been observed on a physical Android device.
+- Stem sync, loop gaps, audio focus, headphone changes and background/resume audio are unverified.
+- Lighting is additive and approximates Godot `Light2D`; particles are deterministic points, not a GPU system.
+- Only four original SFX exist and are played; coin, dash, damage, gate, shop and UI events stay silent.
+- Music/SFX licensing is unresolved for public distribution.
 - Stun state and the unused horizontal spear are omitted; the original has no reachable transition to stun and the horizontal spear is unused.
 - The intro floor has gaps between tile islands. The original movement can dash across them; do not add invisible bridges.
-- Android runtime verification still requires a physical device or KVM runner.
 - Profile-mode performance and memory are not measured.
 
-Phase 4 still needs:
+Phase 5 still needs:
+- CI verification of the Phase 5 commit.
 - A physical-device or KVM emulator run of the Android integration test.
-- Profile-mode frame-time and memory measurements on a mid-range device.
-- CI verification and release publication.
-- Review and acceptance before Phase 5.
+- A full-loop stem-sync and audio-focus check on a device.
+- Profile-mode frame-time and memory measurements, especially the 2000-particle hall.
+- A side-by-side visual comparison with the original Godot build.
+- Review and acceptance before Phase 6.

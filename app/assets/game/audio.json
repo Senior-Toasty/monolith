@@ -1,0 +1,110 @@
+{
+  "stems": [
+    {
+      "id": "drums",
+      "volumeDb": -0.130497,
+      "defaultMuted": true,
+      "send": "Master",
+      "file": "assets/game/audio/stems/drums.mp3",
+      "source": "sounds/drums.mp3",
+      "loop": true
+    },
+    {
+      "id": "drums_light",
+      "volumeDb": -17.0211,
+      "defaultMuted": true,
+      "send": "Master",
+      "file": "assets/game/audio/stems/drums_light.mp3",
+      "source": "sounds/drums_light.mp3",
+      "loop": true
+    },
+    {
+      "id": "guitar_rhythm",
+      "volumeDb": 0.662756,
+      "defaultMuted": true,
+      "send": "Master",
+      "file": "assets/game/audio/stems/guitar_rhythm.mp3",
+      "source": "sounds/guitar_rhythm.mp3",
+      "loop": true
+    },
+    {
+      "id": "guitar_melody",
+      "volumeDb": -6.57885,
+      "defaultMuted": true,
+      "send": "Master",
+      "file": "assets/game/audio/stems/guitar_melody.mp3",
+      "source": "sounds/guitar_melody.mp3",
+      "loop": true
+    },
+    {
+      "id": "guitar_background",
+      "volumeDb": -10.0692,
+      "defaultMuted": true,
+      "send": "Master",
+      "file": "assets/game/audio/stems/guitar_background.mp3",
+      "source": "sounds/guitar_background.mp3",
+      "loop": true
+    },
+    {
+      "id": "piano_chords",
+      "volumeDb": -4.24723,
+      "defaultMuted": false,
+      "send": "Master",
+      "file": "assets/game/audio/stems/piano_chords.mp3",
+      "source": "sounds/piano_chords.mp3",
+      "loop": true
+    },
+    {
+      "id": "piano_melody",
+      "volumeDb": -15.2046,
+      "defaultMuted": true,
+      "send": "Master",
+      "file": "assets/game/audio/stems/piano_melody.mp3",
+      "source": "sounds/piano_melody.mp3",
+      "loop": true
+    }
+  ],
+  "sfx": {
+    "sword_pickup": {
+      "source": "sounds/unsheath.mp3",
+      "volumeDb": 0.0,
+      "file": "assets/game/audio/unsheath.mp3",
+      "pitchMin": 1.0,
+      "pitchMax": 1.0
+    },
+    "sword_swing": {
+      "source": "sounds/woosh.mp3",
+      "volumeDb": -16.555,
+      "file": "assets/game/audio/woosh.mp3",
+      "pitchMin": 0.6,
+      "pitchMax": 1.2
+    },
+    "sword_hit": {
+      "source": "sounds/sword_hit_3.mp3",
+      "volumeDb": -20.0,
+      "file": "assets/game/audio/sword_hit_3.mp3",
+      "pitchMin": 1.0,
+      "pitchMax": 1.0
+    },
+    "cleanse_completed": {
+      "source": "sounds/monolith done.mp3",
+      "volumeDb": -12.735,
+      "file": "assets/game/audio/monolith_done.mp3",
+      "pitchMin": 1.0,
+      "pitchMax": 1.0
+    }
+  },
+  "unavailableTriggers": [
+    "coin collected (the original coin stream is empty)",
+    "gate opened (the original gate stream is empty)",
+    "shop purchase (no original sound)",
+    "player damage (no original sound)",
+    "dash (no original sound)",
+    "UI (no original sound)"
+  ],
+  "unusedSources": [
+    "sounds/sword_hit.mp3",
+    "sounds/sword_hit_2.mp3",
+    "sounds/theme.mp3"
+  ]
+}

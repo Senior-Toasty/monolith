@@ -122,6 +122,39 @@ jobs:
           print("section chain validated:", names)
           PY
 
+      - name: Verify Phase 5 audio and presentation assets
+        run: |
+          set -eu
+          test -s app/assets/game/audio.json
+          test -s app/assets/game/presentation.json
+          test -s app/assets/game/lighting/sky_light.png
+          test -s app/assets/game/lighting/lantern_light.png
+          test -s app/assets/game/fonts/BebasNeue-Regular.ttf
+          test -s app/assets/licenses/BebasNeue-OFL.txt
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          audio = json.loads(Path("app/assets/game/audio.json").read_text())
+          assert len(audio["stems"]) == 7, audio["stems"]
+          assert len(audio["sfx"]) == 4, audio["sfx"]
+          for stem in audio["stems"]:
+              assert Path("app", stem["file"]).is_file(), stem["file"]
+          for cue in audio["sfx"].values():
+              assert Path("app", cue["file"]).is_file(), cue["file"]
+
+          presentation = json.loads(
+              Path("app/assets/game/presentation.json").read_text()
+          )
+          assert presentation["skyLight"] is not None
+          assert presentation["slashLight"] is not None
+          assert len(presentation["sections"]) == 6
+          for name, section in presentation["sections"].items():
+              assert section["particles"] is not None, name
+              assert section["particles"]["amount"] > 0, name
+          print("audio and presentation assets validated")
+          PY
+
       - name: Reject committed signing material
         run: |
           set -eu
@@ -192,6 +225,9 @@ jobs:
       - name: Build host Rust library
         working-directory: rust
         run: cargo build --workspace --release
+
+      - name: Install host C++ toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang
 
       - name: flutter pub get
         working-directory: app
@@ -295,6 +331,9 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      - name: Install host C++ toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang
 
       - name: Run boundary integration
         run: bash tool/test_integration.sh

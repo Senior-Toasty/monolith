@@ -11,7 +11,7 @@ use crate::sim::shrine::Shrine;
 use crate::sim::sword::{Slash, Sword};
 use crate::sim::wave::WaveSpawner;
 
-pub const API_VERSION: u32 = 1;
+pub const API_VERSION: u32 = 2;
 pub const CORE_NAME: &str = "monolith_core";
 pub const MAX_SELF_TEST_ITERATIONS: u32 = 100_000;
 
@@ -105,6 +105,42 @@ pub enum ShrineState {
     Idle,
     Cleansing,
     Cleansed,
+}
+
+/// One-shot gameplay facts consumed by the presentation layer.
+///
+/// Events are drained by `GameCore::tick`, so a snapshot returned by
+/// `game_snapshot` never replays an old sound or effect.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameEventKind {
+    SwordPickup,
+    SwordSwing,
+    SwordHit,
+    EnemyDefeated,
+    PlayerDamaged,
+    PlayerFell,
+    Dash,
+    CleanseStarted,
+    CleanseCompleted,
+    CoinCollected,
+    GateOpened,
+    SectionEntered,
+    BeamTelegraph,
+    SpearLaunched,
+    SpearLanded,
+    ShopOpened,
+    ShopPurchased,
+    EnemySpawned,
+    GameOver,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct GameEvent {
+    pub id: u64,
+    pub kind: GameEventKind,
+    pub x: f64,
+    pub y: f64,
+    pub variant: u32,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -469,6 +505,7 @@ pub struct GameSnapshot {
     pub spears: Vec<SpearSnapshot>,
     pub hud: HudSnapshot,
     pub section: SectionSnapshot,
+    pub events: Vec<GameEvent>,
 }
 
 #[derive(Debug, Clone)]
@@ -582,6 +619,8 @@ pub struct GameCore {
     dash_price: u32,
     transition_seconds: f64,
     next_enemy_id: u32,
+    events: Vec<GameEvent>,
+    next_event_id: u64,
 }
 
 impl GameCore {
@@ -625,7 +664,20 @@ impl GameCore {
             dash_price: 1,
             transition_seconds: 0.0,
             next_enemy_id: 0,
+            events: Vec::new(),
+            next_event_id: 0,
         })
+    }
+
+    fn push_event(&mut self, kind: GameEventKind, x: f64, y: f64, variant: u32) {
+        self.next_event_id = self.next_event_id.saturating_add(1);
+        self.events.push(GameEvent {
+            id: self.next_event_id,
+            kind,
+            x,
+            y,
+            variant,
+        });
     }
 
     /// Replaces the active room and resets the run.
@@ -681,6 +733,7 @@ impl GameCore {
         self.dash_price = 1;
         self.transition_seconds = 0.0;
         self.next_enemy_id = 0;
+        self.events.clear();
     }
 
     /// Replaces the run with the original section chain.
@@ -717,6 +770,7 @@ impl GameCore {
         self.hit_stop_seconds = 0.0;
         self.paused = false;
         self.room_loaded = true;
+        self.events.clear();
         self.load_section(start_index as usize);
         self.clock.reset();
         Ok(())
@@ -784,6 +838,12 @@ impl GameCore {
         let positions = wave.start(0, &mut self.rng);
         self.wave = wave;
         self.spawn_wave_enemies(positions);
+        self.push_event(
+            GameEventKind::SectionEntered,
+            section.spawn_x,
+            section.spawn_y,
+            index as u32,
+        );
     }
 
     fn spawn_wave_enemies(&mut self, positions: Vec<RoomTile>) {
@@ -799,9 +859,11 @@ impl GameCore {
         self.enemies
             .push(Mumford::new(self.next_enemy_id, &definition));
         self.next_enemy_id = self.next_enemy_id.saturating_add(1);
+        self.push_event(GameEventKind::EnemySpawned, x, y, 0);
     }
 
     fn update_shop_proximity(&mut self) {
+        let previous = self.active_shop;
         let mut nearest = None;
         let mut nearest_distance = f64::MAX;
         for (index, shop) in self.shops.iter().enumerate() {
@@ -812,6 +874,14 @@ impl GameCore {
             }
         }
         self.active_shop = nearest;
+        if self.active_shop != previous {
+            if let Some(index) = self.active_shop {
+                if let Some(shop) = self.shops.get(index as usize) {
+                    let (x, y) = (shop.x, shop.y);
+                    self.push_event(GameEventKind::ShopOpened, x, y, index);
+                }
+            }
+        }
     }
 
     fn update_gate_and_exit(&mut self) -> bool {
@@ -855,6 +925,13 @@ impl GameCore {
         self.player.heal_full();
         self.player.force_dash(Vec2::new(0.89, -0.44));
         self.gate_paid = true;
+        self.push_event(GameEventKind::GateOpened, gate.x, gate.y, 0);
+        self.push_event(
+            GameEventKind::Dash,
+            self.player.position.x,
+            self.player.position.y,
+            0,
+        );
         self.enemies.clear();
         self.telegraphs.clear();
         self.spears.clear();
@@ -873,6 +950,12 @@ impl GameCore {
         if self.currency < price {
             return false;
         }
+        let shop_index = self.active_shop.unwrap_or(0);
+        let (shop_x, shop_y) = self
+            .shops
+            .get(shop_index as usize)
+            .map(|shop| (shop.x, shop.y))
+            .unwrap_or((self.player.position.x, self.player.position.y));
         self.currency -= price;
         match kind {
             UpgradeKind::Damage => {
@@ -895,6 +978,7 @@ impl GameCore {
                 self.dash_price += 1;
             }
         }
+        self.push_event(GameEventKind::ShopPurchased, shop_x, shop_y, kind as u32);
         true
     }
 
@@ -1007,7 +1091,9 @@ impl GameCore {
             self.clock = clock;
             result?;
         }
-        Ok(self.game_snapshot())
+        let mut snapshot = self.game_snapshot();
+        snapshot.events = std::mem::take(&mut self.events);
+        Ok(snapshot)
     }
 
     fn step_gameplay(&mut self, input: InputFrame, dt: f64) {
@@ -1027,16 +1113,45 @@ impl GameCore {
 
         if !self.player.dead {
             let falls_before = self.player.falls;
+            let was_dashing = self.player.dashing;
             self.player.step(
                 input,
                 dt,
                 |x, y| self.room.contains_floor(x, y),
                 &mut self.pickups,
             );
+            if !was_dashing && self.player.dashing {
+                self.push_event(
+                    GameEventKind::Dash,
+                    self.player.position.x,
+                    self.player.position.y,
+                    0,
+                );
+            }
             if self.player.falls > falls_before {
                 self.player.take_fall_damage(1);
                 self.camera.add_shake(10.0);
                 self.hit_stop_seconds = 0.2;
+                self.push_event(
+                    GameEventKind::PlayerFell,
+                    self.player.position.x,
+                    self.player.position.y,
+                    self.player.falls,
+                );
+                self.push_event(
+                    GameEventKind::PlayerDamaged,
+                    self.player.position.x,
+                    self.player.position.y,
+                    1,
+                );
+                if self.player.dead {
+                    self.push_event(
+                        GameEventKind::GameOver,
+                        self.player.position.x,
+                        self.player.position.y,
+                        0,
+                    );
+                }
             }
 
             if self.update_gate_and_exit() {
@@ -1048,22 +1163,47 @@ impl GameCore {
                 if (self.player.position - sword_position).length() <= self.room.sword.pickup_radius
                 {
                     self.sword.pickup(sword_position.x, sword_position.y);
+                    self.push_event(
+                        GameEventKind::SwordPickup,
+                        sword_position.x,
+                        sword_position.y,
+                        0,
+                    );
                 }
             }
 
             self.update_cleanse_targets();
+            let was_cleansing = self.sword.snapshot().state == SwordState::Cleansing;
 
             if let Some(slash) = self
                 .sword
                 .handle_input(input, &mut self.player, &mut self.shrines)
             {
+                let snapshot = slash.snapshot();
                 self.slashes.push(slash);
+                self.push_event(
+                    GameEventKind::SwordSwing,
+                    snapshot.x,
+                    snapshot.y,
+                    snapshot.variant,
+                );
             }
             if let Some(slash) = self
                 .sword
                 .step(dt, input, &mut self.player, &mut self.shrines)
             {
+                let snapshot = slash.snapshot();
                 self.slashes.push(slash);
+                self.push_event(
+                    GameEventKind::SwordSwing,
+                    snapshot.x,
+                    snapshot.y,
+                    snapshot.variant,
+                );
+            }
+            if !was_cleansing && self.sword.snapshot().state == SwordState::Cleansing {
+                let position = self.sword.snapshot();
+                self.push_event(GameEventKind::CleanseStarted, position.x, position.y, 0);
             }
             let shake = self.sword.take_shake();
             if shake > 0.0 {
@@ -1116,6 +1256,7 @@ impl GameCore {
     }
 
     fn update_slashes(&mut self, dt: f64) {
+        let mut hits: Vec<(f64, f64, u32, bool)> = Vec::new();
         for slash in &mut self.slashes {
             for enemy in &mut self.enemies {
                 if slash.try_hit(enemy) {
@@ -1124,21 +1265,36 @@ impl GameCore {
                         _ => 12.0,
                     };
                     self.camera.add_shake(shake);
+                    let snapshot = enemy.snapshot();
+                    hits.push((snapshot.x, snapshot.y, slash.variant(), enemy.dead()));
                 }
             }
             slash.step(dt);
+        }
+        for (x, y, variant, defeated) in hits {
+            self.push_event(GameEventKind::SwordHit, x, y, variant);
+            if defeated {
+                self.push_event(GameEventKind::EnemyDefeated, x, y, 0);
+            }
         }
         self.slashes.retain(|slash| slash.active());
     }
 
     fn update_shrines(&mut self, dt: f64) {
+        let mut completed = Vec::new();
         for shrine in &mut self.shrines {
-            if shrine.step(dt, self.cleanse_power) && shrine.take_reward() {
-                let position = shrine.reward_position();
-                self.coins
-                    .push(Coin::new(self.next_coin_id, position.x, position.y));
-                self.next_coin_id = self.next_coin_id.saturating_add(1);
+            if shrine.step(dt, self.cleanse_power) {
+                completed.push(shrine.position());
+                if shrine.take_reward() {
+                    let position = shrine.reward_position();
+                    self.coins
+                        .push(Coin::new(self.next_coin_id, position.x, position.y));
+                    self.next_coin_id = self.next_coin_id.saturating_add(1);
+                }
             }
+        }
+        for position in completed {
+            self.push_event(GameEventKind::CleanseCompleted, position.x, position.y, 0);
         }
     }
 
@@ -1152,6 +1308,7 @@ impl GameCore {
                         position.y,
                     ));
                     self.next_hazard_id = self.next_hazard_id.saturating_add(1);
+                    self.push_event(GameEventKind::BeamTelegraph, position.x, position.y, 0);
                 }
             }
             crate::sim::enemy::EnemyAction::Spears(positions) => {
@@ -1164,6 +1321,12 @@ impl GameCore {
                         variant,
                     ));
                     self.next_hazard_id = self.next_hazard_id.saturating_add(1);
+                    self.push_event(
+                        GameEventKind::SpearLaunched,
+                        position.x,
+                        position.y,
+                        variant,
+                    );
                 }
             }
         }
@@ -1178,11 +1341,20 @@ impl GameCore {
         let can_be_hurt =
             !self.player.dead && self.player.invulnerable_seconds <= 0.0 && !self.player.dashing;
         let mut hits = 0u32;
+        let mut landed = Vec::new();
         for spear in &mut self.spears {
+            let was_falling = spear.snapshot().state == SpearState::Falling;
             spear.step(dt);
+            if was_falling && spear.snapshot().state == SpearState::Landed {
+                let snapshot = spear.snapshot();
+                landed.push((snapshot.x, snapshot.y, snapshot.landed_variant));
+            }
             if spear.try_hit(self.player.position, can_be_hurt) {
                 hits = hits.saturating_add(1);
             }
+        }
+        for (x, y, variant) in landed {
+            self.push_event(GameEventKind::SpearLanded, x, y, variant);
         }
         for _ in 0..hits {
             self.damage_player(1);
@@ -1191,10 +1363,16 @@ impl GameCore {
     }
 
     fn update_coins(&mut self, dt: f64) {
+        let mut collected = Vec::new();
         for coin in &mut self.coins {
             if coin.step(dt, self.player.position) {
                 self.currency = self.currency.saturating_add(1);
+                let snapshot = coin.snapshot();
+                collected.push((snapshot.x, snapshot.y));
             }
+        }
+        for (x, y) in collected {
+            self.push_event(GameEventKind::CoinCollected, x, y, 0);
         }
         self.coins.retain(|coin| coin.active());
     }
@@ -1204,6 +1382,20 @@ impl GameCore {
         if self.player.take_damage(amount as i32) {
             self.camera.add_shake(10.0);
             self.hit_stop_seconds = 0.2;
+            self.push_event(
+                GameEventKind::PlayerDamaged,
+                self.player.position.x,
+                self.player.position.y,
+                amount,
+            );
+            if self.player.dead {
+                self.push_event(
+                    GameEventKind::GameOver,
+                    self.player.position.x,
+                    self.player.position.y,
+                    0,
+                );
+            }
             true
         } else {
             false
@@ -1267,6 +1459,7 @@ impl GameCore {
                 active_shop: self.active_shop.map(|id| id as i32).unwrap_or(-1),
             },
             section: self.section_snapshot(),
+            events: Vec::new(),
         }
     }
 
@@ -1349,6 +1542,7 @@ impl GameCore {
             self.currency = 0;
             self.rng = Rng::new(self.seed);
         }
+        self.events.clear();
         self.paused = false;
     }
 
@@ -1818,6 +2012,71 @@ mod tests {
         assert_eq!(snapshot.player.dash_charges, 0);
         assert!(snapshot.player.dashing);
         assert_eq!(snapshot.player.animation, PlayerAnimation::Dash);
+        assert!(snapshot
+            .events
+            .iter()
+            .any(|event| event.kind == GameEventKind::Dash));
+    }
+
+    #[test]
+    fn pickup_swing_and_hit_events_are_delivered_once() {
+        let mut core = GameCore::new(1).expect("valid core");
+        core.load_room(combat_room());
+
+        let picked = core
+            .tick(InputFrame::default(), 1.0 / 60.0)
+            .expect("valid tick");
+        assert!(picked
+            .events
+            .iter()
+            .any(|event| event.kind == GameEventKind::SwordPickup));
+        assert!(picked.events.iter().all(|event| event.id > 0));
+
+        let attacked = core.tick(attack_right(), 1.0 / 60.0).expect("valid tick");
+        assert!(attacked
+            .events
+            .iter()
+            .any(|event| event.kind == GameEventKind::SwordSwing));
+        assert!(attacked
+            .events
+            .iter()
+            .any(|event| event.kind == GameEventKind::SwordHit));
+
+        let repeated = core.game_snapshot();
+        assert!(repeated.events.is_empty());
+        let idle = core
+            .tick(InputFrame::default(), 1.0 / 60.0)
+            .expect("valid tick");
+        assert!(idle
+            .events
+            .iter()
+            .all(|event| event.kind != GameEventKind::SwordSwing));
+    }
+
+    #[test]
+    fn damage_and_death_events_are_emitted_by_the_core() {
+        let mut core = GameCore::new(1).expect("valid core");
+        core.load_room(test_room());
+
+        assert!(core.damage_player(1));
+        let damaged = core
+            .tick(InputFrame::default(), 1.0 / 60.0)
+            .expect("valid tick");
+        assert!(damaged
+            .events
+            .iter()
+            .any(|event| event.kind == GameEventKind::PlayerDamaged));
+
+        advance(&mut core, InputFrame::default(), 2.5);
+        assert!(core.damage_player(3));
+        let dead = core
+            .tick(InputFrame::default(), 1.0 / 60.0)
+            .expect("valid tick");
+        assert!(dead.player.dead);
+        assert!(dead
+            .events
+            .iter()
+            .any(|event| event.kind == GameEventKind::GameOver));
     }
 
     #[test]

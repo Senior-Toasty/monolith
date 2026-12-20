@@ -15,12 +15,18 @@ void main() {
         themePreference: AppThemePreference.dark,
         textScale: 1.1,
         reduceMotion: true,
+        musicVolume: 0.4,
+        sfxVolume: 0.6,
+        audioMuted: true,
       );
 
-      final tooLarge = settings.copyWith(textScale: 9);
+      final tooLarge = settings.copyWith(textScale: 9, musicVolume: 2);
       expect(tooLarge.textScale, AppSettings.maximumTextScale);
       expect(tooLarge.themePreference, AppThemePreference.dark);
       expect(tooLarge.reduceMotion, isTrue);
+      expect(tooLarge.musicVolume, 1.0);
+      expect(tooLarge.sfxVolume, 0.6);
+      expect(tooLarge.audioMuted, isTrue);
 
       final tooSmall = settings.copyWith(textScale: 0);
       expect(tooSmall.textScale, AppSettings.minimumTextScale);
@@ -53,6 +59,9 @@ void main() {
         themePreference: AppThemePreference.light,
         textScale: 1.25,
         reduceMotion: true,
+        musicVolume: 0.35,
+        sfxVolume: 0.8,
+        audioMuted: true,
       );
 
       await store.save(expected);

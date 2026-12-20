@@ -40,6 +40,7 @@ SPEAR_SCENE = (
 )
 SHRINE_SCENE = SOURCE / "assets" / "environment" / "skill_shrine" / "skill_shrine_node.tscn"
 GROUND_SWORD_SCENE = SOURCE / "assets" / "sword" / "ground_sword.tscn"
+SLASH_SCENE = SOURCE / "assets" / "sword" / "slashes" / "slash_node.tscn"
 ROOM_SCENE = SOURCE / "assets" / "environment" / "tile_sections" / "intro_section.tscn"
 LEVEL_SCENE = SOURCE / "levels" / "test_level.tscn"
 INTRO_COMBAT_SCENE = SOURCE / "assets" / "environment" / "tile_sections" / "intro_combat.tscn"
@@ -281,6 +282,239 @@ def parse_color(value: str) -> list[float]:
     return [float(part) for part in match.groups()]
 
 
+def parse_vector2(value: str, default: tuple[float, float]) -> tuple[float, float]:
+    match = re.match(r"Vector2\( ([\d.-]+), ([\d.-]+) \)", value)
+    if not match:
+        return default
+    return float(match.group(1)), float(match.group(2))
+
+
+def parse_float(value: str | None, default: float) -> float:
+    if value is None:
+        return default
+    return float(value)
+
+
+LIGHT_TEXTURES = {
+    "assets/lighting/sky_light.png": "lighting/sky_light.png",
+    "assets/lighting/light_ray_2.png": "lighting/light_ray.png",
+    "assets/lighting/room light.png": "lighting/room_light.png",
+    "assets/lighting/lantern light 2.png": "lighting/lantern_light.png",
+}
+
+
+def parse_lights(scene: str, offset: tuple[float, float] = (0.0, 0.0)) -> list[dict]:
+    resources = {
+        resource_id: path
+        for path, resource_id in re.findall(
+            r'\[ext_resource path="res://([^"]+)" type="Texture" id=(\d+)\]', scene
+        )
+    }
+    lights = []
+    for block in re.split(r"\n(?=\[node )", scene):
+        if 'type="Light2D"' not in block:
+            continue
+        texture = re.search(r"texture = ExtResource\( (\d+) \)", block)
+        if not texture:
+            continue
+        source = resources.get(texture.group(1))
+        if source not in LIGHT_TEXTURES:
+            continue
+        properties = {
+            line.split(" = ", 1)[0]: line.split(" = ", 1)[1]
+            for line in block.splitlines()[1:]
+            if " = " in line
+        }
+        position = parse_vector2(properties.get("position", ""), (0.0, 0.0))
+        scale = parse_vector2(properties.get("scale", ""), (1.0, 1.0))
+        lights.append(
+            {
+                "texture": f"assets/game/{LIGHT_TEXTURES[source]}",
+                "x": position[0] + offset[0],
+                "y": position[1] + offset[1],
+                "rotation": parse_float(properties.get("rotation"), 0.0),
+                "scaleX": scale[0],
+                "scaleY": scale[1],
+                "textureScale": parse_float(properties.get("texture_scale"), 1.0),
+                "energy": parse_float(properties.get("energy"), 1.0),
+                "color": parse_color(
+                    properties.get("color", "Color( 1, 1, 1, 1 )")
+                ),
+            }
+        )
+    return lights
+
+
+def parse_particles(scene: str, offset: tuple[float, float] = (0.0, 0.0)) -> dict | None:
+    node = next(
+        (
+            block
+            for block in re.split(r"\n(?=\[node )", scene)
+            if re.match(r'\[node name="level_particles"', block)
+        ),
+        None,
+    )
+    if node is None:
+        return None
+    properties = {
+        line.split(" = ", 1)[0]: line.split(" = ", 1)[1]
+        for line in node.splitlines()[1:]
+        if " = " in line
+    }
+    position = parse_vector2(properties.get("position", ""), (0.0, 0.0))
+    amount = int(properties.get("amount", "2000"))
+    lifetime = parse_float(properties.get("lifetime"), 5.0)
+    material = re.search(r"process_material = SubResource\( (\d+) \)", node)
+    extents = (300.0, 200.0)
+    gradient = [
+        [0.339844, 0.458466, 1.0, 0.0],
+        [0.402344, 1.0, 0.845917, 1.0],
+        [1.0, 1.0, 1.0, 0.0],
+    ]
+    if material:
+        material_block = re.search(
+            rf'\[sub_resource type="ParticlesMaterial" id={material.group(1)}\]\n(.*?)(?=\n\[|\Z)',
+            scene,
+            re.S,
+        )
+        if material_block:
+            values = dict(
+                line.split(" = ", 1)
+                for line in material_block.group(1).splitlines()
+                if " = " in line
+            )
+            extents = parse_vector2(values.get("emission_box_extents", ""), extents)
+    return {
+        "amount": amount,
+        "lifetime": lifetime,
+        "x": position[0] + offset[0],
+        "y": position[1] + offset[1],
+        "boxX": extents[0],
+        "boxY": extents[1],
+        "directionX": 1.0,
+        "directionY": -0.2,
+        "speed": 10.0,
+        "gradient": gradient,
+    }
+
+
+def parse_audio_buses() -> list[dict]:
+    scene = (SOURCE / "default_bus_layout.tres").read_text()
+    buses = []
+    for index in range(1, 8):
+        prefix = f"bus/{index}/"
+        properties = {
+            line.split(" = ", 1)[0].removeprefix(prefix): line.split(" = ", 1)[1]
+            for line in scene.splitlines()
+            if line.startswith(prefix)
+        }
+        buses.append(
+            {
+                "id": properties["name"].strip('"'),
+                "volumeDb": float(properties["volume_db"]),
+                "defaultMuted": properties["mute"] == "true",
+                "send": properties["send"].strip('"'),
+            }
+        )
+    return buses
+
+
+def parse_audio_player(scene: str, node_name: str) -> dict:
+    block = next(
+        (
+            candidate
+            for candidate in re.split(r"\n(?=\[node )", scene)
+            if re.match(rf'\[node name="{node_name}"', candidate)
+        ),
+        None,
+    )
+    if block is None:
+        raise SystemExit(f"missing audio player {node_name}")
+    stream = re.search(r"stream = ExtResource\( (\d+) \)", block)
+    if not stream:
+        raise SystemExit(f"audio player {node_name} has no stream")
+    resources = {
+        resource_id: path
+        for path, resource_id in re.findall(
+            r'\[ext_resource path="res://([^"]+)" type="AudioStream" id=(\d+)\]',
+            scene,
+        )
+    }
+    volume = re.search(r"volume_db = ([\d.-]+)", block)
+    return {
+        "source": resources[stream.group(1)],
+        "volumeDb": float(volume.group(1)) if volume else 0.0,
+    }
+
+
+def build_audio() -> dict:
+    buses = parse_audio_buses()
+    stem_files = {
+        "drums": "drums.mp3",
+        "drums_light": "drums_light.mp3",
+        "guitar_rhythm": "guitar_rhythm.mp3",
+        "guitar_melody": "guitar_melody.mp3",
+        "guitar_background": "guitar_background.mp3",
+        "piano_chords": "piano_chords.mp3",
+        "piano_melody": "piano_melody.mp3",
+    }
+    stems = [
+        {
+            **bus,
+            "file": f"assets/game/audio/stems/{stem_files[bus['id']]}",
+            "source": f"sounds/{stem_files[bus['id']]}",
+            "loop": True,
+        }
+        for bus in buses
+    ]
+    woosh = parse_audio_player(SWORD_SCENE.read_text(), "woosh_sound")
+    hit = parse_audio_player(MUMFORD_SCENE.read_text(), "hit_sound")
+    pickup = parse_audio_player(GROUND_SWORD_SCENE.read_text(), "sheath_sound")
+    cleanse = parse_audio_player(SHRINE_SCENE.read_text(), "done_sound")
+    return {
+        "stems": stems,
+        "sfx": {
+            "sword_pickup": {
+                **pickup,
+                "file": "assets/game/audio/unsheath.mp3",
+                "pitchMin": 1.0,
+                "pitchMax": 1.0,
+            },
+            "sword_swing": {
+                **woosh,
+                "file": "assets/game/audio/woosh.mp3",
+                "pitchMin": 0.6,
+                "pitchMax": 1.2,
+            },
+            "sword_hit": {
+                **hit,
+                "file": "assets/game/audio/sword_hit_3.mp3",
+                "pitchMin": 1.0,
+                "pitchMax": 1.0,
+            },
+            "cleanse_completed": {
+                **cleanse,
+                "file": "assets/game/audio/monolith_done.mp3",
+                "pitchMin": 1.0,
+                "pitchMax": 1.0,
+            },
+        },
+        "unavailableTriggers": [
+            "coin collected (the original coin stream is empty)",
+            "gate opened (the original gate stream is empty)",
+            "shop purchase (no original sound)",
+            "player damage (no original sound)",
+            "dash (no original sound)",
+            "UI (no original sound)",
+        ],
+        "unusedSources": [
+            "sounds/sword_hit.mp3",
+            "sounds/sword_hit_2.mp3",
+            "sounds/theme.mp3",
+        ],
+    }
+
+
 def parse_audio_settings(value: str) -> list[bool]:
     pairs = re.findall(r'\[ "([^"]+)", (true|false) \]', value)
     if len(pairs) != 7:
@@ -425,6 +659,50 @@ def parse_section(scene_path: Path) -> dict:
             ],
         },
         "nextScene": props.get("new_level_load", ""),
+        "lights": parse_lights(scene),
+        "particles": parse_particles(scene),
+    }
+
+
+def build_presentation(sections: list[dict]) -> dict:
+    level = LEVEL_SCENE.read_text()
+    sky_lights = parse_lights(level)
+    sky_light = next(
+        (light for light in sky_lights if light["texture"].endswith("sky_light.png")),
+        None,
+    )
+    background = next(
+        (
+            node
+            for node in parse_scene_nodes(level)
+            if node["name"] == "TextureRect" and node["parent"] == "CanvasLayer"
+        ),
+        None,
+    )
+    if background is None:
+        raise SystemExit("missing original background sprite transform")
+    position = parse_vector2(background["props"].get("position", ""), (0.0, 0.0))
+    scale = parse_vector2(background["props"].get("scale", ""), (1.0, 1.0))
+    slash_lights = parse_lights(SLASH_SCENE.read_text())
+    return {
+        "skyLight": sky_light,
+        "slashLight": slash_lights[0] if slash_lights else None,
+        "background": {
+            "x": position[0],
+            "y": position[1],
+            "scaleX": scale[0],
+            "scaleY": scale[1],
+            "width": 640,
+            "height": 180,
+        },
+        "order": [section["name"] for section in sections],
+        "sections": {
+            section["name"]: {
+                "lights": section.get("lights", []),
+                "particles": section.get("particles"),
+            }
+            for section in sections
+        },
     }
 
 
@@ -503,6 +781,12 @@ def build_sections() -> dict:
     intro["canvasColor"] = intro_combat["canvasColor"]
     intro["backgroundColor"] = intro_combat["backgroundColor"]
     intro["audioMutes"] = intro_combat["audioMutes"]
+    intro["lights"] = parse_lights(ROOM_SCENE.read_text()) + parse_lights(
+        INTRO_COMBAT_SCENE.read_text(), offset
+    )
+    intro["particles"] = parse_particles(
+        INTRO_COMBAT_SCENE.read_text(), offset
+    ) or parse_particles(ROOM_SCENE.read_text())
     intro["wave"] = {
         "enabled": False,
         "maxEnemies": 0,
@@ -679,13 +963,23 @@ def main() -> None:
     ):
         copy_asset(source, destination)
 
-    for source, destination in (
-        ("sounds/unsheath.mp3", "audio/unsheath.mp3"),
-        ("sounds/woosh.mp3", "audio/woosh.mp3"),
-        ("sounds/sword_hit_3.mp3", "audio/sword_hit_3.mp3"),
-        ("sounds/monolith done.mp3", "audio/monolith_done.mp3"),
-    ):
+    audio = build_audio()
+    (DEST / "audio.json").write_text(json.dumps(audio, indent=2) + "\n")
+    for stem in audio["stems"]:
+        copy_asset(
+            stem["source"],
+            stem["file"].removeprefix("assets/game/"),
+        )
+    for sfx in audio["sfx"].values():
+        copy_asset(
+            sfx["source"],
+            sfx["file"].removeprefix("assets/game/"),
+        )
+
+    for source, destination in LIGHT_TEXTURES.items():
         copy_asset(source, destination)
+
+    copy_asset("fonts/BebasNeue-Regular.ttf", "fonts/BebasNeue-Regular.ttf")
 
     for source, destination in (
         ("assets/environment/next_level_button/button_up.png", "gate/button_up.png"),
@@ -706,6 +1000,10 @@ def main() -> None:
 
     sections = build_sections()
     (DEST / "sections.json").write_text(json.dumps(sections, indent=2) + "\n")
+    presentation = build_presentation(sections["sections"])
+    (DEST / "presentation.json").write_text(
+        json.dumps(presentation, indent=2) + "\n"
+    )
 
     intro = ROOM_SCENE.read_text()
     tiles = parse_node_positions(intro, "tile_container")

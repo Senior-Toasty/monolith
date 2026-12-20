@@ -38,7 +38,8 @@ class MonolithApp extends StatelessWidget {
           },
           home: HomePage(bootstrap: bootstrap),
           routes: {
-            AppRoutes.game: (_) => GamePage(core: bootstrap.core),
+            AppRoutes.game: (_) =>
+                GamePage(core: bootstrap.core, settings: bootstrap.settings),
             AppRoutes.diagnostics: (_) => DiagnosticsPage(core: bootstrap.core),
             AppRoutes.settings: (_) =>
                 SettingsPage(controller: bootstrap.settings),

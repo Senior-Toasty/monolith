@@ -14,6 +14,9 @@ class SharedPreferencesSettingsStore implements SettingsStore {
   static const String _themeKey = 'settings.theme';
   static const String _textScaleKey = 'settings.textScale';
   static const String _reduceMotionKey = 'settings.reduceMotion';
+  static const String _musicVolumeKey = 'settings.musicVolume';
+  static const String _sfxVolumeKey = 'settings.sfxVolume';
+  static const String _audioMutedKey = 'settings.audioMuted';
 
   final SharedPreferences _preferences;
 
@@ -36,6 +39,13 @@ class SharedPreferencesSettingsStore implements SettingsStore {
     final reduceMotion =
         _preferences.getBool(_reduceMotionKey) ??
         AppSettings.defaults.reduceMotion;
+    final musicVolume =
+        _preferences.getDouble(_musicVolumeKey) ??
+        AppSettings.defaults.musicVolume;
+    final sfxVolume =
+        _preferences.getDouble(_sfxVolumeKey) ?? AppSettings.defaults.sfxVolume;
+    final audioMuted =
+        _preferences.getBool(_audioMutedKey) ?? AppSettings.defaults.audioMuted;
 
     return AppSettings(
       themePreference: themePreference,
@@ -44,6 +54,9 @@ class SharedPreferencesSettingsStore implements SettingsStore {
         AppSettings.maximumTextScale,
       ),
       reduceMotion: reduceMotion,
+      musicVolume: musicVolume.clamp(0.0, 1.0),
+      sfxVolume: sfxVolume.clamp(0.0, 1.0),
+      audioMuted: audioMuted,
     );
   }
 
@@ -53,6 +66,9 @@ class SharedPreferencesSettingsStore implements SettingsStore {
       _preferences.setString(_themeKey, settings.themePreference.name),
       _preferences.setDouble(_textScaleKey, settings.textScale),
       _preferences.setBool(_reduceMotionKey, settings.reduceMotion),
+      _preferences.setDouble(_musicVolumeKey, settings.musicVolume),
+      _preferences.setDouble(_sfxVolumeKey, settings.sfxVolume),
+      _preferences.setBool(_audioMutedKey, settings.audioMuted),
     ]);
 
     if (results.contains(false)) {

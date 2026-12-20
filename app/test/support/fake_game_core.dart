@@ -62,7 +62,7 @@ class FakeGameCoreService implements GameCoreService {
   CoreInfo get info => const CoreInfo(
     name: 'monolith_core',
     version: '0.1.0',
-    apiVersion: 1,
+    apiVersion: 2,
     fixedStepHz: 60,
     target: 'linux-x86_64',
     buildProfile: 'debug',
@@ -72,7 +72,7 @@ class FakeGameCoreService implements GameCoreService {
   CoreHealth health() {
     return CoreHealth(
       healthy: true,
-      apiVersion: 1,
+      apiVersion: 2,
       tick: BigInt.from(_tick),
       simulatedSeconds: _tick / 60,
       stepSeconds: 1 / 60,
@@ -102,7 +102,7 @@ class FakeGameCoreService implements GameCoreService {
   @override
   GameSnapshot gameSnapshot() {
     return GameSnapshot(
-      apiVersion: 1,
+      apiVersion: 2,
       tick: BigInt.from(_tick),
       paused: paused,
       roomLoaded: room != null,
@@ -163,6 +163,7 @@ class FakeGameCoreService implements GameCoreService {
             activeShop: -1,
           ),
       section: _sectionSnapshot(),
+      events: const [],
     );
   }
 

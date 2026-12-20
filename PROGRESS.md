@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 4 (sections, waves, shops and progression) implemented, CI-verified and published as signed release `v0.3.0`. Android runtime acceptance still needs a physical device or KVM runner.
+Current phase: Phase 5 (presentation and audio) implemented locally: layered stem soundtrack, four original SFX, lighting, section particles, slash light, background placement, transition fade and music/effects volume controls. CI verification and Android runtime acceptance are pending.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -17,7 +17,7 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 | 2 | Sword, cleansing and core HUD | Complete (implementation); Android runtime acceptance pending |
 | 3 | Enemies and hazards | Complete (implementation); Android runtime acceptance pending |
 | 4 | Sections, waves, shops and progression | Complete (implementation, CI and signed release); Android runtime acceptance pending |
-| 5 | Presentation and audio | Not started |
+| 5 | Presentation and audio | Implemented locally; CI and device acceptance pending |
 | 6 | Android UX and platform | Not started |
 | 7 | Settings, accessibility and persistence | Not started |
 | 8 | Release engineering | In progress — signed GitHub Release v0.1.0 published; Play/AAB, gameplay release and release QA pending |
@@ -138,7 +138,31 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 - [x] Ran the original-project validation, asset drift check, Rust fmt/clippy/tests, Dart format/analyze/tests, boundary integration and a debug APK build.
 - [ ] Run the Android integration test on a physical device or KVM runner.
 - [ ] Measure profile-mode performance and memory on a mid-range device.
-- [ ] Implement section mood audio and transition effects in Phase 5.
+- [x] Implement section mood audio and transition effects in Phase 5.
+
+## Phase 5 checklist
+
+- [x] Re-read the original lighting, background, level-particle, slash-light, audio-bus and font nodes.
+- [x] Extended `tools/extract_game_assets.py` to emit `audio.json`, `presentation.json`, the seven music stems, the four original SFX, four lighting textures, Bebas Neue and its OFL licence.
+- [x] Added `flutter_soloud` 5.6.1 and a `GameAudio` interface with `SilentGameAudio` and `MonolithAudio` implementations.
+- [x] Loaded all seven stems and started them together with looping enabled.
+- [x] Applied the original seven per-section audio mutes and the default mute state.
+- [x] Added music and effects volume controls plus a mute switch to settings, persisted with `shared_preferences`.
+- [x] Mapped the four original `GameEvent`s to `sword_pickup`, `sword_swing`, `sword_hit` and `cleanse_completed`; did not invent coin, dash, damage, gate, shop or UI sounds.
+- [x] Added pitch variation for the sword swing from the original audio stream pitch range.
+- [x] Paused and resumed stems with the game pause menu and Android app lifecycle.
+- [x] Added the original sky light, section lights and slash light with additive blending.
+- [x] Added deterministic section particles with the original amount, lifetime, emission box, direction, speed and three-stop gradient.
+- [x] Added the screen-space background gradient at its original position and scale.
+- [x] Added the 0.35 s section transition fade from the Rust transition timer.
+- [x] Applied Bebas Neue to the title, app bar and game title; bundled its OFL licence.
+- [x] Added Dart tests for the audio manifest, presentation manifest, decibel conversion, section mutes, pause/resume and settings controls.
+- [x] Ran original-project validation, asset extraction, Rust fmt/clippy/tests, Dart format/analyze/tests and a debug APK build.
+- [ ] Verify stem synchronization on a physical Android device over at least one full loop.
+- [ ] Confirm Android audio focus, headphone changes and background/resume behaviour on a device.
+- [ ] Measure profile-mode frame time and memory with lighting and 2000-particle sections.
+- [ ] Compare lighting and particles side by side with the original Godot build.
+- [ ] Review and accept Phase 5.
 
 ## Validation results
 
@@ -168,7 +192,7 @@ cargo test --workspace --all-features
 Results:
 - `cargo fmt`: pass (exit 0).
 - `cargo clippy`: pass (exit 0).
-- `cargo test`: **83 passed, 0 failed**.
+- `cargo test`: **85 passed, 0 failed**.
 
 ### Flutter and Dart
 
@@ -185,9 +209,9 @@ MONOLITH_CORE_LIB=/workspace/project/monolith/rust/target/release/libmonolith_co
 Results:
 - `dart format`: pass.
 - `flutter analyze`: **No issues found**.
-- `flutter test`: **54 passed, 0 failed, 2 skipped**, including the real host Rust boundary tests when `MONOLITH_CORE_LIB` is set.
+- `flutter test`: **59 passed, 0 failed, 2 skipped**, including the real host Rust boundary tests when `MONOLITH_CORE_LIB` is set.
 
-The test suite covers settings serialization and persistence, the core API contract, bootstrap failure handling, startup loading/error/retry, home navigation and responsive layouts, diagnostics self-test/echo/probe, settings UI and persistence failures, player input mapping, the six-section asset chain, gate/shop HUD, game page pause/load-failure states, and the real generated Rust gameplay API.
+The test suite covers settings serialization and persistence, audio and presentation manifests, decibel conversion, section mutes, pause/resume, volume controls, the core API contract, bootstrap failure handling, startup loading/error/retry, home navigation and responsive layouts, diagnostics self-test/echo/probe, settings UI and persistence failures, player input mapping, the six-section asset chain, gate/shop HUD, game page pause/load-failure states, and the real generated Rust gameplay API.
 
 ### Dart–Rust boundary
 
@@ -206,10 +230,10 @@ cd ..
 bash tool/verify_apk.sh debug
 ```
 
-Result: **pass**. The APK contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, plus the extracted `assets/game/` files. Package `com.seniortoasty.monolith`, label `Monolith`, version `0.3.0`.
+Result: **pass**. The APK contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, plus the extracted `assets/game/` files. Package `com.seniortoasty.monolith`, label `Monolith`, version `0.4.0` (version code `4000`).
 
-- Size: about 189 MB.
-- SHA-256: `ab8fcc9d4833097c590896b3b86492cf35dade892e612c356818628e64d9a1bb`.
+- Size: about 205 MB.
+- SHA-256: `8606c0c36aefae51ae2cf681e4e7e213998dcf5e2d5bb54405842377ad96d3cb`.
 
 Release:
 
@@ -232,17 +256,18 @@ Result: **pass** for the Phase 3 build. The release APK is about 53.6 MB, contai
 
 ### Bindings
 
-`flutter_rust_bridge_codegen generate` was regenerated after the Phase 4 API changes (sections, gates, shops, waves and upgrade kinds). CI regenerates and fails on drift.
+`flutter_rust_bridge_codegen generate` was regenerated after the Phase 5 API changes (one-shot `GameEvent`/`GameEventKind` and API version 2). CI regenerates and fails on drift.
 
 ### CI
 
-Phase 3 CI run `50563251100` passed on commit `904deb4`. Phase 4 has been validated locally but has not yet been pushed through CI at the time of this record:
+Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 has been validated locally but has not yet been pushed through CI at the time of this record:
 
 - Original-project validation: pass locally.
-- Rust format, Clippy and tests: pass locally (83 tests).
-- Dart format, analysis and tests: pass locally (54 tests, 2 skipped).
+- Rust format, Clippy and tests: pass locally (85 tests).
+- Dart format, analysis and tests: pass locally (59 tests, 2 skipped).
 - Dart-Rust boundary integration: pass locally (15 tests).
-- Android debug APK build and verification: pass locally.
+- Android debug APK build and verification: pass locally (version `0.4.0`).
+- Audio and presentation asset validation: pass locally.
 - CI and release verification: pending push to `main`.
 
 The configured jobs are:
@@ -290,32 +315,53 @@ Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run
 
 ## Known issues / deviations
 
-Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md` §8 and `ARCHITECTURE.md` §16. Current Phase 4 items:
+Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md` §8 and `ARCHITECTURE.md` §16. Current Phase 5 items:
 
-1. The playable slice now contains movement, dash, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops, gates and run-persistent upgrades. It is not a complete game: audio, final VFX, transition tweens, run saves and the Android runtime acceptance remain future work.
-2. Android runtime validation is manual and has not passed; a physical-device or KVM run is required before Phase 3 acceptance.
-3. Sword/attack SFX and the layered music stems are extracted but not wired; audio is deferred to Phase 5 because it requires a platform audio dependency and a lifecycle policy.
-4. The launcher icon is still the Flutter default.
-5. Asset/music/SFX licensing remains unresolved and blocks a public distribution decision.
-6. The debug APK is large because it contains four-ABI debug artifacts; use release builds for distribution.
-7. `shared_preferences` stores presentation settings only; there is no run save.
-8. The intro floor has gaps between tile islands. The original movement uses dash to cross them; Phase 2 does not add invisible bridges.
-9. The release workflow publishes a universal APK, not an Android App Bundle. Play Store work remains.
-10. The published `v0.1.0` APK predates gameplay; `v0.2.0` is the Phase 3 slice; `v0.3.0` is the Phase 4 slice.
-11. The floor, slash, enemy and spear tests are analytic, not a full physics engine; revisit only if measured gameplay needs justify Rapier2D.
-12. Mumford stun and the unused horizontal spear are omitted; see ARCHITECTURE ADR-023.
-13. The intro room contains two Mumford test targets on original floor tiles. This is a test-slice extension, not original intro content.
+1. The playable slice now contains movement, dash, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops, gates, run-persistent upgrades, layered music, four original SFX, lighting, particles, slash light and a section fade. It is not a complete game: Android runtime acceptance, haptics, audio focus and final visual comparison remain.
+2. Android runtime validation is manual and has not passed; a physical-device or KVM run is required before Phase 5 acceptance.
+3. Stem synchronization, Android audio focus, headphone changes and background/resume audio have not been observed on a device. They are implemented but unverified.
+4. Lighting is an additive approximation of Godot `Light2D`; the original uses blend modes Flutter does not expose directly. A side-by-side visual comparison is required.
+5. Section particles are deterministic approximations of `Particles2D`, not a GPU particle system. The 2000-particle hall is drawn as points and still needs profile-mode measurement.
+6. Only the four SFX present in the original project are bundled. Coin, dash, damage, gate, shop and UI sounds are silent because the original has no evidence of them.
+7. Music/SFX licensing is not established for public distribution. Only Bebas Neue has a bundled licence; the audio provenance is documented as unresolved.
+8. The launcher icon is still the Flutter default.
+9. The debug APK is large because it contains four-ABI debug artifacts; use release builds for distribution.
+10. `shared_preferences` stores presentation settings only; there is no run save.
+11. The intro floor has gaps between tile islands. The original movement uses dash to cross them; Phase 2 does not add invisible bridges.
+12. The release workflow publishes a universal APK, not an Android App Bundle. Play Store work remains.
+13. The published `v0.1.0` APK predates gameplay; `v0.2.0` is the Phase 3 slice; `v0.3.0` is the Phase 4 slice. The Phase 5 build is `0.4.0` locally and is not yet released.
+14. The floor, slash, enemy and spear tests are analytic, not a full physics engine; revisit only if measured gameplay needs justify Rapier2D.
+15. Mumford stun and the unused horizontal spear are omitted; see ARCHITECTURE ADR-023.
+16. The intro room contains two Mumford test targets on original floor tiles. This is a test-slice extension, not original intro content.
+17. Master volume is not exposed; music and effects have independent sliders plus a mute switch. The original has only per-bus mute, so no master bus was invented.
+18. The background gradient uses the original screen-space position and scale but maps it to a centred 640 × 360 design box; ultra-wide aspect handling needs a device check.
 
 ## Next actions
 
-1. Run the Android integration test on a physical device or KVM runner; record the result.
-2. Measure profile-mode frame time and memory on a mid-range device.
-3. Review and accept Phase 4.
-4. Back up the release keystore and passwords outside the repository; losing them prevents updates.
-5. Verify future releases the same way: download, `sha256sum -c`, `apksigner verify` and version metadata.
-6. Start Phase 5 only after Phase 4 acceptance: audio, VFX and transition presentation.
+1. Push the Phase 5 change and confirm the CI foundation, Rust, Flutter, bindings, boundary and Android debug jobs are green.
+2. Run the Android integration test on a physical device or KVM runner; record the result.
+3. Listen to the seven stems on a device for one full loop; confirm sync and section mutes.
+4. Check audio focus, headphone changes, pause/resume and backgrounding on a device.
+5. Measure profile-mode frame time and memory on a mid-range device, especially `hall_section_2` with 2000 particles.
+6. Compare lighting, particles, slash light and background against the original Godot build side by side.
+7. Review and accept Phase 5.
+8. Back up the release keystore and passwords outside the repository; losing them prevents updates.
+9. Verify future releases the same way: download, `sha256sum -c`, `apksigner verify` and version metadata.
+10. Start Phase 6 only after Phase 5 acceptance: Android UX, immersive mode, haptics and lifecycle polish.
 
 ## Changelog
+
+### 2026-12-20 — Phase 5 presentation and audio
+
+- Added the seven original music stems with default mute states and the original per-section mute patterns.
+- Added the four original SFX (`unsheath`, `woosh`, `sword_hit_3`, `monolith done`) behind `GameEvent`s, with pitch variation for the swing.
+- Added music/effects volume sliders and a mute switch, persisted with the existing settings store.
+- Added sky light, section lights, slash light, section particles, the screen-space background gradient and a section fade.
+- Bundled Bebas Neue and its OFL licence; applied it to the title, app bar and game title.
+- Fixed the core contract to accept API version 2 and corrected the stale boundary expectation.
+- Added `presentation_audio_test.dart` and extended asset validation in CI.
+- Validation: **85 Rust**, **59 Flutter (2 skipped)**, **15 boundary** tests; `flutter analyze` clean; debug APK `0.4.0` built and verified (`8606c0c3...`).
+- CI and Android runtime acceptance remain pending; no release has been published for Phase 5.
 
 ### 2026-12-20 — Phase 4 sections, waves, shops and progression
 

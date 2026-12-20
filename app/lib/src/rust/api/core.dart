@@ -8,8 +8,8 @@ import '../sim/clock.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `checksum`, `default_enemy_definition`, `empty`, `load_section`, `pay_gate`, `price_for`, `section_snapshot`, `spawn_enemy_action`, `spawn_mumford`, `spawn_wave_enemies`, `step_gameplay`, `update_cleanse_targets`, `update_coins`, `update_gate_and_exit`, `update_hazards`, `update_shop_proximity`, `update_shrines`, `update_slashes`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `checksum`, `default_enemy_definition`, `empty`, `load_section`, `pay_gate`, `price_for`, `push_event`, `section_snapshot`, `spawn_enemy_action`, `spawn_mumford`, `spawn_wave_enemies`, `step_gameplay`, `update_cleanse_targets`, `update_coins`, `update_gate_and_exit`, `update_hazards`, `update_shop_proximity`, `update_shrines`, `update_slashes`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 CoreInfo coreInfo() => RustLib.instance.api.crateApiCoreCoreInfo();
 
@@ -461,6 +461,63 @@ enum EnemyState {
   dead,
 }
 
+class GameEvent {
+  final BigInt id;
+  final GameEventKind kind;
+  final double x;
+  final double y;
+  final int variant;
+
+  const GameEvent({
+    required this.id,
+    required this.kind,
+    required this.x,
+    required this.y,
+    required this.variant,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ kind.hashCode ^ x.hashCode ^ y.hashCode ^ variant.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GameEvent &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          kind == other.kind &&
+          x == other.x &&
+          y == other.y &&
+          variant == other.variant;
+}
+
+/// One-shot gameplay facts consumed by the presentation layer.
+///
+/// Events are drained by `GameCore::tick`, so a snapshot returned by
+/// `game_snapshot` never replays an old sound or effect.
+enum GameEventKind {
+  swordPickup,
+  swordSwing,
+  swordHit,
+  enemyDefeated,
+  playerDamaged,
+  playerFell,
+  dash,
+  cleanseStarted,
+  cleanseCompleted,
+  coinCollected,
+  gateOpened,
+  sectionEntered,
+  beamTelegraph,
+  spearLaunched,
+  spearLanded,
+  shopOpened,
+  shopPurchased,
+  enemySpawned,
+  gameOver,
+}
+
 class GameSnapshot {
   final int apiVersion;
   final BigInt tick;
@@ -478,6 +535,7 @@ class GameSnapshot {
   final List<SpearSnapshot> spears;
   final HudSnapshot hud;
   final SectionSnapshot section;
+  final List<GameEvent> events;
 
   const GameSnapshot({
     required this.apiVersion,
@@ -496,6 +554,7 @@ class GameSnapshot {
     required this.spears,
     required this.hud,
     required this.section,
+    required this.events,
   });
 
   @override
@@ -515,7 +574,8 @@ class GameSnapshot {
       telegraphs.hashCode ^
       spears.hashCode ^
       hud.hashCode ^
-      section.hashCode;
+      section.hashCode ^
+      events.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -537,7 +597,8 @@ class GameSnapshot {
           telegraphs == other.telegraphs &&
           spears == other.spears &&
           hud == other.hud &&
-          section == other.section;
+          section == other.section &&
+          events == other.events;
 }
 
 class GateDefinition {

@@ -1,56 +1,59 @@
-# HANDOFF — Monolith Phase 4
+# HANDOFF — Monolith Phase 5
 
 Date: 2026-12-20
-Phase: 4 — Sections, waves, shops and progression
-Status: Implemented, CI-verified and published as signed release `v0.3.0`. Rust, Dart, widget and real Dart–Rust boundary tests pass. A debug APK builds and verifies. Android runtime acceptance is still pending.
+Phase: 5 — Presentation and audio
+Status: Implemented locally. Rust, Dart, widget and real Dart–Rust boundary tests pass. A debug APK builds and verifies. CI verification and Android runtime acceptance are pending.
 
 ## 1. What was done in this handoff
 
-- Re-read the original section scenes, gate, shop, wave spawner, camera/mood and audio-mute data.
-- Extended `tools/extract_game_assets.py` to emit `app/assets/game/sections.json` and extract gate/shop art without modifying `original-godot/`.
-- Preserved the original chain:
-  `intro_section -> intro_game_loop -> hall_section -> combat_section_1 -> hall_section_2 -> combat_section_2 -> hall_section`.
-- Added Rust section loading, transitions, gate payment, full heal, forced dash, exit radius and invalid-next-section protection.
-- Added the Rust wave spawner: 2 + iteration spawn count, 16 s interval, 6-iteration growth cap, 16-enemy hall cap, 2-enemy intro cap and shuffled spawn positions.
-- Added Rust shops with the original four upgrades, starting prices of 1, +1 escalation and run-persistent effects.
-- Matched original upgrade effects: damage +0.2, cleanse +1.5, max health +1 without healing, max dash +1 and refill.
-- Added section mood data (camera zoom, canvas/background colors, audio mutes) to the snapshot; Flutter applies camera zoom and color tint.
-- Added Flutter gate button/cost frames, shop floor animation and a real shop overlay. Purchases call Rust; Dart does not calculate prices.
-- Added Rust, Dart, widget and real boundary tests for sections, gates, waves, shops and upgrades.
-- Added a CI foundation check for the six-section chain and its assets.
-- Updated `PROGRESS.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `README.md`, `docs/TESTING.md` and `docs/CI_CD.md`.
+- Re-read the original `test_level.tscn`, section scenes, lighting nodes, level particles, slash light, audio buses, stream players and font nodes.
+- Extended `tools/extract_game_assets.py` to emit `audio.json`, `presentation.json`, the seven music stems, the four original SFX, four lighting textures, Bebas Neue and its OFL licence, without modifying `original-godot/`.
+- Added `flutter_soloud` 5.6.1 behind a `GameAudio` interface with a silent test implementation and a real SoLoud implementation.
+- Loaded the seven stems once, started them together with looping enabled, and applied the original per-section mute patterns and default mute states.
+- Added `GameEvent` consumption for the four original SFX: `unsheath`, `woosh`, `sword_hit_3` and `monolith done`. No coin, dash, damage, gate, shop or UI sounds were invented.
+- Added music/effects volume sliders and a mute switch to settings, persisted with the existing `shared_preferences` store.
+- Added the original sky light, section lights, slash light, section particles, screen-space background gradient and a 0.35 s section fade.
+- Applied Bebas Neue to the title, app bar and game title and bundled its OFL licence.
+- Fixed the Dart core contract to accept API version 2 and corrected the stale boundary expectation.
+- Added `presentation_audio_test.dart`; extended CI foundation validation for audio, presentation, lighting, font and licence files.
+- Updated `AGENTS.md`, `rulestofollow.md`, `HANDOFF.md`, `PROGRESS.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `docs/TESTING.md` and `docs/CI_CD.md`.
 
 ## 2. What exists now
 
 ```
 app/
-  assets/game/sections.json           six original sections, enemy template and section metadata
-  assets/game/gate/                   gate button up/down and 12 show-cost frames
-  assets/game/shop/                   four shop floor frames
-  lib/src/game/game_assets.dart       section parsing and gate/shop asset loading
-  lib/src/game/game_core_service.dart loadSections and buyUpgrade contract
-  lib/src/game/rust_game_core_service.dart real FRB implementation
-  lib/src/game/game_view.dart         section tiles, gate, shop floor and section tint
-  lib/src/features/game/game_page.dart shop overlay and gate/wave HUD
+  assets/game/audio.json              seven stems, four SFX, volume/pitch/loop data, provenance
+  assets/game/audio/stems/            seven original music stems
+  assets/game/audio/sfx/              four original SFX
+  assets/game/presentation.json       sky light, slash light, section lights, particles, background
+  assets/game/lighting/               sky_light, lantern_light, room_light, light_ray
+  assets/game/fonts/BebasNeue-Regular.ttf
+  assets/licenses/BebasNeue-OFL.txt
+  lib/src/audio/game_audio.dart       GameAudio, SilentGameAudio, MonolithAudio
+  lib/src/game/audio_assets.dart      audio stem/SFX manifest model
+  lib/src/game/presentation_assets.dart presentation manifest model and image loading
+  lib/src/game/game_view.dart         background, lights, particles, slash light, fade
+  lib/src/features/game/game_page.dart audio lifecycle, event-to-SFX, pause/resume
+  lib/src/features/settings/settings_page.dart music/effects sliders and mute
+  lib/src/app/app_theme.dart          Bebas Neue title style
   lib/src/rust/                       regenerated FRB bindings (do not edit)
 rust/
-  monolith_core/src/sim/wave.rs       original wave spawner
-  monolith_core/src/sim/player.rs     place_at for section spawns without losing upgrades
-  monolith_core/src/sim/sword.rs      damage power and place_at
-  monolith_core/src/api/core.rs       sections, gates, shops, upgrades, wave snapshots and tests
+  monolith_core/src/api/core.rs       GameEventKind/GameEvent, API version 2
 tools/
-  extract_game_assets.py              extracts section data and gate/shop assets
+  extract_game_assets.py              audio/presentation/font/licence extraction
 ```
 
-The section data preserves tile positions, spawn, gate, exit radius, next index, wave positions, shops, shrines, sword, dash pickups, camera zoom, canvas/background colors and seven audio mutes.
+The Rust core remains authoritative. Audio is driven by snapshot events and section mute data; Dart never decides damage, cleansing, purchases or section flow.
 
 ## 3. What does not exist yet
 
-- Audio playback, section music-stem mutes, transition fades and final VFX (Phase 5).
-- Android UX polish, lifecycle handling and controller support (Phase 6).
-- Run saves, meta-progression and settings persistence beyond presentation settings (Phase 7).
-- A published Phase 4 release or Android runtime evidence on a physical device or KVM runner.
-- Profile-mode performance and memory measurements.
+- Android runtime evidence for audio, lighting, particles or performance.
+- Haptics, controller support, immersive-mode polish and audio-focus handling (Phase 6).
+- A master volume control. The original has no master bus; music and effects are independent.
+- A published Phase 5 release. The local version is `0.4.0+4000`.
+- Public distribution clearance for the music/SFX. Only Bebas Neue has a bundled licence.
+- A side-by-side visual/audio comparison with the original Godot build.
+- Run saves or meta-progression. The original has none and none were added.
 
 ## 4. Validation performed
 
@@ -63,8 +66,10 @@ git diff --exit-code -- app/assets/game
 ```
 
 - Original ZIP and extraction: pass, 619 files verified.
-- Asset extraction: deterministic; `sections.json` hash is stable across runs.
-- `original-godot/` was not modified.
+- Asset extraction: pass; `original-godot/` was not modified.
+- The extractor now regenerates `sections.json` with per-section light data, plus `audio.json` and `presentation.json`.
+- `audio.json`: 7 stems, 4 SFX; every referenced file exists. Section mutes come from `sections.json`.
+- `presentation.json`: sky light, slash light, 6 sections, every section has particles.
 
 ### Rust
 
@@ -77,7 +82,7 @@ cargo test --workspace --all-features
 
 - `cargo fmt`: pass.
 - `cargo clippy`: pass.
-- `cargo test`: **83 passed, 0 failed**.
+- `cargo test`: **85 passed, 0 failed**.
 
 ### Dart and Flutter
 
@@ -90,7 +95,8 @@ flutter test
 
 - `dart format`: pass.
 - `flutter analyze`: no issues.
-- `flutter test`: **54 passed, 0 failed, 2 skipped** (the two skips require `MONOLITH_CORE_LIB`).
+- `flutter test`: **59 passed, 0 failed, 2 skipped** (the two skips require `MONOLITH_CORE_LIB`).
+- New coverage: audio manifest stems/cues/files, decibel conversion, section mute mapping, stem pause/resume, music/effects volume and mute persistence, presentation lights/particles/slash, background placement data and the settings audio controls.
 
 ### Dart–Rust boundary
 
@@ -99,7 +105,8 @@ bash tool/test_integration.sh
 ```
 
 - **15 passed** (6 core + 9 gameplay).
-- Includes a real section load/transition and a real shop purchase that raises max health from 3 to 4.
+- Includes the real section load/transition, shop purchase, Mumford telegraphs/spears, fall damage and death.
+- The core contract now accepts API version 2; the stale expectation that failed locally was fixed.
 
 ### Android debug build
 
@@ -111,38 +118,38 @@ bash tool/verify_apk.sh debug
 ```
 
 - Pass.
-- Package `com.seniortoasty.monolith`, label `Monolith`, version `0.3.0`.
-- Size: about 189 MB.
-- SHA-256: `ab8fcc9d4833097c590896b3b86492cf35dade892e612c356818628e64d9a1bb`.
+- Package `com.seniortoasty.monolith`, label `Monolith`, version `0.4.0` / `4000`.
+- Size: about 205 MB.
+- SHA-256: `8606c0c36aefae51ae2cf681e4e7e213998dcf5e2d5bb54405842377ad96d3cb`.
 - Contains `libmonolith_core.so` for `arm64-v8a`, `armeabi-v7a` and `x86_64`.
-- Contains the Phase 4 section, gate and shop assets.
+- Contains the audio, presentation, lighting, font and licence assets.
 
 A local release build was not rebuilt in this phase; CI signing and release publication remain Phase 8 work.
 
 ## 5. Deliberate deviations and risks
 
-- The hall scenes place the first floor tile at `(29, -49)` while the player enters at `(0, 0)`. The migration spawns the player on the first tile. Gates that were authored off the floor are moved to the nearest reachable tile; a paid hall gate goes to the adjacent tile so it is not paid automatically on spawn. Documented in the extractor.
-- The original gate payment frees every object in the section, including the hall shop. The migration keeps shops and shrines after payment so the four upgrades remain usable. This is a deliberate playability correction.
-- The intro gate's two authored enemies spawn when the player comes within 180 px, approximating `intro_combat._level_effect` instead of spawning at the start of the merged intro section.
-- The shop overlay uses Flutter buttons; the original card sprites, shop building and waterfall animation are Phase 5 presentation work.
-- Gate payment triggers at 8 px, matching the original 4 px button area plus player body; the prompt uses the original 39 px player area.
-- Section mood colors and camera zoom are applied immediately from the snapshot. The original 0.3–0.5 s tween is deferred to Phase 5 presentation work.
-- The wave shuffle clones the position list instead of mutating it. Spawn counts, timing, cap and deterministic seeding match; the exact shuffle sequence may differ from Godot.
-- Health upgrade raises the cap only, matching `GlobalStats._increase_max_health`; the original HUD mismatch is documented in the audit.
-- Audio mutes are carried in section data but not yet played; audio is Phase 5.
-- Licensing remains unresolved and blocks public distribution.
+- Lighting uses additive Flutter drawing over the world, not Godot `Light2D` blend modes. This is an approximation and needs a side-by-side check.
+- Particles are deterministic points derived from the original emission box, direction, speed, lifetime and gradient. They are not a GPU particle system; `hall_section_2` has 2000.
+- The background gradient is drawn in screen space with the original position and scale, mapped to a centred 640 × 360 design box. Ultra-wide aspect handling needs a device check.
+- The section fade is a 0.35 s dark overlay derived from the Rust transition timer. The original mood colour tween is not reproduced; colours apply on section entry.
+- SoLoud applies stem volume changes without an explicit 10–20 ms ramp. Clicks have not been observed or ruled out on a device.
+- Stem synchronization is implemented by starting all stems together. It has not been verified over a full loop on Android.
+- The four bundled SFX are the only ones with evidence in the original. Silent events remain silent.
+- Audio focus and headphone changes rely on SoLoud defaults; explicit focus handling is Phase 6.
+- Music/SFX licensing is unresolved. Do not publish a public build until provenance is cleared.
+- Android runtime acceptance remains manual because this sandbox has no KVM or physical device.
 
-## 6. Exact objectives for Phase 5
+## 6. Exact objectives for Phase 6
 
-Phase 5 is presentation and audio. Do not add new gameplay systems.
+Phase 6 is Android UX and platform. Do not add new gameplay systems or content.
 
-1. Add the seven synchronized original music stems and the section audio-mute rules from `sections.json`.
-2. Add sword, hit, spear, cleanse, coin, gate, shop and player SFX using the original files.
-3. Add section transition fades, mood tweening and camera easing.
-4. Add level particles, shrine/shop ambience and final visual effects.
-5. Add haptics on damage, spear landing, gate payment and purchases.
-6. Preserve the Rust-authoritative state; audio is driven by snapshots/events, not duplicated gameplay rules.
-7. Add audio tests for stem mute state and asset availability; keep all Phase 1B–4 tests green.
+1. Implement immersive fullscreen, screen-awake behaviour and a back-gesture pause path.
+2. Add haptics for damage, spear landing, gate payment, purchases and sword hits, behind a setting.
+3. Implement explicit Android audio focus, duck/pause on loss and resume policy.
+4. Verify and, if needed, fix stem sync, loop gaps and section mute transitions on a device.
+5. Add a physical-device or KVM acceptance run for audio, lighting and 2000-particle sections.
+6. Measure profile-mode frame time, memory and APK size; optimise only with evidence.
+7. Keep Rust authoritative and all Phase 1A–5 tests green.
 8. Update `PROGRESS.md`, `HANDOFF.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `docs/TESTING.md` and `docs/CI_CD.md`.
 
 ## 7. Environment notes
@@ -154,6 +161,7 @@ Phase 5 is presentation and audio. Do not add new gameplay systems.
 - NDK 28.2.13676358 at `/workspace/toolchains/android-sdk/ndk/28.2.13676358`.
 - Java 21 at `/usr/lib/jvm/java-21-openjdk-amd64`.
 - Toolchain environment file: `/workspace/toolchains/env.sh`.
+- Host C++ toolchain: clang. `flutter_soloud` needs it for host tests and builds.
 - No KVM; the Android emulator was not started locally.
 
 Useful commands:
@@ -168,28 +176,29 @@ cd app && flutter build apk --debug
 
 ## 8. Published release
 
-`v0.3.0` is the Phase 4 gameplay slice:
+`v0.3.0` remains the latest published release (Phase 4):
 - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.3.0
 - Commit: `3deb360b93a6782b8ae01712df214ffa447321cc`
 - APK SHA-256: `8a95086175360d378ec4e9b261b1781dfd8992dc8b366afb010039c452d1d35e`.
 - Signing certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
 - CI run `50568628764` is green; release workflow run `50569435929` published the APK.
 
-`v0.2.0` is the Phase 3 slice; `v0.1.0` predates gameplay.
+`v0.2.0` is the Phase 3 slice; `v0.1.0` predates gameplay. No Phase 5 release exists.
 
 ## 9. Handoff checklist
 
-- [x] Original section, gate, shop and wave data inspected.
-- [x] Section JSON and gate/shop assets extracted reproducibly.
-- [x] Rust sections, waves, shops, upgrades and gates implemented and tested.
-- [x] Flutter section rendering, shop overlay and gate/wave HUD implemented.
-- [x] FRB bindings regenerated.
+- [x] Original lighting, particle, background, audio and font data inspected.
+- [x] Audio and presentation manifests and assets extracted reproducibly.
+- [x] Seven stems, four SFX, per-section mutes and volume controls implemented.
+- [x] Lighting, particles, slash light, background and section fade implemented.
+- [x] Bebas Neue applied and its licence bundled.
+- [x] Core API contract updated to version 2.
 - [x] Rust, Dart, widget and real boundary tests pass.
-- [x] GitHub Actions CI is green for the Phase 4 commit.
-- [x] Signed `v0.3.0` release APK published and checksum verified.
 - [x] Debug APK builds and verifies.
 - [x] Documentation updated.
-- [ ] Android runtime test observed on a physical device or KVM runner.
+- [ ] CI is green for the Phase 5 commit.
+- [ ] Android runtime audio/visual test observed on a physical device or KVM runner.
+- [ ] Stem sync, audio focus and background/resume verified on a device.
 - [ ] Profile-mode performance measured on a mid-range device.
-- [ ] Phase 4 reviewed and accepted.
-- [x] Phase 4 committed and pushed to `main`.
+- [ ] Phase 5 reviewed and accepted.
+- [ ] Phase 5 committed and pushed to `main`.

@@ -2,7 +2,7 @@
 
 ## Current starting point
 
-**Phase 9 automated acceptance is complete; signed `v0.8.1` visual-fidelity QA release is published and verified. Phase 9 is not fully accepted: clean-device, performance and side-by-side checks need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phases 0 through 8 are recorded as completed implementation phases. Phase 9 is the final phase; do not create Phase 10.** Do not rerun or overwrite completed work unless a later phase discovers a concrete regression or missing prerequisite.
+**Phase 9 automated acceptance is complete; signed `v0.8.1` visual-fidelity QA release is published and verified; `v0.8.2` is the current tile-order candidate. Phase 9 is not fully accepted: clean-device, performance and side-by-side checks need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phases 0 through 8 are recorded as completed implementation phases. Phase 9 is the final phase; do not create Phase 10.** Do not rerun or overwrite completed work unless a later phase discovers a concrete regression or missing prerequisite.
 
 Read this file and the current phase prompt before starting work.
 
@@ -61,4 +61,4 @@ When blocked:
 
 ## Starting instruction
 
-Phase 9 automated work is complete: `docs/QA_REPORT.md` records 88 Rust tests, 101 Flutter tests, 20 boundary/replay tests, the 30-minute soak, the APK/AAB measurements and the release pipeline change. The remaining work is hardware and licensing acceptance: clean-device install/update, profile-mode performance, side-by-side comparison and the art/music/SFX rights decision. Do not mark Phase 9 fully accepted until those are recorded.
+Phase 9 automated work is complete: `docs/QA_REPORT.md` records 88 Rust tests, 102 Flutter tests, 20 boundary/replay tests, the 30-minute soak, the APK/AAB measurements and the release pipeline change. The remaining work is hardware and licensing acceptance: clean-device install/update, profile-mode performance, side-by-side comparison and the art/music/SFX rights decision. Do not mark Phase 9 fully accepted until those are recorded.

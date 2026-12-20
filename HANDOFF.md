@@ -2,7 +2,7 @@
 
 Date: 2026-12-20
 Phase: 9 — QA and gameplay regression
-Status: Automated acceptance complete. Signed `v0.8.1` QA release is published and verified; `v0.8.0` remains the previous QA release. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
+Status: Automated acceptance complete. Signed `v0.8.1` QA release is published and verified; `v0.8.2` is the current tile-order candidate. `v0.8.0` remains the previous QA release. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
 
 ## Phase 9 record
 
@@ -30,14 +30,16 @@ Status: Automated acceptance complete. Signed `v0.8.1` QA release is published a
 - Fixed three presentation regressions found by a Linux Flutter render harness:
   - the background `ui.ImageShader` suppressed the section `canvas.saveLayer` colour filter; replaced with a full-image `drawImageRect` plus clamped edge/corner strips;
   - the background sprite is now centered at its original Godot design position `(123, 186)` instead of anchored top-left;
-  - tiles now keep the original manifest scene order and draw wall, pillar, top, matching the original relative `z_index` values.
+  - tiles keep the manifest scene order.
 - Added `app/test/game_view_test.dart` for the centered background and clamped strip geometry.
-- Bumped the build to `0.8.1+8001` for the visual-fidelity QA release.
+- Bumped the build to `0.8.1+8001` for the visual-fidelity release.
+- Corrected tile z bands to the original global order: all walls, all pillars, all tops. The previous per-tile order could draw a front wall over a back top. Added a regression test.
+- Bumped the build to `0.8.2+8002` for the tile-order release.
 
 ### 2. Validation performed
 
 - Rust: **88 tests** pass; `cargo fmt` and Clippy clean.
-- Flutter with the host library: **101 tests** pass.
+- Flutter with the host library: **102 tests** pass.
 - Dart–Rust boundary and replay: **20 tests** pass (6 core + 9 gameplay + 5 replay).
 - `flutter analyze`: no issues. `dart format --set-exit-if-changed`: clean.
 - `python3 tools/validate_original_project.py`: `VALIDATION OK`.

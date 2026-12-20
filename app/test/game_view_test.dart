@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monolith/src/game/game_view.dart';
 import 'package:monolith/src/game/presentation_assets.dart';
+import 'package:monolith/src/rust/api/core.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -109,4 +110,24 @@ void main() {
       expect(bottomLeft.destination, const Rect.fromLTRB(0, 205, 850, 360));
     },
   );
+
+  test('tileDraws keeps the original global wall, pillar, top z-order', () {
+    final draws = tileDraws(
+      const [RoomTile(x: 0, y: 0), RoomTile(x: 32, y: 16)],
+      hasWall: true,
+      hasPillar: true,
+      hasTop: true,
+    );
+    expect(draws.map((draw) => draw.layer).toList(), [
+      TileLayer.wall,
+      TileLayer.wall,
+      TileLayer.pillar,
+      TileLayer.pillar,
+      TileLayer.top,
+      TileLayer.top,
+    ]);
+    expect(draws[0].rect, const Rect.fromLTWH(-63, -15, 128, 128));
+    expect(draws[2].rect, const Rect.fromLTWH(-63, -15, 128, 128));
+    expect(draws[4].rect, const Rect.fromLTWH(-32, -32, 64, 64));
+  });
 }

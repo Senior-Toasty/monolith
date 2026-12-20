@@ -631,7 +631,7 @@ Produce a signed, verified release APK through GitHub Actions and publish it as 
 
 ## Phase 9 — QA and gameplay regression
 
-**Status: Automated acceptance complete. Signed `v0.8.1` QA release is published and verified; `v0.8.0` remains the previous QA release. Not fully accepted: clean-device, profile-mode performance and side-by-side checks need a physical device or KVM runner; art/music/SFX licensing needs an owner decision. Phase 9 is the final phase.**
+**Status: Automated acceptance complete. Signed `v0.8.1` QA release is published and verified; `v0.8.2` is the current tile-order candidate. `v0.8.0` remains the previous QA release. Not fully accepted: clean-device, profile-mode performance and side-by-side checks need a physical device or KVM runner; art/music/SFX licensing needs an owner decision. Phase 9 is the final phase.**
 
 ### Scope and objectives
 Validate the complete port against the original and against the acceptance criteria. Fix defects without adding features.
@@ -640,7 +640,7 @@ Validate the complete port against the original and against the acceptance crite
 - Added five real-core scripted replays in `app/test/qa_replay_test.dart`: intro, combat, two-section loop, six-section chain twice and death.
 - Added `rust/monolith_core/src/qa_soak.rs`: 108,000 ticks, bounded entities, finite state, resident-memory measurement and a six-section two-loop case.
 - Added `tool/qa_regression.sh` and included the replay suite in `tool/test_integration.sh`.
-- Automated results: **88 Rust tests**, **101 Flutter tests with the host library**, **20 boundary/replay tests**, clean format/analyze, `VALIDATION OK`, no asset drift.
+- Automated results: **88 Rust tests**, **102 Flutter tests with the host library**, **20 boundary/replay tests**, clean format/analyze, `VALIDATION OK`, no asset drift.
 - 30-minute soak, release profile: **108,000 ticks in 0.462 s, 4.279 µs average, +20,480 bytes RSS**.
 - Measured `0.8.1` release artifacts: universal **68,740,250 bytes**; `arm64-v8a` **26,055,660**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,340**; AAB **65,112,660** upload. The `v0.8.0` AAB per-device download remains **13,402,271**.
 - Extended the release workflow to build, verify and publish per-ABI APKs and combined checksums; extended `tool/verify_apk.sh` with `release-split`.
@@ -665,7 +665,7 @@ Validate the complete port against the original and against the acceptance crite
 - Release APK verification.
 
 ### Acceptance criteria
-- All automated tests pass. **Met locally and in release CI (88 Rust, 101 Flutter, 20 boundary/replay).**
+- All automated tests pass. **Met locally and in release CI (88 Rust, 102 Flutter, 20 boundary/replay).**
 - No P0/P1 defects. **No P0/P1 found in automated coverage; device triage not performed.**
 - 60 fps target met on the reference device. **Not measured.**
 - Memory stable over 30 minutes. **Host simulation met (+20 KB); device process memory not measured.**
@@ -673,7 +673,7 @@ Validate the complete port against the original and against the acceptance crite
 - Release APK installs and runs on a clean device. **Not run.**
 - Documentation reflects the final state. **Met.**
 - Visual fidelity regressions fixed and covered. **Met for background modulation, background anchor and tile order; full Godot side-by-side not performed.**
-- Signed release published and verified. **Met: `v0.8.1`, run `50686804770`, signature and checksums verified; `v0.8.0` remains the previous QA release.**
+- Signed release published and verified. **Met for `v0.8.1`: run `50686804770`, signature and checksums verified. `v0.8.2` candidate pending release CI.**
 - Art/music/SFX licensing resolved. **Blocked: owner decision required.**
 
 ### Risks

@@ -55,6 +55,59 @@ class BackgroundDraw {
   final Rect destination;
 }
 
+enum TileLayer { wall, pillar, top }
+
+class TileDraw {
+  const TileDraw({required this.layer, required this.rect});
+
+  final TileLayer layer;
+  final Rect rect;
+}
+
+/// The original `TestTile` uses relative `z_index`: the body is `-2`, the wall
+/// sprite `-13`, the pillar `-1` and the top `0`. All walls therefore draw
+/// before all pillars, which draw before all tops. Within a layer, tiles keep
+/// the manifest's scene order.
+List<TileDraw> tileDraws(
+  List<RoomTile> roomTiles, {
+  required bool hasWall,
+  required bool hasPillar,
+  required bool hasTop,
+}) {
+  final draws = <TileDraw>[];
+  if (hasWall) {
+    for (final tile in roomTiles) {
+      draws.add(
+        TileDraw(
+          layer: TileLayer.wall,
+          rect: Rect.fromLTWH(tile.x + 1 - 64, tile.y + 49 - 64, 128, 128),
+        ),
+      );
+    }
+  }
+  if (hasPillar) {
+    for (final tile in roomTiles) {
+      draws.add(
+        TileDraw(
+          layer: TileLayer.pillar,
+          rect: Rect.fromLTWH(tile.x + 1 - 64, tile.y + 49 - 64, 128, 128),
+        ),
+      );
+    }
+  }
+  if (hasTop) {
+    for (final tile in roomTiles) {
+      draws.add(
+        TileDraw(
+          layer: TileLayer.top,
+          rect: Rect.fromLTWH(tile.x - 32, tile.y - 32, 64, 64),
+        ),
+      );
+    }
+  }
+  return draws;
+}
+
 /// Reproduces the original clamped background shader with plain image draws.
 /// Edge strips clamp the outermost source pixels, matching [ui.TileMode.clamp].
 List<BackgroundDraw> backgroundDraws(
@@ -359,29 +412,20 @@ class _GamePainter extends CustomPainter {
     final top = assets.tileTop;
     final wall = assets.tileWall;
     final pillar = assets.tilePillar;
-    // The original tile_container is a plain Node2D, so tiles draw in scene
-    // order; the manifest preserves that order.
-    for (final tile in roomTiles) {
-      if (wall != null) {
-        _drawImage(
-          canvas,
-          wall,
-          Rect.fromLTWH(tile.x + 1 - 64, tile.y + 49 - 64, 128, 128),
-        );
-      }
-      if (pillar != null) {
-        _drawImage(
-          canvas,
-          pillar,
-          Rect.fromLTWH(tile.x + 1 - 64, tile.y + 49 - 64, 128, 128),
-        );
-      }
-      if (top != null) {
-        _drawImage(
-          canvas,
-          top,
-          Rect.fromLTWH(tile.x - 32, tile.y - 32, 64, 64),
-        );
+    final draws = tileDraws(
+      roomTiles,
+      hasWall: wall != null,
+      hasPillar: pillar != null,
+      hasTop: top != null,
+    );
+    for (final draw in draws) {
+      final image = switch (draw.layer) {
+        TileLayer.wall => wall,
+        TileLayer.pillar => pillar,
+        TileLayer.top => top,
+      };
+      if (image != null) {
+        _drawImage(canvas, image, draw.rect);
       }
     }
   }

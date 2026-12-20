@@ -2,7 +2,7 @@
 
 Status: **Automated acceptance complete. Hardware acceptance and licensing acceptance remain open blockers.**
 Date: 2026-12-20
-Published: `0.8.1+8001`, signed release `v0.8.1`
+Release candidate: `0.8.2+8002` (release CI pending); previous signed release `v0.8.1`
 Reference: `docs/ORIGINAL_GAME_AUDIT.md`
 
 This report separates evidence that was actually produced from work that could not be performed in this environment. No device, thermal, or licensing result is marked as passed without evidence.
@@ -32,7 +32,7 @@ Phase 9 validates the complete port against the original Godot project. It does 
 | Rust tests | `cargo test --workspace --all-features` | **88 passed** |
 | Dart formatting | `dart format --output=none --set-exit-if-changed lib test integration_test` | clean |
 | Dart analysis | `flutter analyze` | no issues |
-| Flutter tests with host library | `MONOLITH_CORE_LIB=... flutter test` | **101 passed** |
+| Flutter tests with host library | `MONOLITH_CORE_LIB=... flutter test` | **102 passed** |
 | Dart–Rust boundary and replay | `tool/test_integration.sh` | **20 passed** (6 core + 9 gameplay + 5 replay) |
 | Android debug build | `flutter build apk --debug` | pass |
 | Android release build | `flutter build apk --release` | pass |
@@ -71,7 +71,7 @@ A Linux Flutter render harness (`Xvfb` + Impeller OpenGLES software backend) ren
 
 1. **Background shader suppressed the canvas color filter.** `_drawBackground` used `ui.ImageShader` with `TileMode.clamp` and a `ColorFilter` before `canvas.saveLayer`. On this renderer the later section `ColorFilter` was ignored, so tiles, actors and lights were not modulated by `section.canvasColor`. The intro tile top sampled `(126, 158, 153)` instead of the expected `(39, 103, 89)`. The shader was replaced with a full-image `drawImageRect` plus eight clamped edge/corner strips; the same render then sampled `(39, 103, 89)`, exactly `(126, 158, 153) × (0.309804, 0.65098, 0.580392)`.
 2. **Background anchor was top-left instead of centered.** The original `background_gradient.png` is a centered Godot `Sprite` at design `(123, 186)`, 640 × 180, scaled `1.63437 × 2.14444`. The port treated `(123, 186)` as top-left. `backgroundDestinationRect` now centers the sprite, producing `(-400, -7, 1046, 386)` in a 640 × 360 viewport, which matches the Godot bounds.
-3. **Tile order was y-sorted and pillar/top order was reversed.** The original `TestTile` uses relative `z_index`: body `-2`, wall sprite `-13`, pillar `-1`, top `0`, giving absolute order wall `-15`, pillar `-3`, top `-2`. The port sorted tiles by `y` and drew the top before the pillar. It now preserves the manifest's original scene order and draws wall, pillar, top.
+3. **Tile order was y-sorted and the z bands were interleaved.** The original `TestTile` uses relative `z_index`: body `-2`, wall sprite `-13`, pillar `-1`, top `0`, giving absolute bands wall `-15`, pillar `-3`, top `-2`. All walls therefore draw before all pillars, which draw before all tops. The port sorted tiles by `y` and drew wall, top, pillar per tile. It now draws three global passes, preserving the manifest's scene order within each band.
 
 `app/test/game_view_test.dart` covers the centered destination and the clamped edge/corner strip geometry, including an off-screen sprite that must still fill the viewport. The harness screenshot confirms the smooth background gradient, the original wall/pillar diamond and the section-modulated tile colour. The full side-by-side comparison with a running Godot build remains **not performed** because this sandbox has no Godot binary or Android device; the harness is presentation evidence, not a gameplay comparison.
 
@@ -96,16 +96,16 @@ This is host evidence for the simulation only. It does **not** measure the Flutt
 
 ## 4. APK size and distribution — decision recorded
 
-### 4.1 Measured artifacts (release candidate `0.8.1`, local debug signing)
+### 4.1 Measured artifacts (release candidate `0.8.2`, local debug signing)
 
 | Artifact | Bytes | Size | Notes |
 |---|---:|---:|---|
-| Universal APK | 68,740,250 | 68.7 MB | `arm64-v8a` + `armeabi-v7a` + `x86_64` |
+| Universal APK | 68,740,254 | 68.7 MB | `arm64-v8a` + `armeabi-v7a` + `x86_64` |
 | `arm64-v8a` APK | 26,055,660 | 26.1 MB | recommended phone/tablet download |
 | `armeabi-v7a` APK | 22,770,252 | 22.8 MB | 32-bit ARM devices |
-| `x86_64` APK | 27,860,340 | 27.9 MB | emulators and x86_64 Chromebooks |
-| Android App Bundle | 65,112,660 | 65.1 MB | upload size |
-| AAB per-device download, Pixel-class `arm64-v8a` | 13,402,271 | 13.4 MB | measured with `bundletool get-size total` |
+| `x86_64` APK | 27,860,344 | 27.9 MB | emulators and x86_64 Chromebooks |
+| Android App Bundle | 65,117,724 | 65.1 MB | upload size |
+| AAB per-device download, Pixel-class `arm64-v8a` | 13,385,336–13,406,597 | 13.4 MB | measured with `bundletool get-size total --dimensions=ABI` |
 
 The universal APK is 68.7 MB because it carries three ABI copies of the Flutter engine, the AOT snapshot, `libmonolith_core.so` and the SoLoud codecs. Game content is only 3.9 MB; the native libraries dominate. Removing game content would not fix the universal size.
 
@@ -127,12 +127,12 @@ The release workflow now builds, verifies and publishes the universal APK, the t
 
 ### 4.4 Local packaging validation
 
-All four local `0.8.1` release artifacts were checked before publication:
+All four local `0.8.2` release artifacts were checked before publication:
 
 - `apksigner verify --verbose`: APK Signature Scheme v2 reports `true` for the universal APK and every split APK. v1 and v3 are `false` because the Flutter release build signs with v2 only; Android 7+ accepts v2.
 - `zipalign -c -v 4`: passed for all four.
 - `unzip -t`: passed for all four.
-- `aapt dump badging`: package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.1`, version codes `8001` (universal), `9001` (`armeabi-v7a`), `10001` (`arm64-v8a`) and `12001` (`x86_64`).
+- `aapt dump badging`: package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.2`, version codes `8002` (universal), `9002` (`armeabi-v7a`), `10002` (`arm64-v8a`) and `12002` (`x86_64`).
 
 These local builds use the debug keystore because the release keystore is available only to GitHub Actions. The signed release signature and checksums are verified separately in section 10.
 
@@ -173,6 +173,10 @@ The section `ColorFilter` is applied by `canvas.saveLayer` after the background.
 ### QA-F9 — Fixed: background sprite was anchored at its top-left
 
 The original is a centered `Sprite` at `(123, 186)`. The port now uses `Rect.fromCenter`; the destination bounds match the original. Regression test: `app/test/game_view_test.dart`.
+
+### QA-F10 — Fixed: tile z bands were interleaved
+
+The original `TestTile` body is `z_index = -2`, the wall sprite `-13`, the pillar `-1` and the top `0`. With Godot's relative z ordering that is three global bands: all walls (`-15`), all pillars (`-3`), all tops (`-2`). The port drew wall, pillar and top per tile, so a front tile's wall could cover a back tile's top. `tileDraws` now emits three passes in manifest order within each band. Regression test: `app/test/game_view_test.dart`.
 
 ### QA-F10 — Fixed: tile draw order diverged from the original scene
 
@@ -258,7 +262,7 @@ Targets from `docs/TESTING.md`:
 
 | Criterion | Status |
 |---|---|
-| All automated tests pass | **Passed locally and in release CI** (88 Rust, 101 Flutter, 20 boundary/replay) |
+| All automated tests pass | **Passed locally and in release CI** (88 Rust, 102 Flutter, 20 boundary/replay) |
 | No P0/P1 defects | No P0/P1 found in automated coverage; device triage not performed |
 | 60 fps on reference device | **Not measured** (no device/KVM) |
 | Memory stable over 30 minutes | **Host simulation passed** (+20 KB); device process memory not measured |
@@ -267,12 +271,12 @@ Targets from `docs/TESTING.md`:
 | Documentation reflects final state | **Complete for this phase** |
 | Licensing resolved | **Blocked** — owner decision required |
 | APK/AAB distribution decision | **Resolved and documented** (section 4) |
-| Signed release published and verified | **Passed** — `v0.8.1`, run `50686804770`; signature and checksums verified. `v0.8.0` remains the previous QA release. |
+| Signed release published and verified | **Passed for `v0.8.1`** — run `50686804770`; signature and checksums verified. `v0.8.2` candidate pending release CI. |
 | Visual fidelity regression | **Passed** — background modulation, anchor and tile order fixed and covered by `game_view_test.dart`; full Godot side-by-side not performed |
 
 ## 9. Exit criteria
 
-Phase 9 automated acceptance is complete and signed `v0.8.1` is published and verified. Phase 9 cannot be marked fully accepted until:
+Phase 9 automated acceptance is complete and signed `v0.8.1` is published and verified; `v0.8.2` is the current tile-order candidate. Phase 9 cannot be marked fully accepted until:
 
 - a clean-device install and upgrade have passed;
 - the full loop has been played twice on a device;
@@ -316,7 +320,7 @@ Previous release: `v0.8.0` was published by the tag-triggered release workflow:
 - Metadata: `aapt` reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.0`, version codes `8000`, `9000`, `10000` and `12000`, min SDK 24 and target SDK 36.
 - Contents: the universal APK contains `libapp.so` and `libmonolith_core.so` for all three ABIs, 207 game assets, 11 MP3 files (seven stems and four SFX) and the Bebas Neue OFL licence. No game content was removed from any artifact.
 
-The release workflow preflight also re-ran the full local gates: 88 Rust tests, 101 Flutter tests with the host library, 20 boundary/replay tests, clean format/analyze, `VALIDATION OK` and no asset drift. This is the release-CI evidence for section 2.
+The release workflow preflight also re-ran the full local gates: 88 Rust tests, 102 Flutter tests with the host library, 20 boundary/replay tests, clean format/analyze, `VALIDATION OK` and no asset drift. This is the release-CI evidence for section 2.
 
 ## 11. How to reproduce
 

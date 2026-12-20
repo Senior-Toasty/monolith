@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 9 (QA and gameplay regression) — automated acceptance complete; signed `v0.8.1` QA release published and verified. `v0.8.0` remains the previous QA release. Clean-device, profile-mode performance, side-by-side and licensing acceptance remain open. Phase 9 is the final phase; no Phase 10.
+Current phase: Phase 9 (QA and gameplay regression) — automated acceptance complete; signed `v0.8.1` QA release published and verified; `v0.8.2` is the current tile-order candidate. `v0.8.0` remains the previous QA release. Clean-device, profile-mode performance, side-by-side and licensing acceptance remain open. Phase 9 is the final phase; no Phase 10.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -21,7 +21,7 @@ Release tags: `v0.8.1` -> `ccd1808335ed49b558d6219183b53b00d8514e36`; `v0.8.0` -
 | 6 | Android UX and platform | Implemented and CI-verified; device acceptance pending |
 | 7 | Settings, accessibility and persistence | Complete; CI and signed release verified; device acceptance pending |
 | 8 | Release engineering | Complete; CI and signed release verified; clean-device acceptance pending |
-| 9 | QA and gameplay regression | Automated acceptance complete; signed `v0.8.1` published; device/performance/side-by-side and licensing blocked |
+| 9 | QA and gameplay regression | Automated acceptance complete; signed `v0.8.1` published; `v0.8.2` tile-order candidate; device/performance/side-by-side and licensing blocked |
 
 ## Phase 0 checklist
 
@@ -384,7 +384,7 @@ Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run
 - [x] Included the replay suite in `tool/test_integration.sh` and CI.
 - [x] Recorded QA findings and the manual/device checklist in `docs/QA_REPORT.md`.
 - [x] Corrected the inaccurate "three-hit combo kills a Mumford" test target.
-- [x] Ran the full local suite: **88 Rust**, **101 Flutter with host library**, **20 boundary/replay**, clean analyze/format, `VALIDATION OK`, no asset drift.
+- [x] Ran the full local suite: **88 Rust**, **102 Flutter with host library**, **20 boundary/replay**, clean analyze/format, `VALIDATION OK`, no asset drift.
 - [x] Measured the 30-minute soak in release mode: **108,000 ticks, 0.462 s, 4.279 µs average, +20,480 bytes RSS**.
 - [x] Measured the `0.8.1` release artifacts: universal **68,740,250 bytes**; `arm64-v8a` **26,055,660**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,340**; AAB **65,112,660** upload. The `v0.8.0` AAB per-device download remains **13,402,271**.
 - [x] Extended `tool/verify_apk.sh` with per-ABI split verification and Flutter's ABI version-code offsets.
@@ -453,7 +453,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 
 - Fixed the background `ui.ImageShader` that suppressed the section `canvas.saveLayer` colour filter; replaced it with a full-image `drawImageRect` plus clamped edge/corner strips.
 - Centered the background sprite at its original Godot design position `(123, 186)` instead of anchoring it top-left.
-- Preserved the original manifest tile order and drew wall, pillar, top, matching the original relative `z_index` values.
+- Preserved the manifest tile order and drew wall, pillar, top per tile; v0.8.2 corrects this to the original global z bands.
 - Added `app/test/game_view_test.dart` for the destination and clamped strip geometry.
 - Validation: **88 Rust**, **101 Flutter** with the host library, **20 boundary/replay**, clean format/analyze, `VALIDATION OK`, no asset drift.
 - Release run `50686804770` published signed `v0.8.1`; universal APK 68,740,250 bytes, SHA-256 `e4c8465db87931e1e4a8b4e9aa14cc908fbff0ea9841e5476d7c64cb2999cef1`.

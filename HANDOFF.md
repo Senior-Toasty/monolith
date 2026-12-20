@@ -2,7 +2,7 @@
 
 Date: 2026-12-20
 Phase: 9 — QA and gameplay regression
-Status: Automated acceptance complete. Signed `v0.8.0` QA release candidate published. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
+Status: Automated acceptance complete. Signed `v0.8.1` QA release candidate is the current build; `v0.8.0` remains the previous published QA candidate. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
 
 ## Phase 9 record
 
@@ -27,19 +27,27 @@ Status: Automated acceptance complete. Signed `v0.8.0` QA release candidate publ
 - Corrected the Phase 9 test target: the original combo deals 4.5 damage against 5 HP, so a fourth hit is required.
 - Bumped the build to `0.8.0+8000` for the Phase 9 QA release.
 
+- Fixed three presentation regressions found by a Linux Flutter render harness:
+  - the background `ui.ImageShader` suppressed the section `canvas.saveLayer` colour filter; replaced with a full-image `drawImageRect` plus clamped edge/corner strips;
+  - the background sprite is now centered at its original Godot design position `(123, 186)` instead of anchored top-left;
+  - tiles now keep the original manifest scene order and draw wall, pillar, top, matching the original relative `z_index` values.
+- Added `app/test/game_view_test.dart` for the centered background and clamped strip geometry.
+- Bumped the build to `0.8.1+8001` for the visual-fidelity QA release.
+
 ### 2. Validation performed
 
 - Rust: **88 tests** pass; `cargo fmt` and Clippy clean.
-- Flutter with the host library: **97 tests** pass.
+- Flutter with the host library: **101 tests** pass.
 - Dart–Rust boundary and replay: **20 tests** pass (6 core + 9 gameplay + 5 replay).
 - `flutter analyze`: no issues. `dart format --set-exit-if-changed`: clean.
 - `python3 tools/validate_original_project.py`: `VALIDATION OK`.
 - Asset extraction and `git diff --exit-code -- app/assets/game`: no drift.
 - 30-minute soak, release profile: **108,000 ticks in 0.462 s, 4.279 µs average, resident memory +20,480 bytes**.
 - 30-minute soak, debug profile: 108,000 ticks in 2.06 s, 19.0 µs average, +20,480 bytes.
-- Release APK sizes: universal **68,740,254 bytes**; `arm64-v8a` **26,055,656**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,344**.
-- Android App Bundle: **65,103,562 bytes** upload; **13,402,271 bytes** per-device download for a Pixel-class `arm64-v8a` device (`bundletool get-size total`).
-- Device, performance, audio and visual comparison: **not run**. No KVM or physical device is available.
+- Release APK sizes (`0.8.1` local candidate): universal **68,740,250 bytes**; `arm64-v8a` **26,055,660**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,340**.
+- Android App Bundle (`0.8.1` local candidate): **65,112,660 bytes** upload; the `v0.8.0` AAB per-device download remains **13,402,271 bytes** for a Pixel-class `arm64-v8a` device (`bundletool get-size total`).
+- Visual fidelity harness: **passed** for background modulation, background anchor and tile order; the full side-by-side Godot comparison is **not run** because no Godot binary or Android device is available.
+- Device, performance and audio comparison: **not run**. No KVM or physical device is available.
 - Phase 9 release CI and signed `v0.8.0` evidence:
   - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.0
   - Run: https://github.com/Senior-Toasty/monolith/actions/runs/50675010838 (success)
@@ -56,7 +64,7 @@ Status: Automated acceptance complete. Signed `v0.8.0` QA release candidate publ
 
 ### 4. Next steps (require the owner)
 
-1. Install `v0.8.0` on a clean device and upgrade from `v0.6.0`/`v0.7.0`; record settings survival.
+1. Install `v0.8.1` on a clean device and upgrade from `v0.6.0`/`v0.7.0`/`v0.8.0`; record settings survival.
 2. Play two full loops on the device; record audio focus, stem sync, haptics and safe-area behaviour.
 3. Run `flutter run --profile` and record frame time, process memory and thermals over 30 minutes.
 4. Compare side by side with the original Godot build.

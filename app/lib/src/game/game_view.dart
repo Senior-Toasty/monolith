@@ -34,6 +34,124 @@ class GameView extends StatelessWidget {
   }
 }
 
+/// The original background is a centered Godot Sprite at design position
+/// (123, 186) in a 640x360 viewport, not a top-left anchored rectangle.
+Rect backgroundDestinationRect(Size size, BackgroundDefinition design) {
+  final designScale = size.height / 360.0;
+  return Rect.fromCenter(
+    center: Offset(
+      size.width / 2 + (design.x - 320.0) * designScale,
+      size.height / 2 + (design.y - 180.0) * designScale,
+    ),
+    width: design.width * design.scaleX * designScale,
+    height: design.height * design.scaleY * designScale,
+  );
+}
+
+class BackgroundDraw {
+  const BackgroundDraw({required this.source, required this.destination});
+
+  final Rect source;
+  final Rect destination;
+}
+
+/// Reproduces the original clamped background shader with plain image draws.
+/// Edge strips clamp the outermost source pixels, matching [ui.TileMode.clamp].
+List<BackgroundDraw> backgroundDraws(
+  Size size,
+  BackgroundDefinition design, {
+  required double imageWidth,
+  required double imageHeight,
+}) {
+  final rect = backgroundDestinationRect(size, design);
+  final draws = <BackgroundDraw>[
+    BackgroundDraw(
+      source: Rect.fromLTWH(0, 0, imageWidth, imageHeight),
+      destination: rect,
+    ),
+  ];
+  if (rect.left > 0) {
+    draws.add(
+      BackgroundDraw(
+        source: Rect.fromLTWH(0, 0, 1, imageHeight),
+        destination: Rect.fromLTRB(0, rect.top, rect.left, rect.bottom),
+      ),
+    );
+  }
+  if (rect.right < size.width) {
+    draws.add(
+      BackgroundDraw(
+        source: Rect.fromLTWH(imageWidth - 1, 0, 1, imageHeight),
+        destination: Rect.fromLTRB(
+          rect.right,
+          rect.top,
+          size.width,
+          rect.bottom,
+        ),
+      ),
+    );
+  }
+  if (rect.top > 0) {
+    draws.add(
+      BackgroundDraw(
+        source: Rect.fromLTWH(0, 0, imageWidth, 1),
+        destination: Rect.fromLTRB(rect.left, 0, rect.right, rect.top),
+      ),
+    );
+  }
+  if (rect.bottom < size.height) {
+    draws.add(
+      BackgroundDraw(
+        source: Rect.fromLTWH(0, imageHeight - 1, imageWidth, 1),
+        destination: Rect.fromLTRB(
+          rect.left,
+          rect.bottom,
+          rect.right,
+          size.height,
+        ),
+      ),
+    );
+  }
+  if (rect.left > 0 && rect.top > 0) {
+    draws.add(
+      BackgroundDraw(
+        source: const Rect.fromLTWH(0, 0, 1, 1),
+        destination: Rect.fromLTRB(0, 0, rect.left, rect.top),
+      ),
+    );
+  }
+  if (rect.right < size.width && rect.top > 0) {
+    draws.add(
+      BackgroundDraw(
+        source: Rect.fromLTWH(imageWidth - 1, 0, 1, 1),
+        destination: Rect.fromLTRB(rect.right, 0, size.width, rect.top),
+      ),
+    );
+  }
+  if (rect.left > 0 && rect.bottom < size.height) {
+    draws.add(
+      BackgroundDraw(
+        source: Rect.fromLTWH(0, imageHeight - 1, 1, 1),
+        destination: Rect.fromLTRB(0, rect.bottom, rect.left, size.height),
+      ),
+    );
+  }
+  if (rect.right < size.width && rect.bottom < size.height) {
+    draws.add(
+      BackgroundDraw(
+        source: Rect.fromLTWH(imageWidth - 1, imageHeight - 1, 1, 1),
+        destination: Rect.fromLTRB(
+          rect.right,
+          rect.bottom,
+          size.width,
+          size.height,
+        ),
+      ),
+    );
+  }
+  return draws;
+}
+
 class _GamePainter extends CustomPainter {
   _GamePainter({
     required this.snapshot,
@@ -52,31 +170,20 @@ class _GamePainter extends CustomPainter {
     final presentation = assets.presentation;
     if (background != null) {
       final design = presentation?.background;
-      final screenScale = size.height / 360.0;
-      final left = design == null
-          ? 0.0
-          : size.width / 2 - 320 * screenScale + design.x * screenScale;
-      final top = design == null ? 0.0 : design.y * screenScale;
-      final width = design == null
-          ? size.width
-          : design.width * design.scaleX * screenScale;
-      final height = design == null
-          ? size.height
-          : design.height * design.scaleY * screenScale;
-      _drawImage(
-        canvas,
-        background,
-        Rect.fromLTWH(left, top, width, height),
-        filter: ColorFilter.mode(
-          Color.fromRGBO(
-            (section.backgroundColor.r * 255).round(),
-            (section.backgroundColor.g * 255).round(),
-            (section.backgroundColor.b * 255).round(),
-            1,
-          ),
-          BlendMode.modulate,
+      final filter = ColorFilter.mode(
+        Color.fromRGBO(
+          (section.backgroundColor.r * 255).round(),
+          (section.backgroundColor.g * 255).round(),
+          (section.backgroundColor.b * 255).round(),
+          1,
         ),
+        BlendMode.modulate,
       );
+      if (design == null) {
+        _drawImage(canvas, background, Offset.zero & size, filter: filter);
+      } else {
+        _drawBackground(canvas, background, size, design, filter);
+      }
     }
 
     final scale = snapshot.camera.zoom * size.height / 360.0;
@@ -119,6 +226,30 @@ class _GamePainter extends CustomPainter {
       canvas.drawRect(
         Offset.zero & size,
         Paint()..color = Colors.black.withValues(alpha: alpha),
+      );
+    }
+  }
+
+  void _drawBackground(
+    Canvas canvas,
+    ui.Image image,
+    Size size,
+    BackgroundDefinition design,
+    ColorFilter filter,
+  ) {
+    final draws = backgroundDraws(
+      size,
+      design,
+      imageWidth: image.width.toDouble(),
+      imageHeight: image.height.toDouble(),
+    );
+    for (final draw in draws) {
+      _drawImage(
+        canvas,
+        image,
+        draw.destination,
+        filter: filter,
+        sourceRect: draw.source,
       );
     }
   }
@@ -228,13 +359,20 @@ class _GamePainter extends CustomPainter {
     final top = assets.tileTop;
     final wall = assets.tileWall;
     final pillar = assets.tilePillar;
-    final tiles = [...roomTiles]..sort((a, b) => a.y.compareTo(b.y));
-
-    for (final tile in tiles) {
+    // The original tile_container is a plain Node2D, so tiles draw in scene
+    // order; the manifest preserves that order.
+    for (final tile in roomTiles) {
       if (wall != null) {
         _drawImage(
           canvas,
           wall,
+          Rect.fromLTWH(tile.x + 1 - 64, tile.y + 49 - 64, 128, 128),
+        );
+      }
+      if (pillar != null) {
+        _drawImage(
+          canvas,
+          pillar,
           Rect.fromLTWH(tile.x + 1 - 64, tile.y + 49 - 64, 128, 128),
         );
       }
@@ -243,13 +381,6 @@ class _GamePainter extends CustomPainter {
           canvas,
           top,
           Rect.fromLTWH(tile.x - 32, tile.y - 32, 64, 64),
-        );
-      }
-      if (pillar != null) {
-        _drawImage(
-          canvas,
-          pillar,
-          Rect.fromLTWH(tile.x + 1 - 64, tile.y + 49 - 64, 128, 128),
         );
       }
     }
@@ -588,13 +719,11 @@ class _GamePainter extends CustomPainter {
     bool white = false,
     BlendMode blendMode = BlendMode.srcOver,
     ColorFilter? filter,
+    Rect? sourceRect,
   }) {
-    final source = Rect.fromLTWH(
-      0,
-      0,
-      image.width.toDouble(),
-      image.height.toDouble(),
-    );
+    final source =
+        sourceRect ??
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
     final paint = Paint()
       ..filterQuality = FilterQuality.none
       ..isAntiAlias = false

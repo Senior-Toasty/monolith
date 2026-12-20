@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 9 (QA and gameplay regression) — automated acceptance complete; signed `v0.8.0` QA release candidate published. Clean-device, profile-mode performance, side-by-side and licensing acceptance remain open. Phase 9 is the final phase; no Phase 10.
+Current phase: Phase 9 (QA and gameplay regression) — automated acceptance complete; signed `v0.8.1` QA release candidate is the current build. `v0.8.0` remains the previous published QA candidate. Clean-device, profile-mode performance, side-by-side and licensing acceptance remain open. Phase 9 is the final phase; no Phase 10.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -384,14 +384,16 @@ Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run
 - [x] Included the replay suite in `tool/test_integration.sh` and CI.
 - [x] Recorded QA findings and the manual/device checklist in `docs/QA_REPORT.md`.
 - [x] Corrected the inaccurate "three-hit combo kills a Mumford" test target.
-- [x] Ran the full local suite: **88 Rust**, **97 Flutter with host library**, **20 boundary/replay**, clean analyze/format, `VALIDATION OK`, no asset drift.
+- [x] Ran the full local suite: **88 Rust**, **101 Flutter with host library**, **20 boundary/replay**, clean analyze/format, `VALIDATION OK`, no asset drift.
 - [x] Measured the 30-minute soak in release mode: **108,000 ticks, 0.462 s, 4.279 µs average, +20,480 bytes RSS**.
-- [x] Measured the release artifacts: universal **68,740,254 bytes**; `arm64-v8a` **26,055,656**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,344**; AAB **65,103,562** upload and **13,402,271** per-device download.
+- [x] Measured the `0.8.1` release artifacts: universal **68,740,250 bytes**; `arm64-v8a` **26,055,660**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,340**; AAB **65,112,660** upload. The `v0.8.0` AAB per-device download remains **13,402,271**.
 - [x] Extended `tool/verify_apk.sh` with per-ABI split verification and Flutter's ABI version-code offsets.
 - [x] Extended the release workflow to build, verify and publish per-ABI APKs and combined checksums.
 - [x] Re-baselined the size budget to per-device APK ≤ 30 MB, universal ≤ 70 MB and AAB download ≤ 15 MB; recorded the APK/AAB decision.
-- [x] Bumped the build to `0.8.0+8000`; release run `50675010838` published signed `v0.8.0` with a verified checksum and signature.
-- [ ] Clean-device install of `v0.8.0`.
+- [x] Bumped the build to `0.8.1+8001` after the visual-fidelity fixes; release CI will publish signed `v0.8.1`.
+- [x] Fixed background colour modulation, background centering and tile draw order; added `app/test/game_view_test.dart` and verified with a Linux Flutter render harness.
+- [x] Release run `50675010838` published signed `v0.8.0` with a verified checksum and signature.
+- [ ] Clean-device install of `v0.8.1`.
 - [ ] Upgrade over `v0.6.0`/`v0.7.0` without uninstalling.
 - [ ] Full two-loop device playthrough, touch and controller.
 - [ ] Device audio sync, audio focus, haptics and safe-area checks.
@@ -407,7 +409,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 1. The playable slice now contains movement, dash, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops, gates, run-persistent upgrades, layered music, four original SFX, lighting, particles, slash light, a section fade, immersive mode, keep-awake, audio focus, back-gesture pause and haptics. It is not a complete game: Android runtime acceptance, controller support, right-stick aim and final visual comparison remain.
 2. Android runtime validation is manual and has not passed; a physical-device or KVM run is required before Phase 6 acceptance.
 3. Stem synchronization, Android audio focus, headphone changes and background/resume audio have not been observed on a device. Audio focus is implemented and pauses on loss; focus gain does not auto-resume.
-4. Lighting is an additive approximation of Godot `Light2D`; the original uses blend modes Flutter does not expose directly. A side-by-side visual comparison is required.
+4. Lighting is an additive approximation of Godot `Light2D`; the original uses blend modes Flutter does not expose directly. The background modulation, background anchor and tile draw order were corrected in `0.8.1`, but a full side-by-side visual comparison with a running Godot build is still required.
 5. Section particles are deterministic approximations of `Particles2D`, not a GPU particle system. The 2000-particle hall is drawn as points and still needs profile-mode measurement.
 6. Only the four SFX present in the original project are bundled. Coin, dash, damage, gate, shop and UI sounds are silent because the original has no evidence of them.
 7. Music/SFX licensing is not established for public distribution. Only Bebas Neue has a bundled licence; the audio provenance is documented as unresolved.
@@ -434,7 +436,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 1. Phase 7 is committed, pushed and published as `v0.6.0`; CI run `50635721664` and release run `50637540717` are green.
 2. Phase 8 is committed, pushed and published as `v0.7.0`; CI run `50640359798` and release run `50641943949` are green.
 3. The published APK signature, checksum, version and ABIs were verified.
-4. Phase 9 automated acceptance is complete; signed `v0.8.0` is published (run `50675010838`). Device, performance, side-by-side and licensing acceptance remain open.
+4. Phase 9 automated acceptance is complete; signed `v0.8.0` is published (run `50675010838`) and `v0.8.1` is the visual-fidelity release candidate. Device, performance, side-by-side and licensing acceptance remain open.
 5. Run the clean-device install and `v0.6.0` upgrade smoke test on a physical device or KVM runner.
 6. Run the Android integration test and record the result.
 7. Verify audio focus, background/resume, immersive mode, haptics, settings persistence, text scaling, high contrast and control opacity on a device.

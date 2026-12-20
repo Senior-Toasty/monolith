@@ -1,6 +1,6 @@
 # Monolith — CI/CD
 
-Status: Phase 9 automated acceptance is complete and signed `v0.8.0` is published; clean-device and licensing acceptance remain blocked. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`. The Phase 9 release run and `v0.8.0` assets are recorded below.
+Status: Phase 9 automated acceptance is complete; signed `v0.8.0` is published and a `v0.8.1` visual-fidelity candidate is prepared. Clean-device and licensing acceptance remain blocked. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`. The Phase 9 release run and `v0.8.0` assets are recorded below.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
@@ -181,7 +181,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 25. Cleanup in an `if: always()` step: delete the keystore, CSR and `key.properties`.
 
 ### Versioning
-- `app/pubspec.yaml` currently declares `version: 0.8.0+8000` for Phase 9.
+- `app/pubspec.yaml` currently declares `version: 0.8.1+8001` for the Phase 9 visual-fidelity candidate.
 - The release tag must be `vMAJOR.MINOR.PATCH` and its version name must match `app/pubspec.yaml` exactly. For example, tag `v0.2.0` requires pubspec `0.2.0`.
 - Release `versionCode` is derived deterministically from the tag:
   `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`.
@@ -189,6 +189,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
   - `v0.1.1` → `1001`
   - `v0.6.0` → `6000`
   - `v0.7.0` → `7000`
+  - `v0.8.1` → `8001`
   - `v0.8.0` → `8000`
 - This is monotonic for stable semantic versions and avoids duplicate codes. Each component is range-checked (`MAJOR ≤ 2100`, `MINOR ≤ 999`, `PATCH ≤ 999`).
 - The workflow passes `--build-name` and `--build-number` to Flutter, so the APK metadata matches the tag even though the debug build keeps the pubspec build number.

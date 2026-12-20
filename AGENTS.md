@@ -20,7 +20,7 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 
 - Phase 0 (audit and foundation) is complete.
 - Phase 1A (core foundation and Android build) is complete.
-- Signed release `v0.8.0` is the latest published release and contains the Phase 9 QA build: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.0
+- Signed release `v0.8.0` is the latest published release and contains the Phase 9 QA build: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.0. A `v0.8.1` visual-fidelity QA candidate is prepared; it becomes the latest release only after its release CI passes.
 - Signed release `v0.7.0` contains the Phase 8 release-engineering build. `v0.6.0` contains Phase 7, `v0.3.0` contains the Phase 4 gameplay slice, `v0.2.0` contains Phase 3 and `v0.1.0` predates gameplay.
 - Phase 2 (sword, combat and cleansing) is complete.
 - Phase 3 (enemies and hazards) is complete: Mumford idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, and two Mumford test targets in the original intro room.
@@ -246,7 +246,7 @@ Do not leave stale claims. If a build was not run, say so.
 - Flutter 3.50 uses `package:material_ui/material_ui.dart`; do not reintroduce `package:flutter/material.dart`.
 - `shared_preferences` stores theme, text scale, reduce motion, high contrast, master/music/effects volume, mute, haptics and control opacity as schema-versioned JSON.
 - The release workflow revalidates docs, assets, bindings and tests; it rejects non-monotonic versions, commits not on `main`, existing tags/releases and tracked signing material.
-- Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.8.0+8000`; the published `v0.7.0` release uses versionCode `7000`, `v0.6.0` uses `6000` and `v0.3.0` used `3000`. The icon is still the Flutter default.
+- Application ID `com.seniortoasty.monolith`, display name `Monolith`, pubspec version `0.8.1+8001`; the published `v0.8.0` release uses versionCode `8000`, `v0.7.0` uses `7000`, `v0.6.0` uses `6000` and `v0.3.0` used `3000`. The icon is still the Flutter default.
 - Release distribution publishes a universal APK (68.7 MB), per-ABI APKs (22.8–27.9 MB) and combined checksums. The size budgets are per-device APK ≤ 30 MB, universal ≤ 70 MB and AAB per-device download ≤ 15 MB. An AAB builds and measures at 13.4 MB per-device download but is not published because GitHub Releases is a sideload channel. See `docs/QA_REPORT.md` section 4.
 - The gameplay boundary is `GameCore.load_room`, `tick`, `game_snapshot`, `set_paused` and `is_paused`; `advance` remains the diagnostics clock probe.
 - `GameCore.tick` returns `GameSnapshot` (player, camera, pickups, sword, enemies, hazards, shrines, coins, HUD, section, one-shot events). Dart never advances gameplay rules itself.
@@ -367,7 +367,7 @@ Known Phase 5, Phase 6 and Phase 7 limitations:
 - Android settings persistence, text scaling, high contrast and control opacity have not been observed on a device.
 
 Phase 9 still needs (external blockers, not code defects):
-- A clean-device install of `v0.8.0` and an upgrade from `v0.6.0`/`v0.7.0` on a physical device or KVM runner.
+- A clean-device install of `v0.8.1` and an upgrade from `v0.6.0`/`v0.7.0`/`v0.8.0` on a physical device or KVM runner.
 - Device acceptance for the Phase 6/7 runtime features.
 - Profile-mode 60 fps, process memory, audio sync and the side-by-side visual comparison.
 - Art/music/SFX licensing. The universal APK/AAB decision is resolved: per-ABI APKs are published, the universal APK is the convenience artifact, and the AAB is the Play path once licensing is cleared.

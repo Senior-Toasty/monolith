@@ -798,7 +798,7 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-013 | Use the official `material_ui` package on Flutter 3.50 | `package:flutter/material.dart` | The Flutter 3.50 toolchain deprecates the old Material import; `material_ui` is the current official package | Accepted |
 | ADR-014 | Use `shared_preferences` for settings only | File storage; database | Small, standard, sufficient for presentation preferences; no run save | Accepted |
 | ADR-015 | Use synchronous FRB calls for `core_info`, `echo`, `self_test` and `GameCore::advance` | Async for everything | These calls are short; sync avoids event-loop latency and keeps the fixed-step probe simple | Accepted |
-| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.6.0+6000` for Phase 7 | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
+| ADR-016 | Application ID `com.seniortoasty.monolith`, display name `Monolith`, version `0.7.0+7000` for Phase 8 | Placeholder IDs | Concrete identity needed for Android builds and artifacts; icon remains the Flutter default until a later decision | Accepted |
 | ADR-017 | Verify APK ABIs, package, label and version in CI | Trust the build | Catches missing Rust libraries, wrong labels and version drift before upload | Accepted |
 | ADR-018 | Run the Android emulator integration test on pushes and manual runs, not pull requests | Run on every PR | Keeps PR feedback fast while still proving native loading on `main` | Accepted |
 | ADR-019 | Keep gameplay out of the Phase 1A UI | Fake gameplay screen | No placeholders; the foundation must be honest about what exists | Accepted |
@@ -814,6 +814,8 @@ Measure with Flutter DevTools, Android Studio profiler, `flutter run --profile`,
 | ADR-029 | Persist settings as one schema-versioned JSON value with legacy migration | Keep individual preference keys | Gives one atomic record, explicit versioning and a place to recover from corrupt data; legacy values still migrate | Accepted |
 | ADR-030 | Master volume multiplies music and SFX gains | Add a new audio bus; omit master | The original has no master bus, but Android users expect one; multiplying existing gains is simple, reversible and does not change the audio mix | Accepted |
 | ADR-031 | High contrast changes the Material colour scheme; control opacity changes rendered touch controls | Add an overlay filter; add decorative toggles | Both settings have a direct, testable effect without replacing the original art or creating a second theme system | Accepted |
+| ADR-032 | Release CI revalidates the candidate and enforces monotonic versions and `main` ancestry | Trust the ordinary CI run; publish any tag | A tag can point at unvalidated code; release preflight, version and branch gates prevent accidental downgrade, branch releases and unverified publication | Accepted |
+| ADR-033 | Publish a universal APK, not an AAB | Add Play Store packaging | No store distribution is approved; a universal APK is installable for testing and preserves all ABIs | Accepted; revisit if Play distribution is approved |
 
 ## 16. Known risks and unresolved decisions
 

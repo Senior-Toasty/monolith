@@ -21,9 +21,13 @@ for abi in arm64-v8a armeabi-v7a x86_64; do
   fi
 done
 
-if [ "$MODE" = "release" ] && ! unzip -l "$APK" | grep -F "lib/arm64-v8a/libapp.so" >/dev/null; then
-  echo "error: release APK is missing lib/arm64-v8a/libapp.so" >&2
-  exit 1
+if [ "$MODE" = "release" ]; then
+  for abi in arm64-v8a armeabi-v7a x86_64; do
+    if ! unzip -l "$APK" | grep -F "lib/$abi/libapp.so" >/dev/null; then
+      echo "error: release APK is missing lib/$abi/libapp.so" >&2
+      exit 1
+    fi
+  done
 fi
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"

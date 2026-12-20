@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 7 implemented and locally validated; release CI and device acceptance pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, settings-persistence, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 8 implemented and locally validated; hardened `v0.7.0` release CI and device acceptance pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, settings-persistence, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -482,6 +482,17 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 - `python3 tools/extract_game_assets.py` + `git diff --exit-code -- app/assets/game`: no drift.
 - `flutter build apk --debug`: pass; `tool/verify_apk.sh debug`: pass; version `0.6.0`, code `6000`; SHA-256 `0cc9b26cbb9496470a393939e06532b91e7065b518d9fb8a6b08e5163fdf9fb3`.
 - `flutter build apk --release --build-name=0.6.0 --build-number=6000`: pass; `tool/verify_apk.sh release`: pass; local debug-signed SHA-256 `e49618ff68683aadd5032c1dd60daa9a59d46a7a6b1250b65d80900220034ac2`.
-- Release CI, signature/checksum verification and Android runtime acceptance: pending.
+- CI run `50635721664`: pass. Release run `50637540717`: pass; `v0.6.0` APK checksum, signature and ABIs verified. Android runtime acceptance: pending.
+
+### 13.8 Phase 8
+- `.github/workflows/ci.yml` and `.github/workflows/release.yml`: parse as YAML.
+- `bash -n tool/verify_apk.sh`: pass.
+- `tool/verify_apk.sh release` against the existing `0.6.0` APK: pass with the new per-ABI `libapp.so` check.
+- Monotonic version arithmetic with latest `v0.6.0` (`6000`) and current `0.7.0` (`7000`): pass.
+- `python3 tools/validate_original_project.py`: pass; extracted-asset drift check: pass.
+- Rust: **85 tests** pass; Flutter: **92 tests** with the host boundary; boundary: **15 tests**; analysis and format clean.
+- Debug APK `0.7.0` / `7000`: pass, SHA-256 `ea8650d8deb64b3771433d8c5563b8fca6387d7ac7646cac0aa059d8bf2d4b93`.
+- Local release APK `0.7.0` / `7000`: pass, debug-signed, SHA-256 `c6df8922b59263259f91f4ac64f39f12d9a7a74daa1119a61ca358d5e7ff3a73`.
+- The hardened `v0.7.0` release run is pending.
 
 Do not claim a check passed unless it is listed above with its actual result.

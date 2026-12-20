@@ -82,6 +82,32 @@ jobs:
           fi
           echo "Tag ${RELEASE_TAG} exists and has no published release."
 
+      - name: Verify version is newer than the latest published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          LATEST_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')"
+          if [ -z "$LATEST_TAG" ]; then
+            echo "No published release exists; this is the first release."
+            exit 0
+          fi
+          if ! printf '%s\n' "$LATEST_TAG" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+            echo "::error::Latest published tag $LATEST_TAG is not a stable semantic version."
+            exit 1
+          fi
+          LATEST_VERSION="${LATEST_TAG#v}"
+          LATEST_MAJOR="${LATEST_VERSION%%.*}"
+          LATEST_REST="${LATEST_VERSION#*.}"
+          LATEST_MINOR="${LATEST_REST%%.*}"
+          LATEST_PATCH="${LATEST_REST#*.}"
+          LATEST_CODE=$((10#$LATEST_MAJOR * 1000000 + 10#$LATEST_MINOR * 1000 + 10#$LATEST_PATCH))
+          if [ "$VERSION_CODE" -le "$LATEST_CODE" ]; then
+            echo "::error::VersionCode $VERSION_CODE must be greater than the latest published versionCode $LATEST_CODE ($LATEST_TAG)."
+            exit 1
+          fi
+          echo "VersionCode $VERSION_CODE is newer than $LATEST_TAG ($LATEST_CODE)."
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -110,7 +136,41 @@ jobs:
             exit 1
           fi
           echo "RELEASE_COMMIT=$HEAD_COMMIT" >> "$GITHUB_ENV"
-          echo "Tag $RELEASE_TAG matches pubspec version $VERSION at $HEAD_COMMIT."
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$HEAD_COMMIT" refs/remotes/origin/main; then
+            echo "::error::Release commit $HEAD_COMMIT is not on main. Release only commits merged to main."
+            exit 1
+          fi
+          echo "Tag $RELEASE_TAG matches pubspec version $VERSION at $HEAD_COMMIT and is on main."
+
+      - name: Verify required documentation
+        run: |
+          set -eu
+          for file in AGENTS.md rulestofollow.md HANDOFF.md PROGRESS.md ROADMAP.md ARCHITECTURE.md \
+                      docs/ORIGINAL_GAME_AUDIT.md docs/TESTING.md docs/CI_CD.md; do
+            if [ ! -s "$file" ]; then
+              echo "::error file=$file::Missing or empty required document"
+              exit 1
+            fi
+          done
+          echo "All required documents are present."
+
+      - name: Validate original project and extracted assets
+        run: |
+          set -eu
+          python3 tools/validate_original_project.py
+          python3 tools/extract_game_assets.py
+          git diff --exit-code -- app/assets/game
+          echo "Original project and extracted assets are unchanged."
+
+      - name: Reject committed signing material
+        run: |
+          set -eu
+          if git ls-files | grep -Ei '(^|/)(key\.properties|.*\.(jks|keystore|p12|pem|key))$'; then
+            echo "::error::Signing material must never be committed. Use GitHub Actions secrets."
+            exit 1
+          fi
+          echo "No signing material tracked."
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -154,6 +214,28 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      - name: Cache FRB codegen
+        id: frb-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/flutter_rust_bridge_codegen
+          key: frb-codegen-2.13.0-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install FRB codegen
+        if: steps.frb-cache.outputs.cache-hit != 'true'
+        run: cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+
+      - name: flutter pub get
+        working-directory: app
+        run: flutter pub get
+
+      - name: Verify generated bindings are current
+        working-directory: app
+        run: |
+          flutter_rust_bridge_codegen generate
+          cd ..
+          git diff --exit-code -- app/lib/src/rust rust/monolith_core/src/frb_generated.rs
 
       - name: Preflight Rust checks
         working-directory: rust
@@ -284,6 +366,10 @@ jobs:
           echo "ASSET_NAME=$ASSET" >> "$GITHUB_ENV"
           echo "APK_SHA256=$(cut -d' ' -f1 "release/$ASSET.sha256")" >> "$GITHUB_ENV"
           cat "release/$ASSET.sha256"
+          (
+            cd release
+            sha256sum -c "$ASSET.sha256"
+          )
 
       - name: Write release notes
         env:
@@ -304,6 +390,10 @@ jobs:
           | Built | \`$(date -u +'%Y-%m-%dT%H:%M:%SZ')\` |
           | Signing certificate SHA-256 | \`${EXPECTED_CERT_SHA256}\` |
           | APK SHA-256 | \`${APK_SHA256}\` |
+
+          ### Changes since the previous release
+
+          $(git log --pretty='- %s' "$(git describe --tags --abbrev=0 "${RELEASE_TAG}^" 2>/dev/null || echo '')..${RELEASE_TAG}" 2>/dev/null || echo '- Initial release')
 
           ### Assets
 

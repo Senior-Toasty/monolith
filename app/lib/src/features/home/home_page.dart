@@ -76,14 +76,15 @@ class HomePage extends StatelessWidget {
                       const SizedBox(height: 16),
                       SectionCard(
                         title: 'Playable slice',
-                        subtitle: 'Phase 7',
+                        subtitle: 'Phase 8',
                         child: Text(
                           'All six original sections are playable with the '
                           'original art, camera, combat, shop and cleanse '
                           'systems. The original stem-based soundtrack, '
                           'lighting and particles run on top of the Rust '
                           'simulation, with persistent audio, display, '
-                          'motion, contrast and touch-control settings.',
+                          'motion, contrast and touch-control settings. Release '
+                          'engineering is hardening the signed build path.',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

@@ -2,7 +2,7 @@
 
 ## Current starting point
 
-**Phase 7 is implemented and locally validated; mandatory release CI is the current gate. Phases 0 through 6 are recorded as completed implementation phases, with Android device acceptance still pending.** Do not rerun or overwrite completed work unless a later phase discovers a concrete regression or missing prerequisite.
+**Phase 8 is implemented and locally validated; the hardened `v0.7.0` release CI is the current gate. Phases 0 through 7 are recorded as completed implementation phases, with Android device acceptance still pending.** Do not rerun or overwrite completed work unless a later phase discovers a concrete regression or missing prerequisite.
 
 Read this file and the current phase prompt before starting work.
 
@@ -10,8 +10,8 @@ Read this file and the current phase prompt before starting work.
 
 1. Phase 5 — Presentation and audio — complete
 2. Phase 6 — Android UX and platform — complete and CI-verified
-3. Phase 7 — Settings, accessibility, and persistence — implemented; release CI pending
-4. Phase 8 — Release engineering
+3. Phase 7 — Settings, accessibility, and persistence — complete and published as `v0.6.0`
+4. Phase 8 — Release engineering — implemented; `v0.7.0` release CI pending
 5. Phase 9 — QA and gameplay regression
 
 Historical prompt records for Phases 0–3 are retained in this directory for traceability only.
@@ -61,4 +61,4 @@ When blocked:
 
 ## Starting instruction
 
-Phase 7 is implemented; read HANDOFF.md and PROGRESS.md for its evidence and the remaining release/device checks. Run the mandatory release workflow for `v0.6.0`, verify the signature and checksum, then begin Phase 8 (release engineering), followed by Phase 9 (QA and gameplay regression).
+Phase 8 is implemented; read HANDOFF.md and PROGRESS.md for its evidence and the remaining release/device checks. Commit and push the hardened release pipeline, run the mandatory release workflow for `v0.7.0`, verify the signature and checksum, then begin Phase 9 (QA and gameplay regression).

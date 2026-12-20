@@ -1,8 +1,74 @@
-# HANDOFF — Monolith Phase 7
+# HANDOFF — Monolith Phase 8
 
 Date: 2026-12-20
-Phase: 7 — Settings, accessibility and persistence
-Status: Implemented and locally validated. Release CI is the remaining gate. Rust, Dart, widget, real boundary, asset validation, debug and release APK builds pass locally.
+Phase: 8 — Release engineering
+Status: Implemented and locally validated; mandatory release CI is the remaining gate. Phase 7 is complete and published as `v0.6.0`.
+
+## Phase 8 record
+
+### 1. What was done
+
+- Hardened the release workflow so it revalidates the release candidate, not just builds it:
+  - required documentation exists;
+  - the original Godot project validates and extracted assets do not drift;
+  - no signing material is tracked;
+  - generated FRB bindings are current;
+  - Rust fmt, Clippy and tests pass;
+  - the real Dart–Rust boundary passes;
+  - Dart format, analysis and Flutter tests pass.
+- Added a monotonic version gate: a release is rejected when its computed Android versionCode is not greater than the latest published release.
+- Added a branch gate: the tagged commit must be an ancestor of `main`.
+- Added a post-staging `sha256sum -c` check, so the published checksum is verified against the exact APK before upload.
+- Extended `tool/verify_apk.sh` to require `libapp.so` for every packaged ABI in release mode, not only `arm64-v8a`.
+- Added "Changes since the previous release" to generated release notes.
+- Bumped the build to `0.7.0+7000`.
+- Documented keystore backup, rotation, compromise response, rollback and the Play/AAB boundary.
+
+### 2. Release pipeline
+
+The pipeline is `.github/workflows/release.yml`, triggered by a `v*` tag or manual dispatch with a tag input.
+
+1. Validate a stable semantic tag and compute `versionCode`.
+2. Reject a tag that does not exist or already has a release.
+3. Reject a versionCode that is not newer than the latest published release.
+4. Check out the tag with full history and require the commit to be on `main`.
+5. Require the tag version to equal `app/pubspec.yaml`.
+6. Validate documentation, the original project and extracted assets; reject tracked signing material.
+7. Set up Java 21, Android SDK 36, NDK, Rust with Android targets, Gradle cache and Flutter.
+8. Verify generated FRB bindings are current.
+9. Run Rust fmt, Clippy and tests; the real boundary; Dart format, analysis and tests.
+10. Load the four signing secrets, validate the PKCS12 keystore and read its certificate fingerprint. No secret is printed.
+11. Build the release APK, verify package/label/version/ABIs, verify the signature and compare the certificate fingerprint.
+12. Copy the APK, write and verify the SHA-256, generate notes, upload artifacts and publish the GitHub Release.
+13. Remove the temporary keystore, CSR and `key.properties` in an `if: always()` step.
+
+### 3. Repository configuration required
+
+Four GitHub Actions secrets are required: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. They are already configured for the existing release key. Do not create or commit a new key without the owner's decision.
+
+Recommended: protect `main`, require the CI jobs, restrict force pushes and deletions, and optionally put the signing secrets in a protected `release` environment.
+
+### 4. Validation performed
+
+- YAML parse: pass for `ci.yml` and `release.yml`.
+- `bash -n tool/verify_apk.sh`: pass.
+- `tool/verify_apk.sh release` on the existing `0.6.0` APK: pass with the new all-ABI `libapp.so` check.
+- Monotonic arithmetic check with latest `v0.6.0` (code `6000`) and current `0.7.0` (code `7000`): pass.
+- `python3 tools/validate_original_project.py`: pass.
+- Asset extraction and `git diff --exit-code -- app/assets/game`: no drift.
+- Rust: **85 tests** pass; fmt and Clippy pass.
+- Flutter: **92 tests** pass with the host boundary; analysis and format clean.
+- Boundary: **15 tests** pass.
+- Android debug APK: `0.7.0` / `7000`, SHA-256 `ea8650d8deb64b3771433d8c5563b8fca6387d7ac7646cac0aa059d8bf2d4b93`.
+- Android release APK: `0.7.0` / `7000`, locally debug-signed, SHA-256 `c6df8922b59263259f91f4ac64f39f12d9a7a74daa1119a61ca358d5e7ff3a73`.
+- The hardened release workflow itself has not run yet; this is the remaining gate.
+
+### 5. Known limits
+
+- No physical device or KVM runner is available, so clean-device install, upgrade-over-previous and 30-minute stability tests remain manual.
+- The release workflow publishes a universal APK, not an Android App Bundle. Play Store work is out of scope until distribution is approved.
+- Asset licensing still blocks public distribution; the repository owner must resolve it.
+- The release keystore is owned externally. Losing it prevents in-place updates for sideloaded builds.
 
 ## Phase 7 record
 
@@ -71,11 +137,13 @@ git diff --exit-code -- app/assets/game
 - Dart–Rust boundary: **15 tests** pass.
 - Original-project validation: `VALIDATION OK`; extracted-asset drift: none.
 - Android debug APK: version `0.6.0` / `6000`, SHA-256 `0cc9b26cbb9496470a393939e06532b91e7065b518d9fb8a6b08e5163fdf9fb3`.
-- Android release APK: version `0.6.0` / `6000`, locally debug-signed, SHA-256 `e49618ff68683aadd5032c1dd60daa9a59d46a7a6b1250b65d80900220034ac2`. This local APK is a build check only; release CI must sign the published APK.
+- Android release APK: version `0.6.0` / `6000`, locally debug-signed, SHA-256 `e49618ff68683aadd5032c1dd60daa9a59d46a7a6b1250b65d80900220034ac2`. This local APK was a build check only.
+- Published `v0.6.0`: release run `50637540717`, commit `82a11a1261c6a2d0a60e47d4c1d1dda96d4e23ec`, APK SHA-256 `3547d491f81c5233e55b2e29936a9ca637f56f08d6c0158767c13ff700f2653a`, signing certificate SHA-256 `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`. Downloaded APK passed `sha256sum -c`, `apksigner` v2 and `aapt` metadata checks; ABIs are `arm64-v8a`, `armeabi-v7a` and `x86_64`.
+- CI run `50635721664` passed foundation, Rust, Flutter, bindings, boundary and Android debug jobs on commit `82a11a1`.
 
 ### 5. Remaining limitations
 
-- Mandatory release CI has not yet published `v0.6.0`; this is the remaining Phase 7 gate.
+- Signed release `v0.6.0` is published: https://github.com/Senior-Toasty/monolith/releases/tag/v0.6.0
 - Android runtime acceptance still needs a physical device or KVM runner: audio focus, haptics, immersive mode, back navigation, touch-only play, profile frame time, memory and 30-minute stability.
 - Control remapping and gamepad support remain out of scope. The only configurable control preference is opacity.
 - Asset licensing still blocks public distribution of the art, music and SFX. Bebas Neue is the only cleared font.

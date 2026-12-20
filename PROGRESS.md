@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 7 (Settings, accessibility and persistence) implemented and locally validated. Release CI is the remaining gate. Settings now cover master/music/effects volume, mute, theme, text scale, reduce motion, high contrast, haptics and touch-control opacity, with schema-versioned JSON persistence and legacy migration.
+Current phase: Phase 8 (Release engineering) implemented and locally validated. Signed `v0.6.0` is published for Phase 7; the hardened `v0.7.0` release CI is the remaining gate. Settings now cover master/music/effects volume, mute, theme, text scale, reduce motion, high contrast, haptics and touch-control opacity, with schema-versioned JSON persistence and legacy migration.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -19,8 +19,8 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 | 4 | Sections, waves, shops and progression | Complete (implementation, CI and signed release); Android runtime acceptance pending |
 | 5 | Presentation and audio | Complete; CI-verified; device acceptance pending |
 | 6 | Android UX and platform | Implemented and CI-verified; device acceptance pending |
-| 7 | Settings, accessibility and persistence | Implemented and locally validated; release CI pending |
-| 8 | Release engineering | Pending Phase 7 release CI |
+| 7 | Settings, accessibility and persistence | Complete; CI and signed release verified; device acceptance pending |
+| 8 | Release engineering | Implemented and locally validated; `v0.7.0` release CI pending |
 | 9 | QA and gameplay regression | Not started |
 
 ## Phase 0 checklist
@@ -198,9 +198,25 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 - [x] Added tests for master volume/mute application, reduced motion, control opacity, semantics and narrow/wide layouts.
 - [x] Ran Rust fmt/Clippy/tests, Dart format/analyze/tests, real boundary tests and asset validation.
 - [x] Built and verified debug and release APKs locally at `0.6.0` / `6000`.
-- [ ] Run the mandatory release CI workflow and verify signature/checksum/release assets.
+- [x] Ran the mandatory release CI workflow and verified signature/checksum/release assets (`v0.6.0`).
 - [ ] Android runtime acceptance on a physical device or KVM runner.
-- [ ] Review and accept Phase 7.
+- [x] Review and accept the implementation and release; device acceptance remains separately tracked.
+
+## Phase 8 checklist
+
+- [x] Re-read the release workflow, CI workflow, signing documentation and APK verifier.
+- [x] Added documentation, original-project, asset-drift and signing-material preflight to the release workflow.
+- [x] Added FRB binding-drift verification to the release workflow.
+- [x] Added a monotonic versionCode gate against the latest published release.
+- [x] Added a gate requiring the tagged commit to be on `main`.
+- [x] Added post-staging SHA-256 verification before publication.
+- [x] Extended release APK verification to require `libapp.so` for every packaged ABI.
+- [x] Added "Changes since the previous release" to release notes.
+- [x] Documented keystore backup, rotation, compromise response, rollback and the Play/AAB boundary.
+- [x] Bumped the build to `0.7.0+7000`.
+- [ ] Run the hardened release CI for `v0.7.0` and verify the published signature and checksum.
+- [ ] Clean-device install/update smoke test on a physical device or KVM runner.
+- [ ] Review and accept Phase 8.
 
 ## Validation results
 
@@ -299,7 +315,7 @@ Result: **pass** for the Phase 7 local build. The release APK is about 68.7 MB, 
 
 ### CI
 
-Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `50618996428` passed on commit `3b61dca`. Phase 6 CI run `50624372003` passed on commit `5da134a`. Phase 7 local validation:
+Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `50618996428` passed on commit `3b61dca`. Phase 6 CI run `50624372003` passed on commit `5da134a`. Phase 7 CI run `50635721664` and release run `50637540717` passed. Phase 8 local validation:
 
 - Original-project validation: pass (`VALIDATION OK`).
 - Rust format, Clippy and tests: pass (85 tests).
@@ -308,7 +324,12 @@ Phase 4 CI run `50568628764` passed on commit `3deb360`. Phase 5 CI run `5061899
 - Android debug APK build and verification: pass (version `0.6.0`, code `6000`).
 - Android release APK build and verification: pass locally (version `0.6.0`, code `6000`; debug-signed only).
 - Audio, presentation and extracted-asset validation: pass; no asset drift.
-- Phase 7 CI/release verification: pending commit and tag.
+- Phase 7 CI run `50635721664` passed; release run `50637540717` published `v0.6.0`. Downloaded APK checksum, `apksigner` v2, package, label, version and ABIs verified.
+- Phase 8: both workflow files parse as YAML; `bash -n tool/verify_apk.sh` passes; the new all-ABI release check passes on the `0.6.0` APK; monotonic arithmetic with `v0.6.0` and `0.7.0` passes.
+- Phase 8 code: Rust **85 tests**, Flutter **92 tests** with the host boundary, **15 boundary** tests; `flutter analyze` and format clean.
+- Phase 8 debug APK: `0.7.0` / `7000`, SHA-256 `ea8650d8deb64b3771433d8c5563b8fca6387d7ac7646cac0aa059d8bf2d4b93`.
+- Phase 8 release APK: `0.7.0` / `7000`, locally debug-signed, SHA-256 `c6df8922b59263259f91f4ac64f39f12d9a7a74daa1119a61ca358d5e7ff3a73`.
+- Phase 8 release CI and clean-device install/update smoke test: pending.
 
 The configured jobs are:
 
@@ -369,7 +390,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 10. `shared_preferences` stores presentation settings only; there is no run save.
 11. The intro floor has gaps between tile islands. The original movement uses dash to cross them; Phase 2 does not add invisible bridges.
 12. The release workflow publishes a universal APK, not an Android App Bundle. Play Store work remains.
-13. The published `v0.1.0` APK predates gameplay; `v0.2.0` is the Phase 3 slice; `v0.3.0` is the Phase 4 slice. The Phase 6 build was `0.5.0` locally. Phase 7 is `0.6.0`; its release is pending.
+13. The published `v0.1.0` APK predates gameplay; `v0.2.0` is the Phase 3 slice; `v0.3.0` is the Phase 4 slice. Phase 6 was `0.5.0` locally. Phase 7 is published as `v0.6.0`.
 14. The floor, slash, enemy and spear tests are analytic, not a full physics engine; revisit only if measured gameplay needs justify Rapier2D.
 15. Mumford stun and the unused horizontal spear are omitted; see ARCHITECTURE ADR-023.
 16. The intro room contains two Mumford test targets on original floor tiles. This is a test-slice extension, not original intro content.
@@ -377,11 +398,15 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 18. The background gradient uses the original screen-space position and scale but maps it to a centred 640 × 360 design box; ultra-wide aspect handling needs a device check.
 19. Settings persistence is presentation-only and schema-versioned. It is not a run save. Corrupt settings fall back to defaults with a warning; the next successful change overwrites the bad record.
 20. Control remapping is not implemented. Touch controls remain fixed in the original corners; only opacity is configurable.
+21. The release pipeline publishes a universal APK. There is no AAB/Play Store path, and no clean-device install/update test has run.
+22. The release keystore is external. Losing it prevents in-place updates for sideloaded builds; rotation requires a new key and users may need to uninstall/reinstall.
 
 ## Next actions
 
-1. Commit and push the Phase 7 implementation, then run the mandatory release workflow for `v0.6.0`.
-2. Verify the release APK signature, checksum, version, ABIs and published assets.
+1. Phase 7 is committed, pushed and published as `v0.6.0`; CI run `50635721664` and release run `50637540717` are green.
+2. Phase 8 hardening is implemented locally; commit, push and run the hardened release workflow for `v0.7.0`.
+3. Verify the published APK signature, checksum, version and ABIs.
+4. Run the clean-device install/update smoke test on a physical device or KVM runner.
 3. Run the Android integration test on a physical device or KVM runner; record the result.
 4. Verify audio focus, background/resume, immersive mode, haptics, settings persistence, text scaling, high contrast and control opacity on a device.
 5. Verify touch-only play across common aspect ratios and notches.
@@ -389,9 +414,17 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 7. Measure profile-mode frame time and memory on a mid-range device, especially `hall_section_2` with 2000 particles.
 8. Compare lighting, particles, slash light and background against the original Godot build side by side.
 9. Back up the release keystore and passwords outside the repository; losing them prevents updates.
-10. Begin Phase 8 after the Phase 7 release is verified.
+10. Phase 8 is implemented; run its hardened release workflow for `v0.7.0`.
 
 ## Changelog
+
+### 2026-12-20 — Phase 8 release engineering
+
+- Hardened the release workflow with documentation, original-project, asset-drift, signing-material, binding-drift and full test preflight.
+- Added monotonic versionCode and `main` ancestry gates, post-staging checksum verification and per-ABI `libapp.so` checks.
+- Added release-note change lists and documented key backup/rotation/compromise and rollback.
+- Bumped to `0.7.0+7000`.
+- Local validation: YAML parse, shell syntax, existing-APK verification, monotonic arithmetic, 85 Rust / 92 Flutter / 15 boundary tests and debug/release APK builds pass. Release CI pending.
 
 ### 2026-12-20 — Phase 7 settings, accessibility and persistence
 
@@ -400,7 +433,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 - Applied system text scale and disable-animations; added settings and HUD semantics.
 - Added tests for defaults, changes, JSON, migration, corruption, restart, save failures, ordering, audio/mute, reduced motion, semantics and narrow/wide layouts.
 - Validation: **85 Rust**, **92 Flutter (77 with 2 skipped without host)**, **15 boundary** tests; `flutter analyze` clean; debug APK `0.6.0` (`0cc9b26c...`) and local release APK `0.6.0` (`e49618ff...`) built and verified.
-- Release CI and Android runtime acceptance remain pending.
+- CI run `50635721664` and release run `50637540717` passed; `v0.6.0` is published. Android runtime acceptance remains pending.
 
 ### 2026-12-20 — Phase 6 Android UX and platform
 

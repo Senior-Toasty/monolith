@@ -536,7 +536,7 @@ Make the game feel native and playable on Android: touch controls, gamepad, life
 
 ## Phase 7 — Settings, accessibility and persistence
 
-**Status: Implemented and locally validated; mandatory release CI pending.**
+**Status: Complete and release-verified; signed `v0.6.0` published. Device acceptance remains separately tracked.**
 
 ### Scope and objectives
 Add settings persistence and accessibility without adding gameplay progression.
@@ -566,7 +566,7 @@ Add settings persistence and accessibility without adding gameplay progression.
 - Flutter: 92 tests pass with the host boundary; 77 pass with 2 skipped without it; analysis clean.
 - Boundary: 15 tests pass; asset validation and drift check pass.
 - Android debug and release APKs build and verify locally at `0.6.0` / `6000`.
-- Mandatory release CI, signature/checksum verification and device acceptance remain pending.
+- CI run `50635721664` and release run `50637540717` passed; `v0.6.0` signature and checksum verified. Device acceptance remains pending.
 - Accessibility options do not alter gameplay rules.
 
 ### Risks
@@ -581,7 +581,7 @@ Add settings persistence and accessibility without adding gameplay progression.
 
 ## Phase 8 — Release engineering
 
-**Status: Pending Phase 7 release CI.** Signed release `v0.1.0` was published from commit `12b5cb3` with an APK and SHA-256 checksum; `v0.3.0` is the latest published gameplay release. Clean-device install/update smoke tests, an AAB/Play path and release QA remain.
+**Status: Implemented and locally validated; hardened `v0.7.0` release CI pending.** Signed release `v0.1.0` was published from commit `12b5cb3` with an APK and SHA-256 checksum; `v0.6.0` is the latest published release and `v0.3.0` is the latest gameplay-slice release. Clean-device install/update smoke tests, an AAB/Play path and release QA remain.
 
 ### Scope and objectives
 Produce a signed, verified release APK through GitHub Actions and publish it as a GitHub Release.
@@ -615,6 +615,12 @@ Produce a signed, verified release APK through GitHub Actions and publish it as 
 - Secret misconfiguration.
 - Version/tag mismatch.
 - Play Store policy requirements (target SDK, data safety).
+
+### Current verification
+- Release workflow now revalidates documentation, original-project integrity, extracted assets, signing-material absence, FRB binding drift, Rust checks, the real boundary and Flutter checks before building.
+- Monotonic versionCode, `main` ancestry, duplicate tag/release, post-staging checksum and per-ABI `libapp.so` gates are implemented.
+- Workflow YAML and shell syntax parse; existing-APK and monotonic-arithmetic checks pass locally.
+- Hardened release CI for `v0.7.0`, clean-device install/update and 30-minute stability remain pending.
 
 ### Deliverables
 - Release workflow.

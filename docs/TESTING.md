@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 8 complete and release-verified; clean-device acceptance pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, settings-persistence, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 9 in progress. Automated regression is green; clean-device, performance and side-by-side acceptance are pending. The Rust, Dart, widget, renderer, asset, audio-manifest, presentation-manifest, settings-persistence, real host boundary and APK verification suites exist and pass locally. Android emulator/device runtime verification is still manual and advisory because this sandbox and hosted runners lack KVM. Device audio sync, audio-focus behaviour and profile-mode performance remain requirements. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -265,7 +265,7 @@ CI reruns `tools/extract_game_assets.py`, fails if `app/assets/game/` drifts, an
 - `test/home_page_test.dart`: app-wide text scale, disable-animations and high-contrast theme application.
 - `test/game_page_test.dart`: dash touch target is at least 48 px; HUD health, currency and dash semantics are present.
 
-The full local result is **15 boundary tests** (6 core + 9 gameplay). Flutter reports **77 passed, 0 failed, 2 skipped** without the host library and **92 passed, 0 failed** with it; the two skips are the boundary files when `MONOLITH_CORE_LIB` is unset. Rust reports **85 passed**.
+At Phase 7 close the result was **15 boundary tests** (6 core + 9 gameplay), **77 passed, 0 failed, 2 skipped** without the host library and **92 passed, 0 failed** with it. Phase 9 adds the replay suite: **19 boundary/replay tests** (6 core + 9 gameplay + 4 replay) and **96 Flutter tests** with the host library; the three skips without it are the boundary files when `MONOLITH_CORE_LIB` is unset. Rust reports **85 passed**.
 
 ## 6. Android builds and integration tests
 
@@ -310,7 +310,7 @@ Define input timelines in a test data format (tick, move, aim, buttons). Run the
 
 Cover:
 - Intro: pick up sword, dash, cleanse first shrine, collect coin, enter first gate.
-- Combat: three-hit combo kills a Mumford.
+- Combat: the three-hit combo deals 4.5 damage; a fourth hit kills a full-health Mumford.
 - Hazard: Mumford attack, spear hit, invulnerability, no double hit.
 - Fall: walk off an edge, respawn, take 1 damage.
 - Shop: buy each upgrade, verify price/effect.
@@ -494,5 +494,15 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 - Debug APK `0.7.0` / `7000`: pass, SHA-256 `ea8650d8deb64b3771433d8c5563b8fca6387d7ac7646cac0aa059d8bf2d4b93`.
 - Local release APK `0.7.0` / `7000`: pass, debug-signed, SHA-256 `c6df8922b59263259f91f4ac64f39f12d9a7a74daa1119a61ca358d5e7ff3a73`.
 - CI run `50640359798` and release run `50641943949`: pass. Downloaded `v0.7.0` APK checksum, `apksigner` v2, package, label, version, ABIs and three `libapp.so` entries verified.
+
+### 13.9 Phase 9 (in progress)
+- Added `app/test/qa_replay_test.dart`: four real-core scripted replays for intro, combat, two-section loop and death.
+- Added `tool/qa_regression.sh` for the local full sequence.
+- `tool/test_integration.sh` now includes the replay suite: **19 passed** (6 core + 9 gameplay + 4 replay).
+- Rust: **85 tests** pass; Clippy and format clean.
+- Flutter with the host library: **96 tests** pass. Without the host library: **77 passed, 3 skipped**.
+- `flutter analyze`: no issues. `dart format --set-exit-if-changed`: clean.
+- `python3 tools/validate_original_project.py`: `VALIDATION OK`; extracted-asset drift check: no drift.
+- Phase 9 device, performance, audio and side-by-side checks: not run. See `docs/QA_REPORT.md`.
 
 Do not claim a check passed unless it is listed above with its actual result.

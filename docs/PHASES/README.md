@@ -2,7 +2,7 @@
 
 ## Current starting point
 
-**Phase 8 is complete and release-verified; signed `v0.7.0` is published. Phases 0 through 8 are recorded as completed implementation phases, with clean-device Android acceptance still pending.** Do not rerun or overwrite completed work unless a later phase discovers a concrete regression or missing prerequisite.
+**Phase 9 is in progress. Phase 8 is complete and release-verified; signed `v0.7.0` is published. Phases 0 through 8 are recorded as completed implementation phases, with clean-device Android acceptance still pending.** Do not rerun or overwrite completed work unless a later phase discovers a concrete regression or missing prerequisite.
 
 Read this file and the current phase prompt before starting work.
 
@@ -12,7 +12,7 @@ Read this file and the current phase prompt before starting work.
 2. Phase 6 — Android UX and platform — complete and CI-verified
 3. Phase 7 — Settings, accessibility, and persistence — complete and published as `v0.6.0`
 4. Phase 8 — Release engineering — complete and published as `v0.7.0`
-5. Phase 9 — QA and gameplay regression
+5. Phase 9 — QA and gameplay regression — in progress; automated replay green
 
 Historical prompt records for Phases 0–3 are retained in this directory for traceability only.
 
@@ -61,4 +61,4 @@ When blocked:
 
 ## Starting instruction
 
-Phase 8 is complete and published as `v0.7.0`; read HANDOFF.md and PROGRESS.md for its evidence and the remaining device checks. Run the clean-device install/update acceptance test, then begin Phase 9 (QA and gameplay regression).
+Phase 9 is in progress: read `docs/QA_REPORT.md`, HANDOFF.md and PROGRESS.md. Automated replay is green. Run the clean-device install/update acceptance test, profile-mode performance and side-by-side comparison before marking Phase 9 complete.

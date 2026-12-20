@@ -6,9 +6,9 @@ This repository is a preservation port of the original Godot 3.5 game recovered 
 
 ## Status
 
-**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Phase 1B — player vertical slice — complete. Phase 2 — sword, combat and cleansing — complete. Phase 3 — enemies and hazards — complete and CI-verified. Phase 4 — sections, waves, shops and progression — complete, CI-verified and published as signed release `v0.3.0`. Phase 5 — presentation and audio — complete and CI-verified. Phase 6 — Android UX and platform — implemented and CI-verified; device acceptance pending. Phase 7 — settings, accessibility and persistence — complete, CI-verified and published as signed release `v0.6.0`. Phase 8 — release engineering — complete, CI-verified and published as signed release `v0.7.0`. `v0.2.0` contains the Phase 3 slice; `v0.1.0` predates gameplay.**
+**Phase 0 — audit and foundation — complete. Phase 1A — core foundation and Android build — complete. Phase 1B — player vertical slice — complete. Phase 2 — sword, combat and cleansing — complete. Phase 3 — enemies and hazards — complete and CI-verified. Phase 4 — sections, waves, shops and progression — complete, CI-verified and published as signed release `v0.3.0`. Phase 5 — presentation and audio — complete and CI-verified. Phase 6 — Android UX and platform — implemented and CI-verified; device acceptance pending. Phase 7 — settings, accessibility and persistence — complete, CI-verified and published as signed release `v0.6.0`. Phase 8 — release engineering — complete, CI-verified and published as signed release `v0.7.0`. Phase 9 — QA and gameplay regression — in progress; automated replay is green, device acceptance pending. `v0.2.0` contains the Phase 3 slice; `v0.1.0` predates gameplay.**
 
-The repository now contains a real Flutter application, a real Rust `monolith_core`, generated `flutter_rust_bridge` bindings, a playable intro-chamber slice, real tests, debug/release APK build paths, and GitHub Actions CI/release workflows. The slice has original player movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage and awaken, cleansing shrines, coins, health/damage, the health/dash/currency HUD, game over and touch/keyboard controls. Phase 4 adds the six original sections, wave spawners, shops with four upgrades, next-level gates, section transitions and run-persistent progression. Phase 5 adds seven-stem music, four original SFX, per-section mutes, music/effects volume settings, lighting, section particles, slash light, background placement, a section fade and Bebas Neue. Phase 6 adds immersive fullscreen, keep-awake, back-gesture pause/exit confirmation, Android audio focus and dash/hit/hurt haptics behind a setting. Phase 7 adds master/music/effects volume, mute, theme, text scale, reduce motion, high contrast, haptics and touch-control opacity, with schema-versioned JSON persistence, legacy migration and corrupt-data recovery. Phase 8 hardens the release pipeline with preflight validation, monotonic version and main-ancestry gates, checksum verification and per-ABI AOT checks. Controller support, run saves and Android runtime acceptance remain.
+The repository now contains a real Flutter application, a real Rust `monolith_core`, generated `flutter_rust_bridge` bindings, a playable intro-chamber slice, real tests, debug/release APK build paths, and GitHub Actions CI/release workflows. The slice has original player movement, dash, dash pickups, camera follow, pause, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage and awaken, cleansing shrines, coins, health/damage, the health/dash/currency HUD, game over and touch/keyboard controls. Phase 4 adds the six original sections, wave spawners, shops with four upgrades, next-level gates, section transitions and run-persistent progression. Phase 5 adds seven-stem music, four original SFX, per-section mutes, music/effects volume settings, lighting, section particles, slash light, background placement, a section fade and Bebas Neue. Phase 6 adds immersive fullscreen, keep-awake, back-gesture pause/exit confirmation, Android audio focus and dash/hit/hurt haptics behind a setting. Phase 7 adds master/music/effects volume, mute, theme, text scale, reduce motion, high contrast, haptics and touch-control opacity, with schema-versioned JSON persistence, legacy migration and corrupt-data recovery. Phase 8 hardens the release pipeline with preflight validation, monotonic version and main-ancestry gates, checksum verification and per-ABI AOT checks. Phase 9 adds four scripted real-core replays and a local QA runner. Controller support, run saves and Android runtime acceptance remain.
 
 ## Documentation
 
@@ -23,6 +23,7 @@ Read in this order:
 7. [`docs/ORIGINAL_GAME_AUDIT.md`](docs/ORIGINAL_GAME_AUDIT.md) — complete original-game inventory and evidence.
 8. [`docs/TESTING.md`](docs/TESTING.md) — test layers and requirements.
 9. [`docs/CI_CD.md`](docs/CI_CD.md) — workflows, signing secrets and repository configuration.
+10. [`docs/QA_REPORT.md`](docs/QA_REPORT.md) — Phase 9 findings, device checklist and acceptance tracking.
 
 ## Repository layout
 
@@ -67,8 +68,11 @@ dart format --output=none --set-exit-if-changed lib test integration_test
 flutter analyze
 MONOLITH_CORE_LIB="$PWD/../rust/target/release/libmonolith_core.so" flutter test
 
-# Real Dart-Rust boundary
+# Real Dart-Rust boundary and scripted replays
 cd .. && bash tool/test_integration.sh
+
+# Full local QA sequence
+bash tool/qa_regression.sh full
 
 # Android
 cd app && flutter build apk --debug
@@ -89,5 +93,6 @@ The recovered project contains no license or attribution file. The art, music an
 - Android runtime validation is manual and has not passed; the hosted software-emulated run booted but failed at `adb install`. A physical device or KVM runner is required before device acceptance.
 - The launcher icon is still the Flutter default.
 - `v0.7.0` is the latest published release and contains the Phase 8 build; `v0.6.0` is the Phase 7 build; `v0.3.0` is the Phase 4 gameplay slice; `v0.2.0` is the Phase 3 slice; `v0.1.0` predates gameplay.
+- Phase 9 automated replay is green. Clean-device install/update, device audio/performance and the 60 MB APK target remain open.
 - The release workflow publishes a universal APK, not an Android App Bundle; Play Store work remains.
 - The original game has known defects (coin leak, health-upgrade mismatch, unreachable intro gate, no restart, no ending). These are documented in the audit and require decisions before implementation.

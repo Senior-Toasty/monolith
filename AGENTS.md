@@ -26,13 +26,13 @@ The full evidence is in `docs/ORIGINAL_GAME_AUDIT.md`. Do not rely on memory or 
 - Phase 3 (enemies and hazards) is complete: Mumford idle/walk/attack AI, beam telegraphs, three vertical spears, fall damage/awaken, and two Mumford test targets in the original intro room.
 - Phase 4 (sections, waves, shops and progression) is complete: six-section chain, wave spawners, shops with four upgrades, gates and run-persistent progression.
 - Phase 5 (presentation and audio) is complete and CI-verified: seven-stem music, four original SFX, per-section mutes, music/effects volume controls, lighting, section particles, slash light, background placement, section fade and Bebas Neue. Device acceptance is pending.
-- Phase 8 (release engineering) is complete and release-verified; signed `v0.7.0` is published. Phase 7 is published as `v0.6.0`: master/music/effects volume, mute, theme, text scale, reduce motion, high contrast, haptics and touch-control opacity, with schema-versioned JSON persistence, legacy migration and corrupt-data recovery. Android runtime acceptance is pending.
+- Phase 9 (QA and gameplay regression) is in progress: four scripted real-core replays, `tool/qa_regression.sh`, and `docs/QA_REPORT.md` are in place; device, performance and side-by-side acceptance remain open. Phase 8 is complete and release-verified; signed `v0.7.0` is published. Phase 7 is published as `v0.6.0`: master/music/effects volume, mute, theme, text scale, reduce motion, high contrast, haptics and touch-control opacity, with schema-versioned JSON persistence, legacy migration and corrupt-data recovery. Android runtime acceptance is pending.
 - Phase 6 (Android UX and platform) is implemented and CI-verified: immersive fullscreen, keep-awake, native Android audio focus, back-gesture pause/exit confirmation and dash/hit/hurt haptics behind a persisted setting. Android runtime acceptance is pending.
 - Android runtime acceptance and profile-mode performance measurement are still pending because this sandbox has no KVM or physical device.
 - `app/` contains the Flutter shell plus the game page, custom Canvas renderer, input layer, real asset pipeline and the SoLoud audio service.
 - `rust/` contains a real `monolith_core` workspace: fixed-step clock, stable errors, self-test, echo, opaque `GameCore`, player/camera/room simulation, sword combo, cleansing, coins, Mumford AI, vertical spears, player health/damage/fall and one-shot presentation events.
 - `flutter_rust_bridge` 2.13.0 bindings are generated and committed.
-- `tool/test_integration.sh` and `tool/verify_apk.sh` exist and are used by CI.
+- `tool/test_integration.sh`, `tool/qa_regression.sh` and `tool/verify_apk.sh` exist and are used by CI or local QA.
 - Debug and release APKs build locally. Release signing was validated locally with a temporary PKCS12 keystore; `v0.2.0`, `v0.3.0`, `v0.6.0` and `v0.7.0` were built, signed, verified and published by CI (release runs 50564149439, 50569435929, 50637540717 and 50641943949). Phase 4 CI run 50568628764, Phase 5 CI run 50618996428 and Phase 6 CI run 50624372003 are green. Phase 7 CI run 50635721664 and release run 50637540717 are green. Phase 8 CI run 50640359798 and release run 50641943949 are green.
 - CI is configured for Rust, Dart, widget, real boundary, binding-drift and Android debug APK jobs. The emulator job is manual and advisory because GitHub-hosted Linux runners have no KVM.
 - The release workflow runs on `v*` tags and manual dispatch with a `tag` input and an optional `prerelease` flag. It refuses to run when the tag does not exist or a release already exists.
@@ -363,10 +363,11 @@ Known Phase 5, Phase 6 and Phase 7 limitations:
 - Control remapping and controller support are not implemented. Only control opacity is configurable.
 - Android settings persistence, text scaling, high contrast and control opacity have not been observed on a device.
 
-Phase 8 still needs:
-- A clean-device install/update smoke test on a physical device or KVM runner.
-- Device acceptance for the Phase 6/7 runtime features remains separately tracked.
-- Phase 9 (QA and gameplay regression) has not started.
+Phase 9 still needs:
+- A clean-device install and `v0.6.0` upgrade smoke test on a physical device or KVM runner.
+- Device acceptance for the Phase 6/7 runtime features.
+- Profile-mode 60 fps, memory, audio sync and side-by-side visual comparison.
+- Licensing and the universal APK/AAB decision.
 
 Phase 6 still needed:
 - A physical-device or KVM emulator run of the Android integration test.

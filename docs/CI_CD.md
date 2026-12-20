@@ -1,6 +1,6 @@
 # Monolith — CI/CD
 
-Status: Phase 8 complete and release-verified; clean-device acceptance pending. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`.
+Status: Phase 9 in progress. Automated replay is green; clean-device acceptance pending. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.

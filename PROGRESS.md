@@ -1,7 +1,7 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 8 (Release engineering) complete and release-verified. Signed `v0.7.0` is published; clean-device install/update acceptance remains outstanding. Settings now cover master/music/effects volume, mute, theme, text scale, reduce motion, high contrast, haptics and touch-control opacity, with schema-versioned JSON persistence and legacy migration.
+Current phase: Phase 9 (QA and gameplay regression) in progress. Automated regression is green; clean-device, performance and side-by-side acceptance remain outstanding. Phase 8 is complete and signed `v0.7.0` is published.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
@@ -21,7 +21,7 @@ Release tags: `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -
 | 6 | Android UX and platform | Implemented and CI-verified; device acceptance pending |
 | 7 | Settings, accessibility and persistence | Complete; CI and signed release verified; device acceptance pending |
 | 8 | Release engineering | Complete; CI and signed release verified; clean-device acceptance pending |
-| 9 | QA and gameplay regression | Not started |
+| 9 | QA and gameplay regression | In progress; automated regression green; device/performance pending |
 
 ## Phase 0 checklist
 
@@ -374,9 +374,28 @@ Release `v0.1.0` remains published from commit `12b5cb3b4189f7d624f37e244af9796f
 
 Not yet observed passing. The sandbox has no KVM. A software-emulated API 30 run in CI booted in about 6.6 minutes, but `adb install` failed with `Broken pipe (32)` before the test could start. The emulator job is therefore manual and advisory. A physical-device run is still required before Phase 3 is accepted.
 
+## Phase 9 checklist
+
+- [x] Re-read the Phase 9 scope and acceptance criteria.
+- [x] Added four real-core scripted replays for intro, combat, two-section loop and death.
+- [x] Added finite-state, event-count and entity-cleanup assertions to the replay suite.
+- [x] Added `tool/qa_regression.sh` for the local full sequence.
+- [x] Included the replay suite in `tool/test_integration.sh` and CI.
+- [x] Recorded QA findings and the manual/device checklist in `docs/QA_REPORT.md`.
+- [x] Corrected the inaccurate "three-hit combo kills a Mumford" test target.
+- [x] Ran the full local suite: 85 Rust, 96 Flutter with host library, 19 boundary/replay, clean analyze/format, `VALIDATION OK`, no asset drift.
+- [ ] Clean-device install of `v0.7.0`.
+- [ ] Upgrade over `v0.6.0` without uninstalling.
+- [ ] Full two-loop device playthrough, touch and controller.
+- [ ] Device audio sync, audio focus, haptics and safe-area checks.
+- [ ] Profile-mode 60 fps, memory and 30-minute soak.
+- [ ] Side-by-side visual comparison with the original Godot build.
+- [ ] Resolve licensing and the universal APK/AAB decision.
+- [ ] No P0/P1 defects and Phase 9 acceptance.
+
 ## Known issues / deviations
 
-Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md` §8 and `ARCHITECTURE.md` §16. Current Phase 6 items:
+Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md` §8 and `ARCHITECTURE.md` §16. Current Phase 9 items:
 
 1. The playable slice now contains movement, dash, sword pickup, a three-hit combo, Mumford AI, beam telegraphs, three vertical spears, fall damage/awaken, cleansing, coins, health/damage, HUD, game over, the six-section chain, wave spawners, shops, gates, run-persistent upgrades, layered music, four original SFX, lighting, particles, slash light, a section fade, immersive mode, keep-awake, audio focus, back-gesture pause and haptics. It is not a complete game: Android runtime acceptance, controller support, right-stick aim and final visual comparison remain.
 2. Android runtime validation is manual and has not passed; a physical-device or KVM run is required before Phase 6 acceptance.
@@ -400,24 +419,34 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 20. Control remapping is not implemented. Touch controls remain fixed in the original corners; only opacity is configurable.
 21. The release pipeline publishes a universal APK. There is no AAB/Play Store path, and no clean-device install/update test has run.
 22. The release keystore is external. Losing it prevents in-place updates for sideloaded builds; rotation requires a new key and users may need to uninstall/reinstall.
+23. Phase 9 automated replay found that a full three-hit combo deals 4.5 damage and does not kill a full-health Mumford (5 HP). A fourth hit is required. This matches the original arithmetic; the plan text was corrected in `docs/TESTING.md`.
+24. The `v0.7.0` universal APK is about 68.7 MB, above the 60 MB target in `docs/TESTING.md`. Split APKs, an AAB, or a revised budget requires an explicit decision.
 
 ## Next actions
 
 1. Phase 7 is committed, pushed and published as `v0.6.0`; CI run `50635721664` and release run `50637540717` are green.
 2. Phase 8 is committed, pushed and published as `v0.7.0`; CI run `50640359798` and release run `50641943949` are green.
 3. The published APK signature, checksum, version and ABIs were verified.
-4. Run the clean-device install/update smoke test on a physical device or KVM runner.
-5. Begin Phase 9 (QA and gameplay regression) after device acceptance.
-3. Run the Android integration test on a physical device or KVM runner; record the result.
-4. Verify audio focus, background/resume, immersive mode, haptics, settings persistence, text scaling, high contrast and control opacity on a device.
-5. Verify touch-only play across common aspect ratios and notches.
-6. Listen to the seven stems on a device for one full loop; confirm sync and section mutes.
-7. Measure profile-mode frame time and memory on a mid-range device, especially `hall_section_2` with 2000 particles.
-8. Compare lighting, particles, slash light and background against the original Godot build side by side.
-9. Back up the release keystore and passwords outside the repository; losing them prevents updates.
-10. Phase 8 is complete and published as `v0.7.0`; run the clean-device acceptance test, then begin Phase 9.
+4. Phase 9 is in progress: automated replay and QA documentation are complete.
+5. Run the clean-device install and `v0.6.0` upgrade smoke test on a physical device or KVM runner.
+6. Run the Android integration test and record the result.
+7. Verify audio focus, background/resume, immersive mode, haptics, settings persistence, text scaling, high contrast and control opacity on a device.
+8. Verify touch-only play across common aspect ratios and notches.
+9. Listen to the seven stems on a device for one full loop; confirm sync and section mutes.
+10. Measure profile-mode frame time and memory on a mid-range device, especially `hall_section_2` with 2000 particles.
+11. Compare lighting, particles, slash light and background against the original Godot build side by side.
+12. Resolve licensing and the APK/AAB distribution decision.
+13. Back up the release keystore and passwords outside the repository; losing them prevents updates.
 
 ## Changelog
+
+### 2026-12-20 — Phase 9 QA (in progress)
+
+- Added four real-core scripted replays: intro, combat, two-section loop and death.
+- Added `tool/qa_regression.sh`; `tool/test_integration.sh` now runs the replay suite.
+- Recorded findings in `docs/QA_REPORT.md` and corrected the three-hit combo test target.
+- Automated results: 85 Rust tests; 96 Flutter tests with the host library; 19 boundary/replay tests; `flutter analyze` clean; `VALIDATION OK`; no asset drift.
+- Device, performance, audio and side-by-side acceptance remain open.
 
 ### 2026-12-20 — Phase 8 release engineering
 

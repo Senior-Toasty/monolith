@@ -27,6 +27,7 @@ cd "$ROOT/app"
 flutter pub get
 MONOLITH_CORE_LIB="$LIB" flutter test \
   test/rust_boundary_test.dart \
-  test/gameplay_boundary_test.dart
+  test/gameplay_boundary_test.dart \
+  test/qa_replay_test.dart
 
 echo "Dart-Rust boundary integration passed: $LIB"

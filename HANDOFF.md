@@ -1,8 +1,38 @@
-# HANDOFF — Monolith Phase 8
+# HANDOFF — Monolith Phase 9
 
 Date: 2026-12-20
-Phase: 8 — Release engineering
-Status: Complete and release-verified. CI run `50640359798` passed every required job and the hardened release run `50641943949` published signed `v0.7.0`. Clean-device install/update remains outstanding.
+Phase: 9 — QA and gameplay regression
+Status: In progress. Automated regression is green; clean-device, performance and side-by-side acceptance remain open. Phase 8 is complete and signed `v0.7.0` is published.
+
+## Phase 9 record
+
+### 1. What was done
+
+- Added `app/test/qa_replay_test.dart` with four scripted real-core replays:
+  - intro: sword and dash pickup, dash, cleanse, coin;
+  - combat: three-hit combo plus follow-up, death event and no enemy entity;
+  - section loop: ten transitions, exact index sequence, transient-entity cleanup and finite state;
+  - death: exactly one `GameOver` event and no re-emission.
+- Added `tool/qa_regression.sh` and included the replay suite in `tool/test_integration.sh`.
+- Added `docs/QA_REPORT.md` with findings, the device/manual checklist, performance plan and acceptance tracking.
+- Corrected the Phase 9 test target: the original combo deals 4.5 damage against 5 HP, so a fourth hit is required.
+
+### 2. Validation performed
+
+- Rust: **85 tests** pass; `cargo fmt` and Clippy clean.
+- Flutter with the host library: **96 tests** pass. Without it: **77 passed, 3 skipped**.
+- Dart–Rust boundary and replay: **19 tests** pass (6 core + 9 gameplay + 4 replay).
+- `flutter analyze`: no issues. `dart format --set-exit-if-changed`: clean.
+- `python3 tools/validate_original_project.py`: `VALIDATION OK`.
+- Asset extraction and `git diff --exit-code -- app/assets/game`: no drift.
+- Device, performance, audio and visual comparison: not run.
+
+### 3. Known limits
+
+- No physical device or KVM runner is available.
+- The 60 MB APK target is not met by the current 68.7 MB universal APK.
+- Licensing still blocks public distribution.
+- The clean-device install and `v0.6.0` upgrade have not run.
 
 ## Phase 8 record
 

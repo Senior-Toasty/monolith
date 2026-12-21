@@ -631,7 +631,7 @@ Produce a signed, verified release APK through GitHub Actions and publish it as 
 
 ## Phase 9 — QA and gameplay regression
 
-**Status: Automated acceptance complete. Signed `v0.8.2` QA release is published and verified; `v0.8.1` is the previous QA release. `v0.8.0` remains the earlier QA release. Not fully accepted: clean-device, profile-mode performance and side-by-side checks need a physical device or KVM runner; art/music/SFX licensing needs an owner decision. Phase 9 is the final phase.**
+**Status: Automated acceptance complete. Signed `v0.8.3` QA release is pending release CI; `v0.8.2` is the previous QA release. `v0.8.1` and `v0.8.0` remain earlier QA releases. Not fully accepted: clean-device, profile-mode performance and device side-by-side checks need a physical device or KVM runner; art/music/SFX licensing needs an owner decision. Phase 9 is the final phase.**
 
 ### Scope and objectives
 Validate the complete port against the original and against the acceptance criteria. Fix defects without adding features.
@@ -640,13 +640,13 @@ Validate the complete port against the original and against the acceptance crite
 - Added five real-core scripted replays in `app/test/qa_replay_test.dart`: intro, combat, two-section loop, six-section chain twice and death.
 - Added `rust/monolith_core/src/qa_soak.rs`: 108,000 ticks, bounded entities, finite state, resident-memory measurement and a six-section two-loop case.
 - Added `tool/qa_regression.sh` and included the replay suite in `tool/test_integration.sh`.
-- Automated results: **88 Rust tests**, **102 Flutter tests with the host library**, **20 boundary/replay tests**, clean format/analyze, `VALIDATION OK`, no asset drift.
+- Automated results: **88 Rust tests**, **103 Flutter tests with the host library**, **20 boundary/replay tests**, clean format/analyze, `VALIDATION OK`, no asset drift.
 - 30-minute soak, release profile: **108,000 ticks in 0.462 s, 4.279 µs average, +20,480 bytes RSS**.
-- Measured `0.8.1` release artifacts: universal **68,740,250 bytes**; `arm64-v8a` **26,055,660**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,340**; AAB **65,112,660** upload. The `v0.8.0` AAB per-device download remains **13,402,271**.
+- Measured `0.8.3` release artifacts: universal **68,740,254 bytes**; `arm64-v8a` **26,055,660**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,344**; AAB **65,118,140** upload. The AAB per-device download remains **13,385,336–13,406,597** for a Pixel-class `arm64-v8a` device.
 - Extended the release workflow to build, verify and publish per-ABI APKs and combined checksums; extended `tool/verify_apk.sh` with `release-split`.
 - Recorded findings in `docs/QA_REPORT.md`: the three-hit combo deals 4.5 damage and needs a fourth hit against 5 HP; the health-upgrade cap-only behavior is preserved; the coin leak is fixed by an explicit lifetime; the old 60 MB universal target is replaced by per-device budgets.
-- Fixed three presentation regressions found by a Linux Flutter render harness: background shader suppression of the section colour filter, top-left background anchoring, and y-sorted/reversed tile draw order. Added `app/test/game_view_test.dart`.
-- Open blockers: clean-device install/update, device audio focus/haptics/safe area, profile-mode performance and memory, full side-by-side visual comparison and licensing.
+- Fixed four presentation regressions found by a Linux Flutter render harness and a limited Godot 3.5.3 side-by-side: background shader suppression of the section colour filter, top-left background anchoring, y-sorted/reversed tile draw order, and missing global `CanvasModulate` background tint. Added `app/test/game_view_test.dart`.
+- Open blockers: clean-device install/update, device audio focus/haptics/safe area, profile-mode performance and memory, device visual/audio side-by-side comparison and licensing.
 
 ### Systems being implemented
 - No new systems. Stabilization only.
@@ -665,15 +665,15 @@ Validate the complete port against the original and against the acceptance crite
 - Release APK verification.
 
 ### Acceptance criteria
-- All automated tests pass. **Met locally and in release CI (88 Rust, 102 Flutter, 20 boundary/replay).**
+- All automated tests pass. **Met locally and in release CI (88 Rust, 103 Flutter, 20 boundary/replay).**
 - No P0/P1 defects. **No P0/P1 found in automated coverage; device triage not performed.**
 - 60 fps target met on the reference device. **Not measured.**
 - Memory stable over 30 minutes. **Host simulation met (+20 KB); device process memory not measured.**
-- Gameplay matches the original within documented tolerances. **Automated rules met; side-by-side not performed.**
+- Gameplay matches the original within documented tolerances. **Automated rules met; a limited Godot visual side-by-side under Xvfb was performed; device side-by-side not performed.**
 - Release APK installs and runs on a clean device. **Not run.**
 - Documentation reflects the final state. **Met.**
-- Visual fidelity regressions fixed and covered. **Met for background modulation, background anchor and tile order; full Godot side-by-side not performed.**
-- Signed release published and verified. **Met: `v0.8.2`, run `50691173751`, signature and checksums verified. `v0.8.1` remains the previous QA release.**
+- Visual fidelity regressions fixed and covered. **Met for canvas background modulation, background anchor and tile order; limited Godot side-by-side under Xvfb performed; device comparison not performed.**
+- Signed release published and verified. **Met: `v0.8.2`, run `50691173751`, signature and checksums verified. `v0.8.3` is the pending background-modulation QA release; `v0.8.2` remains the previous verified release.**
 - Art/music/SFX licensing resolved. **Blocked: owner decision required.**
 
 ### Risks

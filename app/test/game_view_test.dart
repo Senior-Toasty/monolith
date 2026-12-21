@@ -22,6 +22,21 @@ void main() {
     expect(rect.height, closeTo(386, 0.01));
   });
 
+  test('backgroundModulation applies the section and canvas colours', () {
+    const white = SectionColor(r: 1, g: 1, b: 1, a: 1);
+    const canvas = SectionColor(r: 0.309804, g: 0.65098, b: 0.580392, a: 1);
+    final canvasOnly = backgroundModulation(white, canvas);
+    expect(canvasOnly.r, closeTo(canvas.r, 1e-6));
+    expect(canvasOnly.g, closeTo(canvas.g, 1e-6));
+    expect(canvasOnly.b, closeTo(canvas.b, 1e-6));
+
+    const brown = SectionColor(r: 0.301961, g: 0.215686, b: 0.101961, a: 1);
+    final both = backgroundModulation(brown, canvas);
+    expect(both.r, closeTo(brown.r * canvas.r, 1e-6));
+    expect(both.g, closeTo(brown.g * canvas.g, 1e-6));
+    expect(both.b, closeTo(brown.b * canvas.b, 1e-6));
+  });
+
   test('backgroundDraws keeps the original sprite as one clamped draw', () {
     final draws = backgroundDraws(
       const Size(640, 360),

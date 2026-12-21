@@ -1,7 +1,7 @@
 name: monolith
 description: "Monolith: a Flutter + Rust Android port of the original Godot action game."
 publish_to: none
-version: 0.8.2+8002
+version: 0.8.3+8003
 
 environment:
   sdk: ^3.14.3

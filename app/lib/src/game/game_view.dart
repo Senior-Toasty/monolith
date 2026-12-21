@@ -48,6 +48,20 @@ Rect backgroundDestinationRect(Size size, BackgroundDefinition design) {
   );
 }
 
+/// Godot applies both the section `background_color` modulate and the global
+/// `CanvasModulate` to the background sprite, so their product is the filter.
+Color backgroundModulation(
+  SectionColor backgroundColor,
+  SectionColor canvasColor,
+) {
+  return Color.from(
+    alpha: backgroundColor.a * canvasColor.a,
+    red: backgroundColor.r * canvasColor.r,
+    green: backgroundColor.g * canvasColor.g,
+    blue: backgroundColor.b * canvasColor.b,
+  );
+}
+
 class BackgroundDraw {
   const BackgroundDraw({required this.source, required this.destination});
 
@@ -224,12 +238,7 @@ class _GamePainter extends CustomPainter {
     if (background != null) {
       final design = presentation?.background;
       final filter = ColorFilter.mode(
-        Color.fromRGBO(
-          (section.backgroundColor.r * 255).round(),
-          (section.backgroundColor.g * 255).round(),
-          (section.backgroundColor.b * 255).round(),
-          1,
-        ),
+        backgroundModulation(section.backgroundColor, section.canvasColor),
         BlendMode.modulate,
       );
       if (design == null) {

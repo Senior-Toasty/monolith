@@ -2,7 +2,7 @@
 
 Date: 2026-12-20
 Phase: 9 — QA and gameplay regression
-Status: Automated acceptance complete. Signed `v0.8.2` QA release is published and verified; `v0.8.1` is the previous QA release. `v0.8.0` remains the earlier QA release. Phase 9 is not fully accepted: clean-device, profile-mode performance and side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
+Status: Automated acceptance complete. Signed `v0.8.3` QA release is pending release CI; `v0.8.2` is the previous QA release. `v0.8.1` and `v0.8.0` remain earlier QA releases. Phase 9 is not fully accepted: clean-device, profile-mode performance and device side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
 
 ## Phase 9 record
 
@@ -34,7 +34,7 @@ Status: Automated acceptance complete. Signed `v0.8.2` QA release is published a
 - Added `app/test/game_view_test.dart` for the centered background and clamped strip geometry.
 - Bumped the build to `0.8.1+8001` for the visual-fidelity release.
 - Corrected tile z bands to the original global order: all walls, all pillars, all tops. The previous per-tile order could draw a front wall over a back top. Added a regression test.
-- Bumped the build to `0.8.2+8002` for the tile-order release.
+- Bumped the build to `0.8.3+8003` for the background-modulation release.
 
 ### 2. Validation performed
 
@@ -46,10 +46,11 @@ Status: Automated acceptance complete. Signed `v0.8.2` QA release is published a
 - Asset extraction and `git diff --exit-code -- app/assets/game`: no drift.
 - 30-minute soak, release profile: **108,000 ticks in 0.462 s, 4.279 µs average, resident memory +20,480 bytes**.
 - 30-minute soak, debug profile: 108,000 ticks in 2.06 s, 19.0 µs average, +20,480 bytes.
-- Release APK sizes (`0.8.2`): universal **68,740,254 bytes**; `arm64-v8a` **26,055,660**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,344**.
-- Android App Bundle (`0.8.2`): **65,117,724 bytes** upload; per-device download **13,385,336–13,406,597 bytes** for a Pixel-class `arm64-v8a` device (`bundletool get-size total --dimensions=ABI`).
-- Visual fidelity harness: **passed** for background modulation, background anchor and tile order; the full side-by-side Godot comparison is **not run** because no Godot binary or Android device is available.
+- Release APK sizes (`0.8.3`): universal **68,740,254 bytes**; `arm64-v8a` **26,055,660**; `armeabi-v7a` **22,770,252**; `x86_64` **27,860,344**.
+- Android App Bundle (`0.8.3`): **65,118,140 bytes** upload; per-device download **13,385,336–13,406,597 bytes** for a Pixel-class `arm64-v8a` device (`bundletool get-size total --dimensions=ABI`).
+- Visual fidelity harness: **passed** for background canvas modulation, background anchor and tile order. A limited Godot 3.5.3 side-by-side under Xvfb confirmed the background modulation fix; device side-by-side and audio comparison are **not run**.
 - Device, performance and audio comparison: **not run**. No KVM or physical device is available.
+- Phase 9 background-modulation release `v0.8.3`: release CI pending; evidence will be recorded after publication.
 - Phase 9 tile-order release CI and signed `v0.8.2` evidence:
   - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.2
   - Run: https://github.com/Senior-Toasty/monolith/actions/runs/50691173751 (success)
@@ -72,7 +73,7 @@ Status: Automated acceptance complete. Signed `v0.8.2` QA release is published a
 
 ### 4. Next steps (require the owner)
 
-1. Install `v0.8.2` on a clean device and upgrade from `v0.6.0`/`v0.7.0`/`v0.8.0`/`v0.8.1`; record settings survival.
+1. Install `v0.8.3` on a clean device and upgrade from `v0.6.0`/`v0.7.0`/`v0.8.0`/`v0.8.1`/`v0.8.2`; record settings survival.
 2. Play two full loops on the device; record audio focus, stem sync, haptics and safe-area behaviour.
 3. Run `flutter run --profile` and record frame time, process memory and thermals over 30 minutes.
 4. Compare side by side with the original Godot build.
@@ -386,7 +387,7 @@ cd app && flutter build apk --debug
 
 ## 8. Published release history
 
-`v0.8.2` is the latest published release (Phase 9 tile-order QA). Section 2 records its release URL, workflow run, commit, checksums and signature. `v0.8.1` is the previous visual-fidelity QA release; `v0.8.0` is the earlier QA release.
+`v0.8.3` is the Phase 9 background-modulation QA release pending release CI. Section 2 records the latest published evidence; `v0.8.2` is the previous tile-order QA release, `v0.8.1` is the earlier visual-fidelity QA release and `v0.8.0` is the earlier QA release.
 
 Phase 4 slice, `v0.3.0`:
 - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.3.0

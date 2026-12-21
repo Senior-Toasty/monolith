@@ -1,6 +1,6 @@
 # Monolith — CI/CD
 
-Status: Phase 9 automated acceptance is complete; signed `v0.8.2` tile-order QA release is published and verified. Clean-device and licensing acceptance remain blocked. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`. The Phase 9 release run and `v0.8.1` assets are recorded below.
+Status: Phase 9 automated acceptance is complete; signed `v0.8.3` background-modulation QA release is pending release CI; `v0.8.2` is the last published QA release. Clean-device and licensing acceptance remain blocked. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`. The Phase 9 release run and `v0.8.1` assets are recorded below.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
@@ -181,7 +181,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 25. Cleanup in an `if: always()` step: delete the keystore, CSR and `key.properties`.
 
 ### Versioning
-- `app/pubspec.yaml` currently declares `version: 0.8.2+8002` for the Phase 9 tile-order release.
+- `app/pubspec.yaml` currently declares `version: 0.8.3+8003` for the Phase 9 background-modulation release.
 - The release tag must be `vMAJOR.MINOR.PATCH` and its version name must match `app/pubspec.yaml` exactly. For example, tag `v0.2.0` requires pubspec `0.2.0`.
 - Release `versionCode` is derived deterministically from the tag:
   `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`.
@@ -189,6 +189,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
   - `v0.1.1` → `1001`
   - `v0.6.0` → `6000`
   - `v0.7.0` → `7000`
+  - `v0.8.3` → `8003`
   - `v0.8.2` → `8002`
   - `v0.8.1` → `8001`
   - `v0.8.0` → `8000`
@@ -198,7 +199,11 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 - Debug builds keep the pubspec version and are never published as release assets.
 - A tag can only be released once. To rebuild after a failed publication, delete the failed release and rerun the workflow on the same tag; to change code, bump the version and create a new tag.
 
-### Current published release
+### Current release candidate
+
+`v0.8.3` is the Phase 9 background-modulation release candidate. Release CI is pending. The candidate commit, workflow run, checksums and signature will be recorded here after publication.
+
+### Previous release
 
 `v0.8.2` was published from commit `3b9e52224777e5e7fb569fc518fc1596866e916f`:
 
@@ -213,7 +218,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 - Downloaded assets pass both `sha256sum -c` files; `apksigner` reports APK Signature Scheme v2 and the expected certificate for all four APKs; `aapt` reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.2`, min SDK 24 and target SDK 36.
 - Contents: `libapp.so` and `libmonolith_core.so` for all three ABIs, 207 game assets, 11 MP3 files and the Bebas Neue OFL licence.
 
-### Previous release
+### Earlier release
 
 `v0.8.1` was published from commit `ccd1808335ed49b558d6219183b53b00d8514e36`:
 
@@ -228,7 +233,7 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 - Downloaded assets pass both `sha256sum -c` files; `apksigner` reports APK Signature Scheme v2 and the expected certificate for all four APKs; `aapt` reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.1`, min SDK 24 and target SDK 36.
 - Contents: `libapp.so` and `libmonolith_core.so` for all three ABIs, 207 game assets, 11 MP3 files and the Bebas Neue OFL licence.
 
-### Previous release
+### Earlier release (v0.8.0)
 
 `v0.8.0` was published from commit `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`:
 

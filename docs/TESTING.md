@@ -1,6 +1,6 @@
 # Monolith — Testing Strategy
 
-Status: Phase 9 automated acceptance is complete; signed `v0.8.3` background-modulation QA release is pending release CI. The last published release is `v0.8.2` (run `50691173751`). Automated regression is green: 88 Rust tests, 103 Flutter tests and 20 Dart–Rust boundary/replay tests pass locally. The 30-minute host soak passes with a 4.279 µs release tick and +20 KB resident memory. Clean-device, performance and side-by-side acceptance are pending because this sandbox has no KVM or physical device. Art/music/SFX licensing is an owner blocker. CI is the authority: a test that only runs on a developer machine is not a gate.
+Status: Phase 9 automated acceptance is complete; signed `v0.8.3` background-modulation QA release is published and verified (run `50703362238`). Automated regression is green: 88 Rust tests, 103 Flutter tests and 20 Dart–Rust boundary/replay tests pass locally. The 30-minute host soak passes with a 4.279 µs release tick and +20 KB resident memory. Clean-device, performance and side-by-side acceptance are pending because this sandbox has no KVM or physical device. Art/music/SFX licensing is an owner blocker. CI is the authority: a test that only runs on a developer machine is not a gate.
 
 ## 1. Principles
 
@@ -503,7 +503,7 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 - Local release APK `0.7.0` / `7000`: pass, debug-signed, SHA-256 `c6df8922b59263259f91f4ac64f39f12d9a7a74daa1119a61ca358d5e7ff3a73`.
 - CI run `50640359798` and release run `50641943949`: pass. Downloaded `v0.7.0` APK checksum, `apksigner` v2, package, label, version, ABIs and three `libapp.so` entries verified.
 
-### 13.9 Phase 9 (automated acceptance complete; signed `v0.8.3` pending)
+### 13.9 Phase 9 (automated acceptance complete; signed `v0.8.3` published)
 - Added `app/test/qa_replay_test.dart`: five real-core scripted replays for intro, combat, two-section loop, six-section chain twice and death.
 - Added `rust/monolith_core/src/qa_soak.rs`: 30-minute soak, bounded entities, finite state, resident memory and a six-section two-loop case.
 - Added `tool/qa_regression.sh` for the local full sequence.
@@ -513,7 +513,8 @@ These are recorded in `PROGRESS.md` and `docs/ORIGINAL_GAME_AUDIT.md`.
 - `flutter analyze`: no issues. `dart format --set-exit-if-changed`: clean.
 - `python3 tools/validate_original_project.py`: `VALIDATION OK`; extracted-asset drift check: no drift.
 - Release run `50675010838`: preflight passed and signed `v0.8.0` was published; universal APK SHA-256 `2646f86516a5e785b800ebc6d1b0f7d812be1ead41276db46a97dea05547e463`.
-- Release run `50691173751`: preflight passed and signed `v0.8.2` was published; universal APK SHA-256 `c6c9af7ef10f4afd00078efa9bbc020b18e188541d115f4a8dd07983a2f99902`. The suite includes the four background tests and the tile-order test: **103 Flutter tests** for the `v0.8.3` candidate.
+- Release run `50703362238`: preflight passed and signed `v0.8.3` was published; universal APK SHA-256 `85c1dd200e0729023c33365b3e78a05f1bc0b9f67d98b391d5694b780ca26536`. The suite includes the four background tests and the tile-order test: **103 Flutter tests**.
+- Previous release run `50691173751`: signed `v0.8.2`, universal APK SHA-256 `c6c9af7ef10f4afd00078efa9bbc020b18e188541d115f4a8dd07983a2f99902`, **102 Flutter tests**.
 - Previous release run `50686804770`: signed `v0.8.1`, universal APK SHA-256 `e4c8465db87931e1e4a8b4e9aa14cc908fbff0ea9841e5476d7c64cb2999cef1`, **101 Flutter tests**.
 - Phase 9 device, performance, audio and side-by-side checks: not run. See `docs/QA_REPORT.md`.
 

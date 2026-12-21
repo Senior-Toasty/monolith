@@ -631,7 +631,7 @@ Produce a signed, verified release APK through GitHub Actions and publish it as 
 
 ## Phase 9 — QA and gameplay regression
 
-**Status: Automated acceptance complete. Signed `v0.8.3` QA release is pending release CI; `v0.8.2` is the previous QA release. `v0.8.1` and `v0.8.0` remain earlier QA releases. Not fully accepted: clean-device, profile-mode performance and device side-by-side checks need a physical device or KVM runner; art/music/SFX licensing needs an owner decision. Phase 9 is the final phase.**
+**Status: Automated acceptance complete. Signed `v0.8.3` QA release is published and verified; `v0.8.2` is the previous QA release. `v0.8.1` and `v0.8.0` remain earlier QA releases. Not fully accepted: clean-device, profile-mode performance and device side-by-side checks need a physical device or KVM runner; art/music/SFX licensing needs an owner decision. Phase 9 is the final phase.**
 
 ### Scope and objectives
 Validate the complete port against the original and against the acceptance criteria. Fix defects without adding features.
@@ -673,7 +673,7 @@ Validate the complete port against the original and against the acceptance crite
 - Release APK installs and runs on a clean device. **Not run.**
 - Documentation reflects the final state. **Met.**
 - Visual fidelity regressions fixed and covered. **Met for canvas background modulation, background anchor and tile order; limited Godot side-by-side under Xvfb performed; device comparison not performed.**
-- Signed release published and verified. **Met: `v0.8.2`, run `50691173751`, signature and checksums verified. `v0.8.3` is the pending background-modulation QA release; `v0.8.2` remains the previous verified release.**
+- Signed release published and verified. **Met: `v0.8.3`, run `50703362238`, signature and checksums verified. `v0.8.2` remains the previous verified release.**
 - Art/music/SFX licensing resolved. **Blocked: owner decision required.**
 
 ### Risks

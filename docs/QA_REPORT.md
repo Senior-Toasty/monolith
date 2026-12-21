@@ -2,7 +2,7 @@
 
 Status: **Automated acceptance complete. Hardware acceptance and licensing acceptance remain open blockers.**
 Date: 2026-12-20
-Candidate: `0.8.3+8003`; signed release `v0.8.3` pending release CI; previous signed release `v0.8.2`
+Published: `0.8.3+8003`, signed release `v0.8.3`; previous signed release `v0.8.2`
 Reference: `docs/ORIGINAL_GAME_AUDIT.md`
 
 This report separates evidence that was actually produced from work that could not be performed in this environment. No device, thermal, or licensing result is marked as passed without evidence.
@@ -274,12 +274,12 @@ Targets from `docs/TESTING.md`:
 | Documentation reflects final state | **Complete for this phase** |
 | Licensing resolved | **Blocked** — owner decision required |
 | APK/AAB distribution decision | **Resolved and documented** (section 4) |
-| Signed release published and verified | **Passed** — `v0.8.2`, run `50691173751`; signature and checksums verified. `v0.8.1` remains the previous QA release. |
+| Signed release published and verified | **Passed** — `v0.8.3`, run `50703362238`; signature and checksums verified. `v0.8.2` remains the previous QA release. |
 | Visual fidelity regression | **Passed** — canvas background modulation, background anchor and tile order fixed and covered by `game_view_test.dart`; limited Godot side-by-side performed under Xvfb, device comparison not performed |
 
 ## 9. Exit criteria
 
-Phase 9 automated acceptance is complete and signed `v0.8.3` is pending release CI. Phase 9 cannot be marked fully accepted until:
+Phase 9 automated acceptance is complete and signed `v0.8.3` is published and verified. Phase 9 cannot be marked fully accepted until:
 
 - a clean-device install and upgrade have passed;
 - the full loop has been played twice on a device;
@@ -292,7 +292,20 @@ These are external blockers recorded in `HANDOFF.md`. They are not code defects 
 
 ## 10. Signed release evidence
 
-`v0.8.3` is the current Phase 9 background-modulation release candidate. Release CI is pending; the workflow URL, release URL, commit, checksums and signature will be recorded here after publication.
+`v0.8.3` was published by the tag-triggered release workflow:
+
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.3
+- Workflow run: https://github.com/Senior-Toasty/monolith/actions/runs/50703362238 — **success**
+- Commit: `fb9a42a17ce007de4940f0d06c10cb1de9cdc126`
+- Universal APK: `Monolith-v0.8.3-release.apk`, 68,740,254 bytes, SHA-256 `85c1dd200e0729023c33365b3e78a05f1bc0b9f67d98b391d5694b780ca26536`
+- `arm64-v8a` APK: 26,055,660 bytes, SHA-256 `80872742e803bfc729d62e02eb2405e3e4934b8b0ffd8ee2eaddcc81a8ab95fb`
+- `armeabi-v7a` APK: 22,770,252 bytes, SHA-256 `68832f8be12d331ae4f2c033ec20730012feab2b77f97dcae218b67bb5d11b4d`
+- `x86_64` APK: 27,860,344 bytes, SHA-256 `323ccf30c03c21d7eaadae59470b3cfaba4afd04d6901048638504f4d96d2c4c`
+- Signing certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`
+- Signature: APK Signature Scheme v2 verified for all four APKs.
+- Checksums: both `Monolith-v0.8.3-release.apk.sha256` and `Monolith-v0.8.3-checksums.sha256` pass `sha256sum -c` on the downloaded assets.
+- Metadata: `aapt` reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.3`, version codes `8003`, `9003`, `10003` and `12003`, min SDK 24 and target SDK 36.
+- Contents: the universal APK contains `libapp.so` and `libmonolith_core.so` for all three ABIs, 207 game assets, 11 MP3 files (seven stems and four SFX) and the Bebas Neue OFL licence. No game content was removed from any artifact.
 
 Previous release: `v0.8.2` was published by the tag-triggered release workflow:
 

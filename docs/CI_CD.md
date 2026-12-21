@@ -1,6 +1,6 @@
 # Monolith — CI/CD
 
-Status: Phase 9 automated acceptance is complete; signed `v0.8.3` background-modulation QA release is pending release CI; `v0.8.2` is the last published QA release. Clean-device and licensing acceptance remain blocked. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`. The Phase 9 release run and `v0.8.1` assets are recorded below.
+Status: Phase 9 automated acceptance is complete; signed `v0.8.3` background-modulation QA release is published and verified; `v0.8.2` is the previous QA release. Clean-device and licensing acceptance remain blocked. GitHub Actions is the project's compilation and CI/CD system. Local builds are optional; CI is authoritative. Phase 4 CI run `50568628764` passed every required job, and release run `50569435929` published `v0.3.0`. Phase 5 CI run `50618996428`, Phase 6 CI run `50624372003`, Phase 7 CI run `50635721664` and Phase 8 CI run `50640359798` passed every required job. Release run `50637540717` published `v0.6.0`; release run `50641943949` published `v0.7.0`. The Phase 9 release runs and the `v0.8.3`, `v0.8.2` and `v0.8.1` assets are recorded below.
 
 Workflows:
 - `.github/workflows/ci.yml` — validation, Rust, Flutter, binding drift, real boundary integration, Android debug APK and Android emulator integration.
@@ -199,9 +199,20 @@ Observed: software emulation boots in about 6.6 minutes, but `adb install` faile
 - Debug builds keep the pubspec version and are never published as release assets.
 - A tag can only be released once. To rebuild after a failed publication, delete the failed release and rerun the workflow on the same tag; to change code, bump the version and create a new tag.
 
-### Current release candidate
+### Current published release
 
-`v0.8.3` is the Phase 9 background-modulation release candidate. Release CI is pending. The candidate commit, workflow run, checksums and signature will be recorded here after publication.
+`v0.8.3` was published from commit `fb9a42a17ce007de4940f0d06c10cb1de9cdc126`:
+
+- Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.3
+- Tag-triggered run: `50703362238` (success).
+- Preflight: `cargo fmt` clean, Clippy with `-D warnings` clean, **88 Rust tests**, **103 Flutter tests** with the host library, **20 boundary/replay tests**, `VALIDATION OK` and no asset drift.
+- Universal APK: `Monolith-v0.8.3-release.apk`, version name `0.8.3`, version code `8003`, 68,740,254 bytes.
+- Universal APK SHA-256: `85c1dd200e0729023c33365b3e78a05f1bc0b9f67d98b391d5694b780ca26536`.
+- Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`.
+- Per-ABI APKs: `arm64-v8a` 26,055,660 bytes (`80872742e803bfc729d62e02eb2405e3e4934b8b0ffd8ee2eaddcc81a8ab95fb`); `armeabi-v7a` 22,770,252 bytes (`68832f8be12d331ae4f2c033ec20730012feab2b77f97dcae218b67bb5d11b4d`); `x86_64` 27,860,344 bytes (`323ccf30c03c21d7eaadae59470b3cfaba4afd04d6901048638504f4d96d2c4c`).
+- Split version codes: `9003` (`armeabi-v7a`), `10003` (`arm64-v8a`) and `12003` (`x86_64`).
+- Downloaded assets pass both `sha256sum -c` files; `apksigner` reports APK Signature Scheme v2 and the expected certificate for all four APKs; `aapt` reports package `com.seniortoasty.monolith`, label `Monolith`, version `0.8.3`, min SDK 24 and target SDK 36.
+- Contents: `libapp.so` and `libmonolith_core.so` for all three ABIs, 207 game assets, 11 MP3 files and the Bebas Neue OFL licence.
 
 ### Previous release
 

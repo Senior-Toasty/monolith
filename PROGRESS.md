@@ -1,11 +1,11 @@
 # PROGRESS — Monolith
 
 Last updated: 2026-12-20
-Current phase: Phase 9 (QA and gameplay regression) — automated acceptance complete; signed `v0.8.3` QA release pending release CI; `v0.8.2` is the previous QA release. `v0.8.1` and `v0.8.0` remain earlier QA releases. Clean-device, profile-mode performance, device side-by-side and licensing acceptance remain open. Phase 9 is the final phase; no Phase 10.
+Current phase: Phase 9 (QA and gameplay regression) — automated acceptance complete; signed `v0.8.3` QA release published and verified; `v0.8.2` is the previous QA release. `v0.8.1` and `v0.8.0` remain earlier QA releases. Clean-device, profile-mode performance, device side-by-side and licensing acceptance remain open. Phase 9 is the final phase; no Phase 10.
 Phase 0 content commit: `44a4627ac1f0f47ec3c01a71baf999b12454d2f4`.
 Phase 1A content commit: see `git log --oneline`.
 Phase 1B content commit: see `git log --oneline`.
-Release tags: `v0.8.3` -> pending release CI; `v0.8.2` -> `3b9e52224777e5e7fb569fc518fc1596866e916f`; `v0.8.1` -> `ccd1808335ed49b558d6219183b53b00d8514e36`; `v0.8.0` -> `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`; `v0.7.0` -> `dd22ce122b1978bf67141d48deaacff99ef96a66`; `v0.6.0` -> `82a11a1261c6a2d0a60e47d4c1d1dda96d4e23ec`; `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -> `904deb4018c1426ceb153f59160d73bc1426fedf`; `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
+Release tags: `v0.8.3` -> `fb9a42a17ce007de4940f0d06c10cb1de9cdc126`; `v0.8.2` -> `3b9e52224777e5e7fb569fc518fc1596866e916f`; `v0.8.1` -> `ccd1808335ed49b558d6219183b53b00d8514e36`; `v0.8.0` -> `b0049bec1b3e89f90bb62587c2ded439b3b16c7c`; `v0.7.0` -> `dd22ce122b1978bf67141d48deaacff99ef96a66`; `v0.6.0` -> `82a11a1261c6a2d0a60e47d4c1d1dda96d4e23ec`; `v0.3.0` -> `3deb360b93a6782b8ae01712df214ffa447321cc`; `v0.2.0` -> `904deb4018c1426ceb153f59160d73bc1426fedf`; `v0.1.0` -> `12b5cb3b4189f7d624f37e244af9796fcdd7ab85`.
 
 ## Phase status
 
@@ -21,7 +21,7 @@ Release tags: `v0.8.3` -> pending release CI; `v0.8.2` -> `3b9e52224777e5e7fb569
 | 6 | Android UX and platform | Implemented and CI-verified; device acceptance pending |
 | 7 | Settings, accessibility and persistence | Complete; CI and signed release verified; device acceptance pending |
 | 8 | Release engineering | Complete; CI and signed release verified; clean-device acceptance pending |
-| 9 | QA and gameplay regression | Automated acceptance complete; signed `v0.8.3` pending release CI; device/performance/side-by-side and licensing blocked |
+| 9 | QA and gameplay regression | Automated acceptance complete; signed `v0.8.3` published; device/performance/device-side-by-side and licensing blocked |
 
 ## Phase 0 checklist
 
@@ -437,7 +437,7 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 1. Phase 7 is committed, pushed and published as `v0.6.0`; CI run `50635721664` and release run `50637540717` are green.
 2. Phase 8 is committed, pushed and published as `v0.7.0`; CI run `50640359798` and release run `50641943949` are green.
 3. The published APK signature, checksum, version and ABIs were verified.
-4. Phase 9 automated acceptance is complete; signed `v0.8.3` is pending release CI, `v0.8.2` is the previous QA release and `v0.8.1`/`v0.8.0` remain earlier QA releases. Device, performance, device side-by-side and licensing acceptance remain open.
+4. Phase 9 automated acceptance is complete; signed `v0.8.3` is published (run `50703362238`), `v0.8.2` is the previous QA release and `v0.8.1`/`v0.8.0` remain earlier QA releases. Device, performance, device side-by-side and licensing acceptance remain open.
 5. Run the clean-device install and `v0.6.0` upgrade smoke test on a physical device or KVM runner.
 6. Run the Android integration test and record the result.
 7. Verify audio focus, background/resume, immersive mode, haptics, settings persistence, text scaling, high contrast and control opacity on a device.
@@ -450,12 +450,12 @@ Original defects and open decisions are tracked in `docs/ORIGINAL_GAME_AUDIT.md`
 
 ## Changelog
 
-### 2026-12-20 — Phase 9 background canvas modulation (signed `v0.8.3` pending)
+### 2026-12-20 — Phase 9 background canvas modulation (signed `v0.8.3` published)
 
 - A limited Godot 3.5.3 side-by-side capture under Xvfb found that the background sprite was modulated by the section `background_color` but not by the scene `CanvasModulate`.
 - Added `backgroundModulation` and applied it to the background filter; added a regression test.
 - Re-ran the full local suite: 88 Rust tests, 103 Flutter tests, 20 boundary/replay tests, clean format/analyze, `VALIDATION OK`, no asset drift, Android debug and release builds.
-- Bumped the build to `0.8.3+8003`; release CI and signed `v0.8.3` are pending.
+- Bumped the build to `0.8.3+8003`; release run `50703362238` published signed `v0.8.3` with verified checksums and signatures.
 
 ### 2026-12-20 — Phase 9 tile z-order (signed `v0.8.2` published)
 

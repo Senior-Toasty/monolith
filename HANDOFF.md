@@ -2,7 +2,7 @@
 
 Date: 2026-12-20
 Phase: 9 — QA and gameplay regression
-Status: Automated acceptance complete. Signed `v0.8.3` QA release is pending release CI; `v0.8.2` is the previous QA release. `v0.8.1` and `v0.8.0` remain earlier QA releases. Phase 9 is not fully accepted: clean-device, profile-mode performance and device side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
+Status: Automated acceptance complete. Signed `v0.8.3` QA release is published and verified; `v0.8.2` is the previous QA release. `v0.8.1` and `v0.8.0` remain earlier QA releases. Phase 9 is not fully accepted: clean-device, profile-mode performance and device side-by-side comparison need a physical device or KVM runner, and art/music/SFX licensing needs an owner decision. Phase 9 is the final phase; do not create Phase 10.
 
 ## Phase 9 record
 
@@ -50,7 +50,16 @@ Status: Automated acceptance complete. Signed `v0.8.3` QA release is pending rel
 - Android App Bundle (`0.8.3`): **65,118,140 bytes** upload; per-device download **13,385,336–13,406,597 bytes** for a Pixel-class `arm64-v8a` device (`bundletool get-size total --dimensions=ABI`).
 - Visual fidelity harness: **passed** for background canvas modulation, background anchor and tile order. A limited Godot 3.5.3 side-by-side under Xvfb confirmed the background modulation fix; device side-by-side and audio comparison are **not run**.
 - Device, performance and audio comparison: **not run**. No KVM or physical device is available.
-- Phase 9 background-modulation release `v0.8.3`: release CI pending; evidence will be recorded after publication.
+- Phase 9 background-modulation release `v0.8.3`:
+  - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.3
+  - Run: https://github.com/Senior-Toasty/monolith/actions/runs/50703362238 (success)
+  - Commit: `fb9a42a17ce007de4940f0d06c10cb1de9cdc126`
+  - Universal APK: 68,740,254 bytes, SHA-256 `85c1dd200e0729023c33365b3e78a05f1bc0b9f67d98b391d5694b780ca26536`
+  - `arm64-v8a` SHA-256: `80872742e803bfc729d62e02eb2405e3e4934b8b0ffd8ee2eaddcc81a8ab95fb`
+  - `armeabi-v7a` SHA-256: `68832f8be12d331ae4f2c033ec20730012feab2b77f97dcae218b67bb5d11b4d`
+  - `x86_64` SHA-256: `323ccf30c03c21d7eaadae59470b3cfaba4afd04d6901048638504f4d96d2c4c`
+  - Certificate SHA-256: `66e69358486bfae8a395be864d29b48a5f1081ab8bb0c34f013aeae110ecd109`
+  - Both `.sha256` files pass `sha256sum -c`; `apksigner` reports v2 for all four APKs.
 - Phase 9 tile-order release CI and signed `v0.8.2` evidence:
   - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.8.2
   - Run: https://github.com/Senior-Toasty/monolith/actions/runs/50691173751 (success)
@@ -387,7 +396,7 @@ cd app && flutter build apk --debug
 
 ## 8. Published release history
 
-`v0.8.3` is the Phase 9 background-modulation QA release pending release CI. Section 2 records the latest published evidence; `v0.8.2` is the previous tile-order QA release, `v0.8.1` is the earlier visual-fidelity QA release and `v0.8.0` is the earlier QA release.
+`v0.8.3` is the latest published release (Phase 9 background-modulation QA). Section 2 records its release URL, workflow run, commit, checksums and signature. `v0.8.2` is the previous tile-order QA release, `v0.8.1` is the earlier visual-fidelity QA release and `v0.8.0` is the earlier QA release.
 
 Phase 4 slice, `v0.3.0`:
 - Release: https://github.com/Senior-Toasty/monolith/releases/tag/v0.3.0

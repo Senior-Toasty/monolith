@@ -99,7 +99,7 @@ This is host evidence for the simulation only. It does **not** measure the Flutt
 
 ## 4. APK size and distribution — decision recorded
 
-### 4.1 Measured artifacts (release candidate `0.8.3`, local debug signing)
+### 4.1 Measured artifacts (release `0.8.3`, local debug signing)
 
 | Artifact | Bytes | Size | Notes |
 |---|---:|---:|---|
